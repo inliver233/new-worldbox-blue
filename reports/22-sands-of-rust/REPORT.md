@@ -147,6 +147,27 @@ ASCII 模块图：
 
 整条链**没有任何 CPU 端模拟状态、没有回读、没有事件队列或存档写出**；状态只存在于 GPU 的 `state_fb`/`temp_fb` 两张纹理中。
 
+### 1.5 全模块覆盖表（逐目录/文件，无遗漏）
+
+| 目录/模块 | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `src/`（Rust 宿主壳） | WASM 导出、GL 资源与 pass 调度 | `lib.rs`、`cell.rs`、`rules.rs`、`field.rs` | 是（4/4 全文） | wasm-bindgen `Render`；三 program；乒乓 FBO；uniform HashMap | 模拟/显示解耦、单对象持有全部 GL 资源 |
+| `src/lib.rs` | 入口与每帧调度 | 270 行 | 是（全文） | `Render::new` 建资源、`Render::frame` 三 pass（`lib.rs:140-269`） | 每帧固定 pass 管线、画笔作为 uniform |
+| `src/cell.rs` | 类型枚举与颜色编码 | 49 行 | 是（全文） | `pack_rgba=(idx+0.5)/len`、调色板纹理（`cell.rs:29-48`） | 类型/颜色单一真源，自动生成 UI 色块 |
+| `src/rules.rs` | 规则表与双纹理打包 | 118 行 | 是（全文） | `with_symmetry` 自动镜像、`[next_po2,2]` 布局（`rules.rs:14-118`） | 规则即数据、同偏移存结果 |
+| `src/field.rs` | CPU 参考实现 + 单测 | 278 行 | 是（全文） | `grid_idx`/`encodde_neighborhood`/`step`，`#[cfg(test)]`（`field.rs:39-152,191-278`） | 用 CPU oracle 校准 GPU 着色器（但有两相位偏差） |
+| `shaders/`（GLSL） | GPU 计算与显示 | 4 个着色器 | 是（4/4 全文） | 全屏 quad；片元着色器即 map | WebGL1 无 compute 时的并行替代 |
+| `shaders/compute.frag` | 核心更新 | 242 行 | 是（全文） | 步进网格、`mat4` 邻域、规则线性扫描（`compute.frag:46-242`） | BCA 块规则 + 四相位轮换 |
+| `shaders/copy.frag` | 乒乓复制 | 9 行 | 是（全文） | `texture2D(field, frag_uv)` | 可被 FBO 互换消除 |
+| `shaders/display.frag` | 调色与噪声 | 24 行 | 是（全文） | `pixel.r` 查调色板 + `mix(0.7,0.9,rand)`（`display.frag:12-24`） | 展示与模拟解耦 |
+| `shaders/dummy.vert` | 全屏四边形顶点 | 10 行 | 是（全文） | 位置直接传 NDC，uv 传片元 | 最小化顶点管线 |
+| `www/`（前端） | 调度、输入、UI、录屏 | `index.js`、`index.html`、`bootstrap.js`、`webpack.config.js`、`package.json` | 是（5/5 全文） | rAF 限频主循环、ZingTouch Pan、MediaRecorder（`index.js:34-153`） | 50 格/英寸换算、枚举驱动 UI |
+| `docs/`（部署产物） | GitHub Pages 预构建 | `index.html`、`bootstrap.js`、`0/1.bootstrap.js`、wasm、svg/png/gif | 部分（`index.html` 全文；bundle 仅头部） | webpack 输出至 `../docs`（`webpack.config.js:7`） | 旧版 UI 与源码漂移的教训 |
+| `text` | 作者设计草稿 | 55 行 | 是（全文） | Elm→WASM→GPU 动机、调试困难、未完成计划（`text:10-50`） | 理解设计取舍的第一手材料（非规范文档） |
+| 根配置 | 构建与依赖 | `Cargo.toml`、`Makefile`、`.gitignore`、`README.md` | 是（4/4 全文） | `wasm-pack` + webpack；`glsmrs` 路径依赖（`Cargo.toml:17`） | 构建链简单，但外部依赖未 vendored |
+
+未精读文件仅为 `docs/` 下的编译后 JS bundle（`bootstrap.js` 482 行、`0.bootstrap.js`、`1.bootstrap.js`）、wasm 二进制与图片/SVG 图形内容（已在 §14 注明）。
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 外层：浏览器 rAF 限频循环

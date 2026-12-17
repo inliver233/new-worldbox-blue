@@ -291,28 +291,129 @@ FMG 用同一套路实现文化、国家、省份、宗教、市场、贸易路�
 ### 6.1 两个图对象：`GridGraph` 与 `PackedGraph`
 
 - `grid`（`src/types/grid-graph.ts`，文档 `docs/architecture/data-model.md:18-62`）：`sampling, spacing, cellsX, cellsY, boundary, points[x,y]（行优先，cellsX 列）, features`；`cells`：`i`（Uint32Array 索引）, `c`（邻接数组）, `v`（顶点 id）, `b`（边界标志）, `h`（Uint8Array 0–100）, `t`（Int8Array 距离场）, `f`（特征 id）, `temp`（Int8Array ℃）, `prec`（Uint8Array）。
-- `pack`（`src/types/packed-graph.ts:23-82`）：`cells` 除 `h/t/f` 外有 `r`（河 id）、`fl`（流量）、`conf`（汇流流量）、`s`（适宜度）、`pop`（Float32 人口）、`g`（父 grid cell）、`culture/biome/burg/religion/state/province/good/market/haven/harbor/area/prosperity/development/routes`；`vertices`；实体数组：`rivers, relief, biomes, features, burgs, states, cultures, routes, religions, zones, markers, events, ice, provinces, markets, deals, measurers, addedLabels, journeys, legends`。
-- **SoA + typed array** 是内存与性能核心：每 cell 一值、按 `cells.i` 循环下标读写；`Pack.cells.area` 上限截断为 Uint16（`pack-generator.ts:62-64`），`cells.routes` 是稀疏对象 `Record<cell, Record<neighbor, routeId>>`；仅深拷贝用于快照（`MapRestoration.snapshot`）。
+- `pack`（`src/types/packed-graph.ts:23-82`）：`cells` 除 `h/t/f` 外有 `r/ fl/ conf/ s/ pop/ g/ culture/ biome/ burg/ religion/ state/ province/ good/ market/ haven/ harbor/ area/ prosperity/ development/ routes`；`vertices`；实体数组：`rivers, relief, biomes, features, burgs, states, cultures, routes, religions, zones, markers, events, ice, provinces, markets, deals, measurers, addedLabels, journeys, legends`（`packed-graph.ts:62-81`）。
+- **SoA + typed array** 是内存与性能核心：每 cell 一值、按 `cells.i` 循环下标读写；`Pack.cells.area` 上限截断为 Uint16（`pack-generator.ts:62-64`），`cells.routes` 是稀疏对象 `Record<cell, Record<neighbor, routeId>>`；仅深拷贝用于快照（`MapRestoration.snapshot`）。`grid.cells.i` 在 Voronoi 阶段构造为 `Uint32Array`（`voronoi.ts:174`），`pack.cells.i` 来自同一 `calculateVoronoi` 返回值。
+
+**表 6-1 `pack.cells` 平行数组（字段 / 布局 / 取值与含义 / 写入点）**
+
+| 字段 | 类型与布局 | 含义与值域 | 主要写入点（锚点） |
+|---|---|---|---|
+| `i` | `number[]`（实际 Uint32Array） | cell 索引 0..N-1 | `voronoi.ts:174`（`calculateVoronoi`） |
+| `c` | `number[][]` | 邻接 cell id 列表（可变长，平均 ~6） | `voronoi.ts:43` |
+| `v` / `b` | `number[][]` / `boolean[]` | 顶点 id 列表；是否触图边 | `voronoi.ts:42, 44` |
+| `g` | `Uint32Array`（声明为 `number[]`） | 每个 pack cell 的父 grid cell（回查 temp/prec/地块） | `pack-generator.ts:60` |
+| `area` | `Uint16Array` | 多边形面积（d3 `polygonArea` 截断到 65535） | `pack-generator.ts:62-64` |
+| `h` | `Uint8Array` | 高度 0–100，`SEA_LEVEL=20`（`src/utils/height-utils.ts:2`） | `grid-generator.ts:64`；`heightmap-generator.ts:443` |
+| `t` | `Int8Array` | 距水/距岸距离场：陆 1,2,…；水 -1,-2,…；深海到 -10 | `features-generator.ts:287-288, 305-319` |
+| `f` | `Uint16Array`/`Uint32Array` | 特征（岛/湖/洋）id | `features-generator.ts:323` |
+| `r` | `Uint16Array` | 河 id（0 无） | `river-generator.ts:455-456, 369`（`defineRivers` 重置后重分配） |
+| `fl` / `conf` | `Uint16Array` | 水流量；汇流点流量（在 `calculateConfluenceFlux` 中重算为上游各河流量之和） | `river-generator.ts:455-457, 440-453, 468` |
+| `s` | `Int16Array` | 适宜度（群系可居性 + 河/海拔/海岸/矿产修正，/5） | `population-generator.ts:31, 59` |
+| `pop` | `Float32Array` | 农村人口（人口点，1 点=1000 人默认） | `population-generator.ts:32, 69` |
+| `biome` | `Uint8Array` | 群系 id 0–12（可扩到 255） | `biomes-generator.ts:175, 192` |
+| `culture` / `state` / `province` / `religion` | `Uint16Array` | 各归属 id（0=野地/中立/无） | `cultures-generator.ts:1795`；`states-generator.ts:460, 509`；`provinces-generator.ts:368`；`religions-generator.ts:652` |
+| `burg` | `Uint16Array` | 城市 id（0 无） | `burgs-generator.ts:95, 176` |
+| `good` / `market` | `Uint16Array` | 矿藏商品 id；所属市场 id | `generation-pipeline.ts:56, 76` 对应步骤；`markets-generator.ts:239` |
+| `haven` / `harbor` | `Uint32Array` / `Uint8Array` | 海岸格对面的水域 cell；相邻水格数量 | `features-generator.ts:265-266, 321-322` |
+| `development` | `Uint8Array` | 科技发展 0–100（无人 0） | `development-generator.ts:44` |
+| `prosperity` | `Uint8Array` | 农村繁荣度 %（经济日写入） | `generation-pipeline.ts:77`（production 步骤）；`packed-graph.ts:50` |
+| `routes` | `Record<number, Record<number, number>>` | cell→邻居→routeId 双向邻接表 | `routes-generator.ts:248, 795-817` |
+
+选型原因：cell 数量在 1 万–10 万级，平行 typed array 让"每 cell 一值"的扫描（人口、边界提取、isoline、扩散）内存连续且无需拆箱；`c`/`v` 是可变长邻接表，用嵌套数组而非 CSR，换取 Voronoi 构建与随机 `push` 的简单性；`routes` 用稀疏对象因为路网远比图稀疏。
+
+**表 6-2 核心实体对象（节选字段 / 容器 / 关键语义）**
+
+| 实体（容器：`pack` 上的数组） | 关键字段（节选） | 说明与锚点 |
+|---|---|---|
+| `Burg`（`pack.burgs[]`，0 号占位） | `cell,x,y,i,state?,culture?,name?,meaning?,feature?,capital?,lock?,port?,removed?,population?,type?,coa?,citadel/plaza/walls/shanty/temple?,group?,link?,MFCG?,production?,product?,treasury?,adjustments?,pollTaxPaid?,label?,note?,tags?` | 定义 `burgs-generator.ts:36-69`；`capital=1` 表首都；`port` 存港口水体特征 id；`group` 决定图标与命名聚落词（`burgs-generator.ts:545-630`） |
+| `State`（`pack.states[]`） | `i,name,meaning?,expansionism,capital,type,center,culture,coa,tags?,lock?,removed?,pole?,neighbors?,color?,cells?,area?,burgs?,rural?,urban?,diplomacy?,formName?,fullName?,form?,military?:Regiment[],provinces?,alert?,upkeep?,economy:StateFinance,label?,note?` | 定义 `states-generator.ts:39-71`；`diplomacy` 是与 `states` 等长的字符串数组（关系矩阵行，`663-684`）；`economy` 内含 `salesTax/pollTax/marketFee/adjustments/budget/collected/spent/pocketed/treasury/tariffs`（`77-88`） |
+| `Culture`（`pack.cultures[]`，0=Wildlands） | `name,i,base,shield,ancestry?,lock?,code?,center?,x?,y?,sort?,odd?,color?,type,expansionism?,development?,origins?,removed?,cells?,area?,rural?,urban?,note?,tags?` | 定义 `cultures-generator.ts:23-49`；`sort/odd` 只是生成期临时字段（`1779-1780` 删除） |
+| `Religion`（`pack.religions[]`，0=No religion） | `i,type(Folk/Organized/Cult/Heresy),form,culture,center,deity?,expansion(global/state/culture),expansionism,color,name,code?,origins?,…` | 定义 `religions-generator.ts:16` 起；`origins` 可多父（`docs/updates/v1.86.0 - Multi-parental Hierarchy.md`） |
+| `Feature`（`pack.features[]`，0 占位） | `i,type(ocean/lake/island),land,border,cells,firstCell,vertices[],area,shoreline[],height,subtype,group,coastline?,temp,flux,evaporation,name,meaning?,inlets?,outlet?,river?,enteringFlux?,closed?,outCell?,note?,tags?` | 定义 `features-generator.ts:17-47`；`subtype` 供生成器读、`group` 只供渲染（`features-overview.md:19-22`） |
+| `River`（`pack.rivers[]`） | `i,source,mouth,parent,basin,length,discharge,width,widthFactor,sourceWidth,name,meaning?,type,group,cells[],points?,label?,note?,tags?,lock?` | 定义 `river-generator.ts:22-43`；`cells` 沿程 cell，可含 `-1` 表出图；`points` 为弯曲后的 `[x,y,flux]` |
+| `Route`（`pack.routes[]`） | `i,feature,cells[],points:RoutePoint[],group(roads/trails/searoutes),name,length,…` | 定义 `routes-generator.ts:183-217`；`RoutePoint = [x,y,cellId]` |
+| `Zone`（`pack.zones[]`） | `i,name,type,cells[],color,hidden?,impassable?,note?,tags?` | 定义 `zones-generator.ts:17-27`；12 类生成器（invasion/rebels/disease/famine/…）见 `zones-generator.ts:35-49` |
+| `MapEvent`（`pack.events[]`） | 公共：`i,type,name,start,end?,parent?,note?,tags?,auto?`；`WarEvent`: `attackers[],defenders[]`；`BattleEvent`: `cell,x,y,attackers,defenders,winner,status,replay?,fought?,regiments?` | 定义 `events.ts:14-68`；`BattleEvent.replay` 存可重放配方（`battles.md:343-351`） |
+| `Regiment`（`state.military[]`） | `i,t,name,a,s,cell,x,y,bx,by,u:Record<string,number>,n,type,icon,children?,state,angle?,px?,py?,note?,hidden?,tags?` | 定义 `military-generator.ts:13-38`；`a` 兵力（人口点）、`u` 各兵种构成、`children` 合并子军团 |
+| `Biome`（`pack.biomes[]`） | `i,name,color,habitability,development,iconsDensity,icons:ReliefPool,cost,removed?,note?` | 定义 `biomes-generator.ts:7-18` |
+
+**表 6-3 关键容器选型**
+
+| 用途 | 容器 | 原因与锚点 |
+|---|---|---|
+| 每 cell 数值 | typed arrays（`Uint8/16/32`、`Int8/16`、`Float32`） | 见 表 6-1；`packed-graph.ts:21` 定义 `TypedArray` 联合 |
+| 实体集合 | 数组、id 即下标（0 号保留） | 直接 `pack.states[id]`；但删除靠 `removed` 标记或重建（`Cultures.remove` `cultures-generator.ts:2005`、`Burgs.remove` `1147`） |
+| 优先级队列 | `FlatQueue<T>`（二叉最小堆，ids/values 双数组） | `utils/flat-queue.ts:1-69`；文化/国家/省份/宗教/市场/寻路/战斗共用 |
+| 邻接与路由 | `number[][]`；`Record<cell, Record<neighbor, routeId>>` | `packed-graph.ts:26, 52` |
+| 空间索引 | d3 `quadtree`，按图/数组引用用 `WeakMap` 缓存 | `pack-generator.ts:14, 78-87`；`grid-generator.ts:22` |
+| 大对象派生缓存 | `WeakMap<object, T>`（键为数组/Feature/事件数组） | `corpora.ts:24-25`；`coastline-generator.ts:54`；`events.ts:159`；`settings.ts` 略 |
+| 标签/图标场景 | `Scene<T>` 的 `Map<string, T>` | `viewport-renderer.ts:33-56` |
+| 会话历史 | 数组 `mapHistory`，上限 100 | `src/model/map-history.ts:15-16` |
+| 撤销栈 | `Map<cellId, 旧值>` 数组，上限 100 | `paint-editor.ts:51-63` |
+| 配置持久化 | `localStorage`（整对象）+ IndexedDB（icons/nameBases） | `options-model.ts:47-51` |
 
 ### 6.2 关键接口速览（节选字段）
 
 - `Culture`（`cultures-generator.ts:23-49`）：`name,i,base,shield,ancestry?,lock?,code?,center,color?,type,expansionism?,development?,origins?,removed?,cells?,area?,rural?,urban?,note?,tags?`。
-- `State`（`states-generator.ts:39-71`）与 `StateFinance`（`77-88`）：见 §5.3。
+- `State`（`states-generator.ts:39-71`）与 `StateFinance`（`77-88`）：见 表 6-2 与 §5.3。
 - `River`（`river-generator.ts:22-43`）、`Burg`（`burgs-generator.ts:36-69`）、`Feature`（`features-generator.ts:17-47`）。
 - `Biome`（`biomes-generator.ts:7-18`）：`i,name,color,habitability,development,iconsDensity,icons,cost,removed?,note?`。
 - `Meaning`/`Named`（`src/types/names.ts:24` 起；`toponyms-generator.ts:318` 产出 `withAfter(...)`；语义见 §5.9）。
 - `Route`（`routes-generator.ts:185-217`）：`i, feature, cells[], points[x,y,cell][], group, name, length, …`；`RoutePoint = [x, y, cellId]`（`183`）。
 - `MapEvent`（§5.8）。`Zone`（`zones-generator.ts:17-27`）：`i,name,type,cells[],color,hidden?,impassable?,note?,tags?`。
 
-### 6.3 枚举与常量
+### 6.3 关键常量与参数表
+
+| 常量 / 参数 | 值 | 作用与来源锚点 |
+|---|---|---|
+| `SEA_LEVEL` | 20 | 陆地/水界线（`src/utils/height-utils.ts:2`）；被温度递减基准（`temperature-generator.ts:44`）、降水、河流、群系共用 |
+| 采样格型 `SAMPLINGS` | square / hexPointy / hexFlat / diamond / triangle | `lattice.ts:5`；`jitter` 范围 0–`MAX_JITTER=0.9`（`lattice.ts:7-8`） |
+| 点密度档位 `POINTS_BY_DENSITY` | 1→1,000 … 13→100,000；`DEFAULT_DENSITY=4`（10,000） | `src/data/graph-density.ts:3-22`；>50,000 标红（`26-27`） |
+| 深洼成湖上限 `lakeElevationLimit` | 默认配置项，=80 直接跳过 | `grid-generator.ts:179, 198` |
+| 近海湖溃决 `LIMIT` | 22 | `grid-generator.ts:253` |
+| 温度热带区/梯度 | `[16, -20]`；`tropicalGradient=0.15`；每 1 km 高 6.5℃ | `temperature-generator.ts:21-22, 41-45` |
+| 降水纬度修正 `LATITUDE_MODIFIER` | 18 个 5° 带：4,2,2,2,1,1,2,2,2,2,3,3,2,2,1,1,1,0.5 | `precipitation-generator.ts:22` |
+| 可越过高度 `MAX_PASSABLE_ELEVATION` | 85 | `precipitation-generator.ts:24` |
+| 降水初始湿度 | `120 × modifier`（西/东风），南北风 `(northerly/vertT)×60×mod×latMod` | `precipitation-generator.ts:99-116` |
+| 成河最小流量 `MIN_FLUX_TO_FORM_RIVER` | 30 | `river-generator.ts:18, 314` |
+| 可通航流量 `MIN_NAVIGABLE_FLUX` | 100 | `river-generator.ts:19, 1026`；命名 tag `river` 同用 100（`sites.ts:26, 101`） |
+| 河床下切上限 `MAX_DOWNCUT` | 5 高度单位 | `river-generator.ts:425, 436` |
+| 河宽公式 | `(offset/1.5)^1.8` km | `river-generator.ts:850-852` |
+| 河长递增 `LENGTH_PROGRESSION` | `[1,1,2,3,5,8,13,21,34]/200` | `river-generator.ts:52-56` |
+| 河宽因子 `FLUX_FACTOR / LENGTH_FACTOR` | 500 / 200 | `river-generator.ts:52-55` |
+| 群系矩阵 | 5 湿度带 × 26 温度带，13 个内置群系 | `biomes-generator.ts:150-156, 23-147` |
+| 群系可居性示例 | Temperate deciduous 100；Taiga 12；Tundra 4；Glacier 0；Hot desert 4 | `biomes-generator.ts:27-135` |
+| 海岸线默认 | depth 4；amp 1.5；decay 0.9；minEdge 1；smooth 0.25；contrast 1.5；scale 60；lakeMult 2.0 | `coastline-generator.ts:30-41` |
+| 海岸粗糙度噪声 | `QUANTUM=64`，`OCTAVE_WEIGHT=0.35`，`FIELD_STRETCH=1.9` | `coastline-generator.ts:46-48` |
+| 适宜度权重 | `RIVER_SCORE=25`；`GOOD_SCORE=4`；`MAX_GOOD_SCORE=20`；`MIN_GOOD_LAND=0.25`；海岸分表（estuary 15, ocean 5, save_harbor 20, freshwater 30, salt 10, frozen 1, dry -5, sinkhole -5, lava -30） | `population-generator.ts:9-25, 45-57` |
+| 文化扩张预算 | `cells × 0.6 × growthRate`；群系变化罚 20 | `cultures-generator.ts:1876-1877, 1931` |
+| 文化类型 `expansionism` 基值 | Generic 1；Lake 0.8；Naval 1.5；River 0.9；Nomadic 1.5；Hunting 0.7；Highland 1.2 | `cultures-generator.ts:1740-1749` |
+| 国家扩张预算 | `(cells/2) × sqrt(10000/points) × growthRate`；异文化 +100，同文化 -9 | `states-generator.ts:465-466, 497, 504` |
+| 国家扩张高度罚 | 海 1000（Naval 300、Nomadic 10000）；山 2200；丘 300；Highland 低地 1100 | `states-generator.ts:431-441` |
+| 外交关系概率表 | neibs / neibsOfNeibs / far / navals | `states-generator.ts:676-679` |
+| 关税税率 | 默认 5%；free 0%；Suspicion 20%；Rival 30%；Enemy embargo | `states-generator.ts:844-874` |
+| 省份数/上限 | `max(ceil(stateBurgs×ratio/100), 2)`；最大增长 `gauss(20,5,5,100)×ratio^0.5×density` | `provinces-generator.ts:118-121, 147` |
+| 宗教扩张预算 | `(cells/20) × density × growthRate`；异文化/异国各 +10；异端跨教 +2000 | `religions-generator.ts:1072-1073, 1107-1112, 1153` |
+| 道路成本修正 | 高度 `1+max(h-25,0)/25`；适居度 `1+max(100-hab,0)/1000`；已有连接 ×0.5；burg 格 ×1 否则 ×3 | `routes-generator.ts:331-341` |
+| 水路修正 | 近岸 1 / 海 1.8 / 开阔海 4 / 大洋 6 / 远洋 8；`MIN_PASSABLE_SEA_TEMP=-4` | `routes-generator.ts:24-33, 368-372` |
+| 市场常数 | `MARKET_MARGIN=0.035`；`MARKET_FEE_DETERRENCE=35`；`MAX_MARKET_MARGIN=0.5`；腹地成本 10/50/100/200/1000 | `markets-generator.ts:11-17, 187-192` |
+| 交易价格曲线 | `PRICE_CURVE=2`；价格下限 0.02×、上限 5× 基价；`MIN_STOCK=0.01`；`MAX_DECIMAS=10` | `trade.ts:12-20` |
+| 军队经济常量 | `UPKEEP_COST=20`；`EQUIPMENT=0.365`；`FRONT_DEPTH=2`；`RESERVE=0.3` | `military-generator.ts:48-54` |
+| 历史抽样 | 每国 0.6 场、上限 20 场 | `history-generator.ts:19-20` |
+| 战斗时间 | `TICK_SECONDS=8`；`ROUND_TICKS=6`（48 s/回合） | `battle-scale.ts:3`；`movement.ts:39` |
+| 命名常数 | `SETTLED=0.85`；`TRIES=12`；`LAND_LENGTH=10`；`FOUNDED=0.4`；`BURG_NAMED=0.35`（语义文档）；`WATER_SHARE=0.5`；`SEA_DESCRIBED=0.8`；`NUMBERED=0.12` | `toponyms-generator.ts:83-106` |
+| 马尔可夫链常数 | `MIN_CUT=3`；`REDRAWS=12`；`WALK_STEPS=20` | `corpora.ts:18-20` |
+| 高度图幂表 | `blobPower` 0.93–0.9973；`linePower` 0.75–0.93（随期望格数） | `heightmap-generator.ts:27-64` |
+
+### 6.4 枚举速查
 
 - 文化类型 7 种（`src/data/culture-types.ts:1`）：Generic/Hunting/Highland/River/Lake/Naval/Nomadic。
-- 宗教类型：Folk/Organized/Cult/Heresy；关系：Ally/Friendly/Neutral/Suspicion/Rival/Enemy/Vassal/Suzerain/Unknown/`x`（`src/data/diplomacy.ts` 的 `RELATIONS` 与 `getInverseRelation`）。
+- 宗教类型：Folk/Organized/Cult/Heresy；关系：Ally/Friendly/Neutral/Suspicion/Rival/Enemy/Vassal/Suzerain/Unknown/`x`（`src/data/diplomacy.ts:13-40` 的 `RELATIONS` 与 `getInverseRelation`）。
 - 特征子类型固定集（`features-generator.ts:57-61`）：湖 6、岛 4、洋 3；`NON_NAVIGABLE_LAKE_SUBTYPES = {dry,frozen,lava}`（`61`）。
 - 高度阈值：海平面 20、丘陵 44/50、山地 67/70/71（各处，如 `states-generator.ts:436-439`、`sites.ts:26`、`relief-generator.ts:72-88`）。
-- 商品/事件/交易 kind、军队单位（`types/military.ts`）、图层 id（`layers.ts:409`）。
+- 事件类型 `EVENT_TYPES = ["custom","war","battle","alliance","vassalage"]`（`events.ts:12`）；交易类型 `DEAL_KINDS = {sale:0, input:1, demand:2, kept:3, order:4}`（`deals.ts:6`）；战斗类型 7 种（`battle-rules.ts:3`）；图层 id（`layers.ts:409`）；编辑模式 `EDIT_MODES` 11 种（`options-schema.ts:20-32`）。
 
-### 6.4 一致性、修复与迁移
+### 6.5 一致性、修复与迁移
 
 - `MapIntegrity`（`src/model/map-integrity.ts:1-237`）列出 ~40 条规则（河 cells 合法性、路步邻接、burg 在陆地且在一格内、state 首都在世、cell 归属存活实体等，`15-50`），供测试与修复检查。
 - `MapRestoration`（`src/model/map-restoration.ts` 1137 行）：重建图时按位置找回每个实体/cell 数据，见 `generation-pipeline.md:210-244`；`MapRepair`（`src/services/io/map-repair.ts` 318 行）修补损坏存档。

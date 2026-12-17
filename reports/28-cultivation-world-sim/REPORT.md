@@ -436,6 +436,33 @@ class ActionPlan:
 - 前端：`shallowRef` 存大地图、Pixi 对象禁止进 Vue 深层响应式、静态地块 Sprite 一次构建、水面用 `PIXI.Ticker` 驱动、区域标签碰撞避让用空间桶（`docs/frontend.md` 3.7、`docs/vue_performance.md`）；tick 增量只推新增/死亡角色 + 前 50 个存活角色位置（`AVATAR_POSITION_UPDATE_LIMIT = 50`，`src/server/loop_runtime.py:12-84`）。
 - 无 GPU 计算；GPU 仅用于 PixiJS 2D 渲染。
 
+### 8.4 关键常量参数表（选定，均可在配置或源码直接核对）
+
+| 常量/配置 | 值 | 位置 | 作用 |
+|---|---|---|---|
+| `world.start_year` | `100` | `static/config.yml:58` | 开局年份；`MonthStamp` 以 0 年 1 月为原点 |
+| 后台循环间隔 | 1.0 秒 / step | `src/server/loop/runner.py:39-41` | 每秒尝试推进 1 个月，实际受 LLM 耗时与暂停影响 |
+| `llm.default_modes` | 23 个任务 normal/fast 映射 | `static/config.yml:8-32` | 任务级模型档位；未列任务默认 NORMAL（`src/utils/llm/config.py:74-85`） |
+| `ai.max_parse_retries` | `3` | `static/config.yml:34-35` | JSON 解析失败后整次重试次数（`client.py:443-455`） |
+| `max_concurrent_requests` | 默认 `10`，范围 1–50 | `src/config/settings_schema.py:42-50` | 全局 LLM 并发信号量上限（`client.py:281-293`） |
+| HTTP 超时 | `120` 秒 | `src/utils/llm/client.py:325`、`:380` | urllib 单次请求超时（含 OpenAI 与 Anthropic 路径） |
+| `world_lore` 预算 | 总 240s / 单任务 60s / 重试预算 20s / chunk 10,6,10,10,10 | `static/config.yml:37-56` | 开局重写的超时与分块（`world_lore_rewrite/planner.py:27-46`） |
+| `max_action_rounds_per_turn` | `3` | `static/config.yml:104` | 同月动作补跑轮数上限（`phases/actions.py:81-100`） |
+| 初始人口默认 | `init_npc_num=9`、`sect_num=3` | `src/config/settings_schema.py:85-87` | 新局默认规模 |
+| 观察半径 | 练气 3 / 筑基 5 / 金丹 7 / 元婴 9（曼哈顿） | `src/classes/observe.py:11-17` | 交互范围、机缘抵达判定、known_regions 发现 |
+| 移动步长 | 2 / 3 / 4 / 5（按境界） | `src/systems/cultivation.py:146-151` | 每月最大移动曼哈顿距离 |
+| 境界/等级 | 4 境界 × 30 级，瓶颈 30/60/90/120 | `src/systems/cultivation.py:143-163`、`:276-300` | 突破与修炼上限 |
+| 战斗参数 | 基础战力 10/20/30/40，小阶段 +0/2.5/5，克制 +3，`K=0.04`，`β=0.15`，胜率夹 [0.01,0.99]，伤害 24–36 | `src/systems/battle.py:20-43`、`:116-128`、`:136-168` | 确定性战斗结算 |
+| 关系阈值/迟滞 | 敌人 -60 / 厌恶 -25 / 朋友 25 / 挚友 60；迟滞 10；冷却 12 月；年回归 2/1；LLM delta ∈ [-6,6] | `static/config.yml:151-171` | 数值关系（`relations.py:69-141`、`relation_delta_service.py:49-81`） |
+| 事件记忆上下文 | 大事 10、小事 10；AI 专用近邻 8 人、记忆 4+4 | `static/config.yml:148-150`、`prompt_context.py:28`、`info_presenter.py:524-533` | prompt 裁剪 |
+| 故事触发概率 | combat 0.4 / relationship_major 0.6 / cultivation_major 0.40 / crafting 0.10 / daily_social 0.08 / sect_mission 0.4 / world_fortune 0.50 / world_misfortune 0.35 / opportunity 0.50 / gathering 1.0 | `static/config.yml:110-122` | LLM 故事预算（`story_event_service.py:36-68`） |
+| 随机事件概率 | 奇遇 0.005 / 霉运 0.005 / 命格 0.005 / 小事件 0.01 / 机缘 0.01 / 宝物 0.005 / 宗门随机事件 0.03 / 自创内容 0.001 / 出生 0.005 | `static/config.yml:59-104`、`:134`、`:138` | 月度事件密度 |
+| 背景板 NPC | 区域 0.25（月上限 1）/ 见证 0.03（上限 2）/ 动作回声 0.15（上限 2） | `static/config.yml:94-101` | 零 LLM 事件密度上限（`background_npc/service.py:68-99`） |
+| LLM 增量钳制 | 关系 delta [-6, 6] | `static/config.yml:163-166`、`relation_delta_service.py:79-81` | 防 LLM 数值越权 |
+| 宗门周期 | 决策 3 年、思考 5 年、招募 500 灵石、支援 300 | `static/config.yml:135-139` | `SectDecider`/`SectThinker` 频率与成本 |
+| 存档事件上限 | `1000` 条 JSON | `static/config.yml:221-222` | `EventsSection` dump 量（完整历史在 SQLite） |
+| 前端位置增量上限 | `50` 个存活角色/ tick | `src/server/loop_runtime.py:12,62-83` | WebSocket 负载控制 |
+
 ---
 
 ## 9. 存档、序列化、数据驱动与 Mod
@@ -445,6 +472,8 @@ class ActionPlan:
 - 存档是 `saves/<name>.json` 加同目录 `<name>_events.db`：保存时若事件库路径变化则 `shutil.copy2` 复制 SQLite 文件；JSON 由 7 个 section 按序 dump：`meta`、`run_config`、`custom_content`、`world`、`avatars`、`events`（最近 1000 条）、`simulator`（`src/sim/save/save_game.py:82-121`、`src/sim/save/sections/registry.py:14-30`、`save_sections.py:33-153`）。
 - `world` section 包含：`month_stamp`、`map_snapshot`（全量地图快照）、启用宗门 ID、王朝、天象、洞府归属、城市人口、阵法、流通、`world_lore` 与 `world_lore_snapshot`、世界秘密、宗门运行时状态（灵石/活跃/思考/效果/战争疲劳）、外交修正与战争、机缘、已故档案、POI（`save_sections.py:74-127`）。`avatars` 为每个 Avatar 的 `to_save_dict()`；设计要求“只存 JSON 基础类型，跨对象引用只存 ID”（`AGENTS.md` 的 `save-load-serialization.mdc`）。
 - 读档按固定顺序恢复：`RunConfig → WorldCore → SectRuntime → Avatars → RegionRuntime → Membership → Events → Simulator`（`src/sim/save/sections/load_restore.py:11-30`）；地图优先用 `map_snapshot`，无则按 `map_id` 重新加载官方地图（`load_world_core.py:24-33`）。
+- Avatar 序列化边界（精读 `src/sim/save/avatar_save_mixin.py:21-151`、`src/sim/load/avatar_load_mixin.py:26-269`）：只存 JSON 基础类型；静态引用（功法/材料/武器/辅助/宗门/性格/外挂/丹药）存 ID，加载时从全局 `*_by_id` 字典取回；`weapon/auxiliary` 存 `id + special_data`，加载时对原型 `copy.copy()` 并回填实例级 `special_data`（注释明确避免 `deepcopy` 递归崩溃，`:110-130`）；动作的实例级状态通过 `action.get_save_data()/load_save_data()` 存取（如 `start_monthstamp`），无法重建的动作被容错置空（`:214-233`）；`known_regions` 存 list、加载转回 set；`metrics_history` 仅在启用追踪时保存。`current_action` 与 `planned_actions` 都进存档，所以读档后角色会接着做上月未完成/已排队的动作。
+- 事件库写入语义（精读 `src/classes/event_storage.py:178-263`、`:398-420`）：`add_event` 用 `INSERT OR IGNORE` 保证幂等，单事件一个事务，异常回滚并仅记日志返回 `False`（不向上抛）；对 `related_avatars` 中每个角色自动生成 `propagation_kind="self_direct"` 的 `event_observations` 行，再并入事件自带的 `observations` 并按 `(event_id, observer, propagation_kind)` 去重；分页游标是 `month_stamp_rowid` 字符串复合键，保证同一月份内多条事件翻页稳定。
 - 版本与迁移：`meta.version` 写入但 `check_save_compatibility()` 明确“当前开发阶段不做严格版本阻断”（`src/sim/load/load_game.py:72-79`），`AGENTS.md` 的 `development-phase.mdc` 也规定原则上不做向后兼容。**没有确定性回放**：全局 `random` 未固定种子，LLM 输出非确定，`playthrough_id` 仅用于区分单局（`world.py:66`）。
 - 运行时状态（扮演会话、pending_request、对话原文）明确不进存档，并在 `load/reinit/reset/start` 后清空（`AGENTS.md` 硬约束 34、`src/server/runtime/session.py:127-150`）。
 
@@ -472,6 +501,7 @@ class ActionPlan:
 - 架构约定（`docs/frontend.md`）：根层 `useAppShell` 统一 `boot/splash/initializing/game` 场景 + overlay；socket 消息只经 `stores/socketMessageRouter.ts` 分发；DTO 映射集中在 `web/src/api/mappers/`；复杂面板业务下沉 composable；`ness` Pixi 对象不进深层响应式。
 - 事件日志：`EventPanel` 走分页拉取 + 实时追加；增量角色更新驱动 `EntityLayer` 位移动画插值。
 - 资源预加载：初始化轮询到 `phase_name` 达到 `TEXTURES_READY` 即提前触发 Pixi `Assets` 预加载，利用缓存让 Loading 结束时“秒进”（`docs/frontend.md` 第 7 节）。
+- 状态同步细节（精读 `web/src/stores/socketMessageRouter.ts:27-88`、`web/src/stores/world.ts:67-93`、`:202-225`、`web/src/stores/avatar.ts:15-48`）：`routeSocketMessage()` 只分发 5 类消息 `tick / avatar_delta / toast / llm_config_required / game_reinitialized`；`worldStore.handleTick()` 在 `isLoaded` 为假时直接丢弃，先 `applyAvatarDelta(payload)` 合并角色，再更新时间/POI/事件/天象/秘境并异步刷新宗门领土；`applyAvatarDelta()` 以 `world_revision` 做单调性保护（`payload.world_revision < lastWorldRevision` 则整包丢弃），保证 REST 命令产生的 `avatar_delta`（`game_command_service.py:201-220`）与模拟 tick 乱序到达时不会回退状态。`avatarStore.avatars` 用 `shallowRef<Map<string, AvatarSummary>>`，每次增量都 `new Map(old)` 后替换引用以触发 Vue 更新，同时避免深层响应式代理（`avatar.ts:10-38`）。
 
 ### 10.3 角色扮演模式（上帝视角下的单角色接管）
 
@@ -479,7 +509,19 @@ class ActionPlan:
 - `phase_decide_actions` 开头调用 `gateway.before_ai_decision(world)`：若被控角色已无动作且无计划，则置 `status="awaiting_decision"`、`roleplay_auto_paused=True` 并返回 `WAITING_FOR_PLAYER`；同时该角色从批量 LLM 决策中排除（`src/sim/runtime_capabilities.py:50-79`、`src/sim/simulator_engine/phases/actions.py:11-27`）。
 - 玩家提交自然语言指令 `POST .../roleplay/decision`：服务端先把 `player_command` 填入 `ai.txt` 模板，调用 `action_decision` 让 LLM 把意图翻译为合法动作链，再 `load_decide_result_chain`（`src/server/services/roleplay_service.py:293-413`）。LLM I/O 期间不持有世界互斥锁（prepare/commit 两段式），失败回滚到等待状态。
 - 有限选择：当被控角色是某个 `single_choice` 的目标（如被表白、被邀请），`resolve_single_choice` 走 `_maybe_wait_for_roleplay_choice`，用 `Future` 挂起等待玩家选项（`src/systems/single_choice/engine.py:92-139`）。
-- 自由对话：依附 `Conversation` 动作，玩家输入一侧、目标角色由 LLM 回复（`roleplay_conversation_service.py:30-62`）；结束时只把 LLM 摘要/关系提示/故事提示写回事件，原始聊天最多在 runtime 保留 24 条历史（`roleplay_service.py:33`、`roleplay_conversation_service.py:88-127`、`AGENTS.md` 硬约束 36）。
+- 自由对话：依附 `Conversation` 动作，玩家输入一侧、目标角色由 LLM 回复（`roleplay_conversation_service.py:30-62`）；结束时只把 LLM 摘要/关系提示/故事提示写回事件，原始聊天最多在 runtime 保留 24 条历史（`roleplay_service.py:33`、`roleplay_conversation_service.py:88-127`、`AGENTS.md` 硬约束 36）。精读 `roleplay_service.py:480-617` 可见“用户消息 → LLM 回复 → 写回 session”被拆成 `_prepare_*`（拿锁改 session 状态为 `submitting` 并返回消息副本）→ 锁外 `await` LLM → `_commit_*`（再拿锁写回 `messages/pending/status`），异常时 `_restore_roleplay_conversation_wait` 回滚到 `conversing`；对话原文只存在 `session["conversation_session"]["messages"]` 与 `pending_request.messages`，结束对话的 `_commit_end_roleplay_conversation` 只保存 `summary/relation_hint/story_hint` 并解除自动暂停（`roleplay_service.py:644-683`）。
+
+### 10.4 端到端调用链：一次“攀谈 → 接受 → 对话”的完整轨迹
+
+以角色 A 对角色 B 发起 `Talk`、B 接受并进入 `Conversation` 为例，串联输入、状态变更、同步、渲染与存档：
+
+1. **决策（月 N，相位 4）**：`phase_decide_actions()` 选出空闲的 A → `LLMAI._decide()` 把 `world_info/general_action_infos/avatar_info/avatar_ai_context` 填入 `ai.txt` 并发请求 → 模型返回 `[["Talk", {"target_avatar": "B"}]]` → `avatar.load_decide_result_chain()` 只把动作写成 `ActionPlan` 入队（`src/classes/ai.py:55-118`、`src/classes/core/avatar/action_mixin.py:41-66`）。B 未在范围内时 `can_start` 失败，计划被丢弃并记 warning（`action_mixin.py:99-116`）。
+2. **提交（相位 5）**：`commit_next_plan()` 校验参数和 `can_start` 通过后调用 `Talk.start(target)`，返回“A 向 B 发起攀谈”的开始事件并写入 `ctx.events`；`current_action = ActionInstance(Talk, {"target_avatar": "B"})`（`action_mixin.py:117-123`、`src/classes/mutual_action/mutual_action.py:334-356`）。
+3. **执行（相位 6）**：`tick_action()` 调 `Talk.step()` → 首次仅 `loop.create_task(_call_response_resolution(B))` 并返回 `RUNNING`；该协程内部走 `resolve_single_choice(SingleChoiceRequest(options=[Talk, Reject], fallback=FIRST_OPTION))` → `call_llm_with_task_name("single_choice", single_choice.txt)`（`mutual_action.py:358-388`、`:166-222`、`single_choice/engine.py:48-79`）。
+4. **跨月结算（月 N+1，相位 6）**：`tick_action()` 发现 task 已完成 → `_handle_response_result()` 把 B 的 `thinking` 写入角色，`Talk._settle_response()` 在 B 接受时以 `prepend=True` 写入 `[("Conversation", {"target_avatar": "A"})]` 并立刻 `B.commit_next_plan()`（`talk.py:50-77`）→ `_new_action_set_this_step` 使 A 在同月补跑一轮（`phases/actions.py:91-100`）。
+5. **收尾入库（相位 29）**：`finalize_step()` 用 `event.id` 去重，为 `is_major` 事件给亲密关系人追加 `EventObservation`，逐条 `EventManager.add_event()` → `EventStorage.add_event()` 在单事务内写 `events` + `event_avatars` + `event_observations(self_direct)`，失败仅记日志返回 False（`finalizer.py:16-56`、`event_storage.py:178-263`），随后 `month_stamp += 1`。
+6. **同步与渲染**：`GameLoopRunner.run_once()` 拿到本步事件，`TickPayloadBuilder.build()` 组装 `tick` JSON（事件 + 增量角色[上限 50] + 移除 ID + `world_revision` + POI/天象/秘境），经 `ConnectionManager.broadcast()` 推给所有 WebSocket（`src/server/loop/runner.py:59-62`、`loop_runtime.py:87-113`）。前端 `socketMessageRouter.routeSocketMessage()` 的 `tick` 分支调用 `worldStore.handleTick()` → `applyAvatarDelta()` 以 `world_revision` 去重后 `avatarStore.updateAvatars()` 产生新 Map → `EntityLayer` 检测坐标/动作字段变化播放移动/动作动画，`eventStore.addEvents()` 让 `EventPanel` 滚动追加，选中对象变化时 `uiStore.refreshDetail()` 重新拉取详情（`web/src/stores/socketMessageRouter.ts:27-32`、`world.ts:67-93`、`avatar.ts:15-38`、`docs/frontend.md` 3.2）。
+7. **存档**：任意时刻保存走 `GameCommandService.save_game()` → `save_game()` 复制当前 `_events.db` 到 `<save>_events.db` 并 dump 7 个 section：`avatars` 里 A/B 的 `current_action`（仅存动作类名+参数+`get_save_data()`）、`planned_actions`、`relations`（以对方 ID 为键）、`world` 里全量 `map_snapshot` 与事件库路径元信息（`src/server/services/game_command_service.py:291-298`、`src/sim/save/save_game.py:82-121`、`src/sim/save/avatar_save_mixin.py:43-55`、`save_sections.py:74-153`）。读档按 `RunConfig→WorldCore→SectRuntime→Avatars→RegionRuntime→Membership→Events→Simulator` 顺序恢复，其中 Membership 阶段按 ID 重建 `relations` 双向图（`src/sim/save/sections/load_restore.py:11-30`）。
 
 ---
 
@@ -573,6 +615,18 @@ class ActionPlan:
 
 10. **未竟/明确未做**
     README 远期展望仍未勾选：飞升上界、开宗立派/成为皇帝、历史小说化/图片化/视频化、“Skill agent 化，修士自行规划、分析、调用工具、决策”（即真正的工具调用 Agent）、“将自己的 Claw 配入修仙世界”（`README.md:393-399`）。另外地图文档明确未做随机地图生成、道路河网、高度气候、战争灾害地貌（`docs/specs/region-first-map-system.md`）；无 Mod 加载器；无回放/确定性重演；事件只存最近 1000 条进 JSON（完整历史在 SQLite）。
+
+11. **历史遗留的“僵尸 LLM 路径”与空壳相位（本轮 `rg` 验证）**
+    触发条件：以为改 `config.yml` 里的 `relation_resolver` 档位或改 `relation_update.txt` 模板能影响角色关系演化。实际上 `RelationResolver.resolve_pair/run_batch` 在 `src/` 中零调用（仅 `tests/conftest.py:257` 把它 mock 掉，制造了“仍在运行”的假象），`phase_handle_interactions` 是空函数（`src/sim/simulator_engine/phases/social.py:7-14`，但相位表 9/26 仍每步调用两次），`phase_evolve_relations` 只刷新数值关系档位（`social.py:17-23`）。同理 `config.yml:21` 的 `history_influence` 无调用点。后果：配置项/模板/测试 mock 三处都“看起来存在”，却对运行时零影响，后续维护者极易改错地方。自研时应为“配置中的 task 名”与“代码中的调用点”建立 CI 双向核对。
+
+12. **互动动作的异步 Task 不会取消**
+    触发条件：A 对 B 发起 `Talk/Confess/Spar` 等互动后，A 死亡、动作被抢占或读档/重置，而 B 的 `single_choice` LLM 请求尚未返回。`MutualAction` 把协程挂在 `self._response_task = loop.create_task(...)`（`src/classes/mutual_action/mutual_action.py:367-374`），`preempt_avatar()` 只是 `avatar.current_action = None`（`src/classes/action/targeting_mixin.py:55-58`），全类没有 `cancel()` 调用点。任务会跑完、结果无人消费；在重置/读档场景还可能对旧的 World 对象执行回写逻辑（[推断] 结果是内存中旧对象被改、无 UI 影响，但会浪费一次 LLM 调用并可能产生“幽灵事件”被旧 World 的挂起引用持有）。
+
+13. **共享原型的浅拷贝边界**
+    触发条件：若未来代码在运行时修改 `weapons_by_id[id]` 原型对象自身的字段（而非 `special_data`），所有持有该 `weapon_id` 的角色会同时变化。`avatar_load_mixin.py:110-130` 只对 `weapon`/`auxiliary` 做 `copy.copy()` 并单独回填 `special_data`，其余字段与原型共享引用；`world_lore_rewrite/apply.py:50-60` 也确实会在开局原地修改这些全局原型的 `name/desc`。当前数值字段未被运行时改写，故未出事；这是迁移到多局并存/联机时必须先消除的全局状态。
+
+14. **`target_avatar` 等参数在交互动作中的“名字而非 ID”**
+    触发条件：两个角色同名（生成器允许同名吗？未验证）或角色改名后旧计划仍引用旧名。`MutualAction` 的 `PARAMS = {"target_avatar": "Avatar"}`，`param_options` 给 LLM 的候选由 `_avatar_options()` 生成，执行时 `_get_target_avatar()` 先按字符串 `find_avatar_by_name`（`src/classes/mutual_action/mutual_action.py:297-300`、`:61-64`），而 `personal` 动作链路中 `Talk` 的 `PARAMS` 也写 `AvatarName`（`src/classes/mutual_action/talk.py:25`）。`MAX_PARAM_OPTIONS=20` 还可能截断候选（`param_options.py:15`），[推断] 角色很多时 LLM 只能从截断后的前 20 个名字里选，社交对象分布会向列表头部偏置。自研时应让 LLM 选稳定 ID，并在显示层做名称映射。
 
 ---
 

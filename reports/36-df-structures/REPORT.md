@@ -111,6 +111,34 @@ df.*.xml ──XML::LibXML解析──► lower-1.xslt ──► lower-2.xslt �
 - **优先级队列与堆**：`world.pathfinder.heap` 是 `open_list_binary_heapst`，内含固定 80,000 项的 `boundary_heap` 与 `heap_count`（`df.world.xml:183-194,723-733`）；`job_handler` 持有 `job_application_binary_heapst`（固定 2,000 项的优先队列，`df.job.xml:1792-1795,1797-1802`）；`world_data.open_list` 是 `open_list_binary_heap_2Dst`（`df.region.xml:860`）。这说明 DF 用**预分配定长堆/数组**而非动态容器来做高频寻路与任务申请调度 `[归纳]`。
 - **RNG 状态**：`hash_rngst` 仅含 `splitmix64_state` 与 `s[2]` 两个 `uint64_t`（`df.d_basics.xml:2-6`）；`world.history_rng` 是独立的历史 RNG（`df.world.xml:699`），`game_g`/`game_v` 中另有 `hash_rng`/`play_rng`（`df.game_g.xml:11-12`）。可看出 RNG 按子系统隔离，利于可复现性 `[推断]`。
 
+**关键时间/容量常量参数表（均有源码锚点）**
+
+| 常量/参数 | 值 | 语义 | 锚点 |
+|---|---|---|---|
+| 地块分块尺寸 | 16×16 | `map_block.tiletype/designation/occupancy/...` 均为 `static-array[16][16]` | `df.block.xml:256-325` |
+| 列高程数组 | 16×16，初值 100 | `map_block_column.elevation` | `df.block.xml:408-410` |
+| 洞穴列链表 | 16×16 | `map_block_column.cave_columns` | `df.block.xml:396-400` |
+| 寻路边界堆容量 | 80,000 | `open_list_binary_heapst.boundary_heap[80000]` | `df.world.xml:183-185` |
+| 工作申请堆容量 | 2,000 | `job_application_binary_heapst.node[2000]` | `df.job.xml:1792-1795` |
+| 单位上下文块 | 200 | `unit_context_block.context_unit[200]` | `df.unit.xml:3155-3158` |
+| 单位分块大小 | 100 | `unit_chunk.units[100]`，`unit_chunk_memberst{items,unit}` | `df.unit_chunk.xml:3-13` |
+| 单位区块切换阈值 | 100 | `historical_entity.save_file_id` 注释“changes once has 100 entries” | `df.entity.xml:1416-1417` |
+| 情绪记忆容量 | 短期 8 + 长期 8 | `personality_memory_handlerst.shortterm/longterm[8]` | `df.personality.xml:1462-1466` |
+| 默认身体/精神属性 | 初值 1000 / 上限 2000 | `unit_attribute.value/max_value` | `df.creaturebody.xml:2-8` |
+| 需求 focus 满足峰值 | 400 | `personality_needst.focus_level` 注释“goes to 400 when unit satisfies need” | `df.personality.xml:1411` |
+| 需求未满足阈值 | -999 | `personality_flag.has_unmet_needs` 注释 | `df.personality.xml:1484` |
+| 无压力时长上限 | 806400 | `time_without_distress/eustress` 注释“range 0-806400”（=8×100800） | `df.personality.xml:1504-1505` |
+| 一“时间块”单位 | 100800 | `glowing_barrier.age` 注释“divide by 100800, add 1, then multiply by 20…” | `df.event.xml:32` |
+| 8 方向寻路代价 | 直 256 / 斜 362 | `map_block.path_cost` 注释 | `df.block.xml:276-281` |
+| 边缘距离步进 | 每 10 格 +1 | `map_block.map_edge_distance` 注释 | `df.block.xml:294-299` |
+| 世界距离查找表 | 53×53 | `world.map.distance_lookup[53][53]`（`int16_t`） | `df.world.xml:598-601` |
+| 三角函数预计算 | approx 40 项；cos 181 项；hypot 11×11 | 1/40 圆 cos/sin×10、100×cos(角度)、平方和开方×100 | `df.world.xml:613-622` |
+| 实体价值观表 | 64 项 | `historical_entity.resources.values[64]`（`index-enum='value_type'`） | `df.entity.xml:1570` |
+| 历史事件集合分类 | 18 类 | `world_history.event_collections.other[18]` + `history_event_collection_type` 18 项 | `df.history.xml:246-248`、`df.history_collection.xml:2-22` |
+| 历史杀敌同级事件上限 | 100 | `artistic_profile.top_related_heid[100]` | `df.history_figure.xml:100-102` |
+| 地质层数 | 100 | `world_generatorst.geo_layers/placement_freq/placement_parent[100]` | `df.region.xml:887-889` |
+| 区域块等级数 | 6 | `world_data.region_block[6]` 二维指针数组 | `df.region.xml:813-817` |
+
 对自研启示：DF 把“派发”做成显式全局布尔 + 分块脏位，把“队列”做成定长堆，把“计时”做成若干显式计数器；这些比泛化 ECS 调度器更朴素，但可预测、易序列化、易定点复现。
 
 ## 3. 世界生成与环境模拟
@@ -249,6 +277,102 @@ DF 的宏观层主要落在 `world.history`（`world_history`）与 `world.world
 - **枚举尺寸强制**：字段 `base-type` 与全局枚举 `base-type` 不一致时，生成 `enum_field<Enum, Base>` 包装（或若在返回值/参数/联合体内则直接用底层整型），并写入 `ld:enum-size-forced='true'` 元数据（`StructFields.pm:363-377`、`SYNTAX.rst:341-348`）。这是为了避免 C++ 枚举底层大小不可控导致布局错位。
 - **位域的实际表示**：并非用 C++ 位域打包（虽然生成 `struct { T f : n; } bits`），而是提供 `whole` 联合成员与 `Shift`/`Mask` 枚举（`Bitfield.pm:31-81`）：`shift_x = idx`，`mask_x = ((1<<size)-1)<<idx`，再生成 `bitfield_item_info bits[bit_count]` 数组，每个占用位记录 `{name,size}` 或 `{NULL,-j}`（`Bitfield.pm:86-114`）。DF 本体使用位域语义，DFHack 则倾向于按位读写 `whole`。
 - **AoS 而非 SoA**：所有结构都是 AoS（`unit` 是一条大记录、`map_block` 按块存整块字段）。按列/按维的 SoA 只出现在 `map_block` 的 16×16 数组、`entity.resources` 的平行向量（`race/caste`、`fish_races/fish_castes`、`art_image_ids/art_image_subids`）等局部（`df.entity.xml:1514-1527,1574-1586`）。`[归纳]` DF 的 AoS 风格以“对象为中心”换取编码简单与指针稳定，性能上依赖大量预计算缓存字段（`path_cost`、`temperature`、`calc_mass`、`precalc_temp_*`）来弥补。
+
+**表 6-1 `map_block` 关键字段表（`df.block.xml:228-326`）**
+
+| 字段 | 类型/元语言 | 容器与布局 | 语义要点 |
+|---|---|---|---|
+| `flags` | `bitfield block_flags`（u32 位域） | 4 字节 | 脏位/特征位：`designated/update_temperature/update_liquid/update_liquid_twice/repath_on_freeze/repath_on_melt/has_aquifer/may_have_item_spatter/has_magma_close/has_river_high...`（`df.block.xml:2-24`） |
+| `block_events` | `stl-vector pointer-type='block_square_event'` | `std::vector<block_square_event*>`，堆对象 | 多态事件层（矿物/冻结液体/溅射/草/足迹/世界建筑/挖掘优先级），`block_square_event` 带虚表 |
+| `block_burrows` | `df-linked-list type-name='block_burrow_link'` | 侵入式双向链表节点（`item/prev/next` 三指针，`lower-1.xslt:60-73`） | 区域（burrow）覆盖的块集合；每节点持 16×16 `tile_bitmask`（16 个 `uint16_t`，`df.dfhack.xml:14-21`） |
+| `local_feature/global_feature/global_feature_sq/layer_depth` | `int32_t/int32_t/int32_t/int16_t` | 16 字节（AoS 内联） | 洞穴特征索引（`local_feature` 注释“index into world_data.region_map”）、地下区域 id、区域格索引、深度 |
+| `default_liquid` | `bitfield tile_designation` | 4 字节 | 边缘/默认液体类型（复用 designation 位域） |
+| `items` | `stl-vector type-name='int32_t' ref-target='item'` | `std::vector<int32_t>` 全局 item id | 地面物品列表（不存指针，存 32 位 id） |
+| `flows` / `flow_pool` | `stl-vector pointer-type='flow_info'` + `compound flow_reuse_pool` | 指针向量 + 内联池（注释“actually inline”） | 流体实例与对象池 |
+| `tiletype[16][16]` | 嵌套 `static-array` + `enum tiletype`（u16 底层） | 256×2=512 字节，行主序 16×16 | 每格瓦片类型（697 项枚举，含渲染/物理属性表） |
+| `designation[16][16]` | 嵌套 `static-array` + `bitfield tile_designation`（u32） | 256×4=1024 字节 | 液体量/液体类型/挖掘/平滑/生物群系/地下/日照/交通/含水层等 32 位状态 |
+| `occupancy[16][16]` | 嵌套 `static-array` + `bitfield tile_occupancy`（u32） | 256×4=1024 字节 | 建筑占用(3)/单位/物品/边缘水源/苔藓/轨道/家具占用等级等 |
+| `fog_of_war[16][16]` | `static-array uint8_t` | 256 字节 | 冒险模式战争迷雾/记忆 |
+| `path_cost[16][16]` | `static-array int32_t` | 1024 字节 | 洪泛寻路代价：直 256×cost、斜 362×cost |
+| `path_tag[16][16]` | `static-array uint16_t` | 512 字节 | 与 `path_distance` 同步的代次标记，溢出回绕清零 |
+| `walkable[16][16]` | `static-array int32_t` | 1024 字节 | 连通域标记（0 不可走；同非零值表示可互达） |
+| `map_edge_distance[16][16]` | `static-array int16_t` | 512 字节 | 到可行走地图边缘的近似距离 |
+| `temperature_1/2[16][16]` | `static-array uint16_t` ×2 | 各 512 字节 | 当前温度 / 常温 |
+| `lighting[16][16]` | `static-array uint16_t` | 512 字节 | 光照 |
+| `liquid_flow[16][16]` | `static-array` + `bitfield tile_liquid_flow`（u16） | 512 字节 | 临时流动计时/方向、永久流向(4)、汇距(6) |
+| `region_offset[9]` | `static-array int8_t` | 9 字节 | 区域偏移（压缩小数组） |
+
+**表 6-2 `tile_designation` 32 位位域布局（`df.d_basics.xml:10998-11024`）**
+
+| 位段（按声明顺序） | 名称 | 宽度 | 说明 |
+|---|---|---|---|
+| 0-2 | `flow_size`（原 `LIQUID_AMOUNT`） | 3 | 液体量（0-7） |
+| 3 | `pile`（`PILE`） | 1 | 堆叠；冒险模式复用为 `lit` |
+| 4-6 | `dig`（`DIG`，`tile_dig_designation`） | 3 | 挖掘指派；冒险模式复用为 `line_of_sight, furniture_memory, item_memory` |
+| 7-8 | `smooth`（`DETAIL`） | 2 | 平滑/雕刻；冒险模式复用为 `creature_memory, original_cave` |
+| 9 | `hidden` | 1 | 隐藏 |
+| 10-13 | `geolayer_index`（`MATGLOSS`） | 4 | 地质层索引 |
+| 14 | `light`（`OPEN_TO_SUN`） | 1 | 露天 |
+| 15 | `subterranean` | 1 | 地下 |
+| 16 | `outside`（`SKY_VIEW`） | 1 | 天空可见 |
+| 17-20 | `biome` | 4 | 生物群系（0-15） |
+| 21 | `liquid_type`（`tile_liquid`） | 1 | 0 Water / 1 Magma |
+| 22 | `water_table`（`WATER_TABLE`） | 1 | 含水层 |
+| 23 | `rained` | 1 | 被雨淋 |
+| 24-25 | `traffic`（`tile_traffic`） | 2 | Normal/Low/High/Restricted |
+| 26 | `flow_forbid` | 1 | 禁止流动 |
+| 27 | `liquid_static` | 1 | 静止液体 |
+| 28 | `feature_local`（`FEATURE_PRESENT`） | 1 | 本格有特征 |
+| 29 | `feature_global`（`FEATURE_LAYER_PRESENT`） | 1 | 存在全局特征层 |
+| 30 | `water_stagnant`（`LC_WATER_STAGNANT`） | 1 | 死水 |
+| 31 | `water_salt`（`LC_WATER_SALT`） | 1 | 咸水 |
+
+（共 3+1+3+2+1+4+1+1+1+4+1+1+1+2+1+1+1+1+1+1 = 32 位；位序为自低位起按声明顺序 `[归纳]`，由 `Bitfield.pm:34-63` 的顺序递增 `idx` 规则决定。）
+
+**表 6-3 `unit` 关键字段表（节选，`df.unit.xml:2606-3153`）**
+
+| 分组/字段 | 类型/元语言 | 容器与内存布局 | 语义与要点 |
+|---|---|---|---|
+| 类标识 | `class-type` + `key-field='id'` + `instance-vector='$global.world.units.all'` | 带 vtable 的堆对象；`std::vector<unit*>` 索引 | 生成 `find(id)`/`binsearch_index`（`StructType.pm:43-102`） |
+| `name` | `compound language_name` | 内联 | 语言生成的名字 |
+| `profession/profession2` | `enum int16_t profession` ×2 | 各 2 字节（枚举 base-type 显式 int16） | 当前职业/原职业，136 项枚举 |
+| `race` / `caste` | `int32_t ref-target='creature_raw'` / `int16_t ref-target='caste_raw' aux-value='$$.race'` | 4 + 2 字节 | 复合键 `(race,caste)` 的 ID 引用 |
+| `pos` / `idle_area` | `compound coord` | 内联 3×int32（坐标） | 位置与驻留区 |
+| `flags1..flags4` | `bitfield unit_flags1..4`（u32） | 4×4 字节 | 4×32 位状态/脏位（见 4.2） |
+| `id` / `civ_id` / `population_id` / `hist_figure_id` | `int32_t` | 各 4 字节 | 全局 ID 与所属实体/人群/历史人物 |
+| `caste`、`sex`、`training_level`、`mood`、`moodstage` | 小枚举 | 2 字节级 | 生物/情绪状态 |
+| `relationship_ids[9]` | `static-array int32_t count=9 index-enum='unit_relationship_type'` | 36 字节 | 简单关系槽（PetOwner/Spouse/…/NUM 之前 10 项内） |
+| `specific_refs` / `general_refs` | `stl-vector pointer-type='specific_ref'/'general_ref'` | 两个 `std::vector<*>` | 通用关系层（见 4.1） |
+| `inventory` | `stl-vector pointer-type='unit_inventory_item'` | 指针向量；每项 `{item*, mode, body_part_id, pet_seed, wound_id}`（`df.unit.xml:1291-1303`） | 装备/持有物与部位绑定 |
+| `owned_items` / `traded_items` / `corpse_parts` | `stl-vector int32_t ref-target='item'` | 3 个 id 向量 | 所有权索引（id 而非指针） |
+| `job.current_job` | `pointer job` | 8 字节指针 | 当前任务（另有 `job.mood_skill/mood_timeout` 等） |
+| `body.components.*` | 多个 `stl-vector`，带 `index-refers-to` 指向 caste 身体模板 | 与 caste 身体模板等长的并行向量 | 逐部位/逐层状态与伤害累计 |
+| `body.wounds` | `stl-vector pointer-type='unit_wound'` | 指针向量 | 伤口对象，每个含 `parts`（逐层）向量与攻击者 ID |
+| `body.physical_attrs` | `static-array unit_attribute index-enum='physical_attribute_type'` | 6×8×4=192 字节 | 6 项身体属性，每项 8 个 int32（值/上限/成长/衰变） |
+| `body.size_info` | 匿名 `compound`（6 个 int32） | 24 字节 | 3D/2D/1D 当前与基准尺寸缓存 |
+| `appearance.*` | 多个 `stl-vector int32_t` + `unit_genes` | 向量 + `df-array` | 外观修饰索引、基因、颜色、组织样式 |
+| `actions` | `stl-vector pointer-type='unit_action'` + `next_action_id` | 指针向量 + int32 | 当前动作队列（攻击/格挡/移动/攀爬/持物等子类） |
+| `counters` / `counters2` | 匿名 compound 下多个 `int16_t/int32_t` | 内联 AoS | 疼痛/眩晕/饥饿/口渴/睡眠/体温等慢变量 |
+| `status` | 匿名 compound | 内联多个向量/指针/数组 | soul 向量、需求、labors[95]、命令、投诉、近期工作路径等 |
+| `status.labors` | `static-array bool index-enum='unit_labor'` | 95 字节（或按 bool 尺寸） | 允许的劳工位图（更接近 `std::array<bool,95>`） |
+| `enemy` | 匿名 compound | 内联大量向量/指针 | 战斗感知、谣言、军队、外观、神经网、部位相对尺寸/保温/穿着订单等（`df.unit.xml:3051-3111`） |
+| `health` | `pointer unit_health_info` | 8 字节指针（可空，按需分配） | 医疗档案（部位医疗位、手术/石膏/夹板计时、诊断史） |
+| `used_items` | `stl-vector pointer-type='unit_item_use'` | 指针向量 | 熟悉度（穿过的衣甲、射出的箭等） |
+| `occupations`、`burrows`、`inactive_burrows`、`vision_cone`、`cache`、`pool_id`、`mtx` | 混合 | 指针/向量/`stl-mutex`/`size_t` | 职业、区域、视野、缓存、对象池 ID 与互斥锁（`df.unit.xml:3119-3139`） |
+
+**表 6-4 `struct_field_info` 元数据条目形态（`Common.pm:531-569`、`StructFields.pm:512-629`）**
+
+| 列 | 生成形式 | 来源 | 含义 |
+|---|---|---|---|
+| 种类+字段名 | `FLD(PRIMITIVE, id)` / `FLD(SUBSTRUCT, ...)` / `FLD(POINTER, ...)` / `FLD(STATIC_ARRAY, ...)` / `FLD(CONTAINER, ...)` / `FLD(STL_VECTOR_PTR, ...)`、`GFLD(...)`、`METHOD(OBJ_METHOD, ...)`、`METHOD(CLASS_METHOD, ...)` | `StructFields.pm:575-627,649-663` | 字段/方法的类别与名称宏；`FLD` 用于结构字段，`GFLD` 用于全局对象字段（`StructFields.pm:525-530,642`） |
+| 类型标识 | `TID(int32_t)` 或 `&df::xxx::_identity` 或 `identity_traits<T>::get()` | `StructFields.pm:577,596,607,612,614,626` | 指向元素的 `type_identity` |
+| 数量/标志 | 整数：静态数组长度；指针用 bit0=`is-array`、bit1=`has-bad-pointers` | `StructFields.pm:601-607`、`Common.pm:558-561` | 数组长度或指针属性位 |
+| 扩展信息 | `&EXTRA(name)` 或 0 | `StructFields.pm:540-573`、`Common.pm:546-557` | `struct_field_info_extra{index_enum, ref_target, union_tag_field, union_tag_attr, original_name}`（`Common.pm:549-555`） |
+| 结束标记 | `{ FLD_END }` | `Common.pm:560` | 字段表哨兵 |
+
+### 6.4 ID 体系与“加载后重设 next_id”
+
+`region_headerst.last_id`（`df.region.xml:485-533`）把全游戏每类对象的 `max_*_id` 集中保存，覆盖 unit、soul、item、entity、nemesis、artifact、building、machine、hist_figure、hist_event、hist_event_collection、unit_chunk、art_image_chunk、task、squad、formation、activity、interaction_instance、written_content、identity、incident、crime、vehicle、army、army_controller、army_tracking_info、cultural_identity、agreement、poetic_form、musical_form、dance_form、scale、rhythm、occupation、belief_system、image_set、divination_set 等 40 余种，注释明确“when loading, DF sets *_next_id to these fields plus 1”（`df.region.xml:489-527`）。与之对应，各 handler 保存自己的 `next_*_id`：如 `world_data.next_site_id/next_breed_id/...`（`df.region.xml:763-768`）、`worldgen.next_unit_chunk_id/offset`（`df.world.xml:691-694`）、`world_construction_datast.next_id`（`df.world_construction.xml:104`）、`job_handler` 侧 `job.id`（`df.job.xml:1727`）、`item.id`（`df.item.xml:467`）、`artifact_record.id`（`df.item.xml:2464`）。`[归纳]` 这种“运行期从 handler 递增、存档期把最大值回写到 region header、加载时重置”的 ID 方案避免扫描全表求最大值，也避免 ID 复用导致旧引用指向新对象；代价是删除对象后 ID 永久空洞，且跨类型 ID 空间彼此独立（必须结合类型才能解析引用）。`world_history.deleted_hfid`（`df.history.xml:304`）与 `world_history.do_not_remove_from_vector`（`df.history.xml:306`）说明即使删除历史人物，向量槽位也常被保留以维持 id↔下标稳定 `[归纳]`。
 
 ### 6.3 跨结构引用方式
 

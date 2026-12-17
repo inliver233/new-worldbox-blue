@@ -443,4 +443,306 @@ def _from_protobuf_matrix(p_matrix, transformation=None):
 5. **共享数值工具**：`common.anti_alias(map_in, steps)`（`common.py:84-134`）实现：`map_part = (2.0/11.0)*map_in`；每步 `result = original*(3.0/11.0)`，在 4 边手工复制循环边界（`numpy.append`/`numpy.insert`，`result[0,:]`、`result[:,0]`，`:110-114`），先按行 `for y in range(height+2): result[y,1:-1] = numpy.convolve(result[y,:], [w,w,w], "valid")` 再按列 `for x ...: result[1:-1,x] = numpy.convolve(result[:,x], kernel, "valid")`，裁掉边界 `result[1:-1,1:-1]`，`result += map_part`（`:101-129`）；`kernel = [-1/√3]*3` 的 2D 外积乘 3/11 等价于 9 邻均匀核 1/11（`:93-99` 注释）。`count_neighbours(mask, radius)` 用同风格可分离卷积 `kernel = [w]*radius+[w]+[w]*radius`，`f=2*radius+1`，`result = mask*f` 卷积后 `-mask`（`:137-156`）。两者被海深、古地图、绘图复用（`generation.py:187`；`drawing_functions.py:69,91,385-386,469`）。这是仓库中最干净的算法复用。
 6. **状态可变性与测试友好性**：所有模拟原地改写 `world`（`plates.py:87-88`；`erosion.py:61-73,291,378`；`hydrology.py:13-14` 等），返回值有的为 None、有的返回计数（`simulations/biome.py:115-116`）；调用顺序必须手写正确，不可重入；好处是无需归约合并、内存只保留一份图层，代价是难以并行/回滚 `[归纳]`。
 
-<!-- PART2 -->
+## 8. 性能优化、并发与 GPU
+
+### 8.1 并发与硬件的真实状况
+
+- **单线程单进程，无 GPU**：`pyproject.toml:29-34` 运行依赖仅 PyPlatec/pypng/numpy/protobuf，无 multiprocessing/threading/joblib/numba/cupy；全仓库 `rg "thread|multiprocessing|ProcessPool|gpu|cuda"` 在 `worldengine/` 无命中（仅有 `cli/main.py:357-363` 的 `recursion_limit` 与注释）。`README.md` 也未提及并行或 GPU。唯一“外部加速”是 PyPlatec 的 C 扩展与 NumPy 向量化。
+- **CHANGELOG 宣称与实际**：`CHANGELOG.md:3-4,7` 0.20 称“Calculation of sea depth is now faster”“Hydrology simulation is now faster”“Ancient map is now faster”；`CHANGELOG.md:14` 0.19 称“Speed of generation increased by almost a factor of 3 (due to update to Platec and making heavy use of numpy)”。仓库中**没有 benchmark 脚本或数值**（`rg benchmark|perf` 无命中），无法验证倍数；只能从源码注释看到优化意图：`generation.py:145-149` 海深注释“there might be even faster ways but it does the trick”，`hydrology.py:61-65` 说明为匹配旧实现保留全局 RNG 行为、`140-141` 冰盖注释记录迭代次数与内存，`irrigation.py:14-17` 记录一次生成/`width*height` 次迭代/永久 `width*height*sizeof(float)`，`icecap.py:21-26` 同类注释。
+- **性能实测缺失**：`cli/main.py:45-58` 的 verbose 计时以 `time.time()` 打印各阶段耗时（如 `plates.py:55-57` “...plates.generate_plates_simulation() complete. Elapsed time ... seconds.”，`generation.py:242-243` “...erosion calculated”，`precipitation.py:26-28` “...precipitations calculated. Elapsed time ... seconds.”，`temperature.py` 无计时，`drawing_functions.py:395-399,419-424` 对古地图每个群组计时），是唯一可自测手段。
+
+### 8.2 NumPy 使用清单与 Python 热点表
+
+| 阶段/模块 | NumPy 向量化部分（锚点） | 仍为 Python 逐格/递归的部分（锚点） | 复杂度/风险 `[推断]` |
+|---|---|---|---|
+| 噪声 `simplex.py` | `_noise2`/`snoise2` 整数组 float32 运算（`simplex.py:40-98`） | 无 | `O(octaves·W·H)`，8 octave 对 512² 约 200 万次角计算，快 |
+| 地形预处理 `generation.py` | `center_land` 的 sum/roll（`:26-42`）、`add_noise` 坐标网格（`:68-74`）、`harmonize_ocean` 布尔掩码（`:130-136`）、`sea_depth` 的 `anti_alias`/归一化（`:187-193`） | `place_oceans_at_map_borders` 四边循环（`:57-65`）、`fill_ocean` 的 BFS 列表循环（`:92-99`）、`next_land_dynamic` 的 `for y,x in indices` 逐格 8 邻（`:159-170`）、`sea_depth` 的 `for y/for x` 乘因子（`:181-185`）、阈值二分的 NumPy 掩码计数（`basic.py:61-62`） | 海深 DP 最坏 `O(5·W·H·9)` Python 循环；512² 约 1100 万次内层操作 `[推断]` |
+| 温度 `temperature.py` | 全部数值向量化：`numpy.interp`（`:79-81`）、`snoise2`（`:84-87`）、`numpy.where` 海拔（`:94-95`） | 无（仅阈值二分） | 快 |
+| 降水 `precipitation.py` | 全部向量化：`snoise2`、`numpy.where` 环绕（`:56-61`）、`numpy.power`/`multiply`（`:99-100`） | 无 | 快 |
+| 侵蚀 `erosion.py` | 仅数组分配与 `rivermap_update` 少量索引（`:38-43,381-394`） | `find_water_flow` 双循环（`:79-90`）、`river_sources` 双循环+沿路径 `while`（`:140-172`）、`river_flow`/`findLowerElevation` 同心圆双循环（`:307-333`）、`river_erosion` 4×4 循环（`:348-378`）、`cleanUpFlow` 线性（`:284-292`） | 最坏接近 `O((W·H)²)`；A* 每次 `list.index`/线性选最小 `O(open)`，`find_path` 上限 10000（`astar.py:125-136`） |
+| 水文 `hydrology.py` | 仅 `zeros` 初始化与阈值 `find_threshold_f`（`:59,77-79`） | 递归 `droplet`（`:18-57`）与 `tiles_around` 列表生成（`world.py:414-425`）；20000 起点循环（`:70-73`） | 最坏每滴 `O(路径长·8 邻)`，递归深度可能触发 `recursionlimit`（CLI 默认 2000，`cli/main.py:362`） |
+| 灌溉 `irrigation.py` | 核 `meshgrid`+`log1p`（`:24-27`）、切片整块 `+=`（`:48-50`） | `numpy.nditer` 逐索引 + `if world.is_ocean`（`:32-52`） | `O(W·H·(ocean 比例)·21²/4)`，海洋格多时显著 |
+| 湿度 `humidity.py` | 全部向量化 `(precip*1 - irrig*3)/4`（`:20-23`） | 7 次阈值二分（NumPy 掩码） | 快 |
+| 渗透率 `permeability.py` | 全部向量化 | 无 | 快 |
+| 生物群系 `simulations/biome.py` | 无（`biome = zeros(dtype=object)`） | 双循环 `for y/for x` + 大量 Python 方法调用 `w.is_temperature_*`/`is_humidity_*`（`:20-114`），每格最多 7+8 次 Python 函数调用 | 512² 约 26 万格 × ~15 调用；`object` 数组字符串慢且占内存 |
+| 冰盖 `icecap.py` | `logical_or`、切片 `count_nonzero`、`interp`（`:65,81-87`） | 双循环 `for y/for x`（`:67-91`） | 仅海洋格，但 512² 仍逐格 Python |
+| 绘图 `draw.py`/`drawing_functions.py` | `elevation_color`/`get_normalized_elevation_array`/`add_colors`（`draw.py:150-260`）、`count_neighbours`（`drawing_functions.py:69,91,385-386`）、`anti_alias` 通道（`:469`） | 绝大多数 `draw_*` 是 `for y/for x: target.set_pixel(...)`（`draw.py:395-405,510-530,557-578,612-640`；`drawing_functions.py:406-431,520-543`）；`PNGWriter.set_pixel` 每次做 tuple 长度判断与 list 构造（`image_io.py:176-214`） | 2048² 图像 400 万次 Python `set_pixel`，很慢 `[推断]` |
+| 序列化 `world.py` | 写 protobuf 时 `row.tolist()`（C 层快） | 读 protobuf 双循环 Python 列表（`:182-192`）；biome 写时 `numpy.vectorize(biome_name_to_index)`（`:245`） | 往返 `O(W·H)` Python 调用 |
+
+### 8.3 内存与数据量
+
+- 典型图层：512×512 `float64` = 2 MiB/层；9 个后段阶段 + elevation/ocean/sea_depth/plates/river_map/lake_map 等约 15 层 ≈ 30 MiB 起步；`biome` 为 `object` 数组（每元素 8 字节指针 + 共享字符串对象，字符串内容只存一份由 intern/常量池复用，实际约 2 MiB 指针表 + 少量字符串 `[推断]`）；`PLATE` 图 uint16 为 0.5 MiB；2048×2048 时单层 float64 32 MiB，全套 15 层约 480 MiB `[推断]`。`CHANGELOG.md:10` 称 0.19 改为大量 NumPy；`tests/generation_test.py:19` 只测 32×16，CI smoke 512×512（`.github/workflows/ci.yml`），README 示例 2048×2048 并称“could take a few minutes”（`README.md:188`）。
+- **对象池/脏标记/增量更新/LOD**：均无。`World` 每次完整重算，渲染一次性全图；`anti_alias` 每次 `_anti_alias_step` 还拷贝 `result = original * (3/11)`（`common.py:104` 注释自承“this also makes a copy which might actually be superfluous”）。`Layer` 的 `min()/max()` 每次对全数组求值（`world.py:45-49`），温度和降水代码中多次调用 `min/max`（`precipitation.py:64-69`；`temperature.py` 无），属于一次性成本可接受 `[推断]`。
+- **并行化的自然切入点 `[推断]`**：各阶段内部除全局 RNG 的 `add_noise`/`random_land` 外无跨阶段写冲突；若改成分块/多进程，需先替换 `World.random_land` 的全局 RNG（改为每滴独立种子）与 `add_noise_to_elevation` 的 base，否则破坏确定性；水文 `droplet` 对共享 `_watermap` 的递归写入也需改成顺序安全的汇流算法或按块隔离。`numpy` 的 threading 不在项目控制范围。
+
+## 9. 存档、序列化、数据驱动与 Mod
+
+### 9.1 默认 protobuf 格式（`.world`）与 schema 字段表
+
+`.world` 文件默认由 `World.protobuf_serialize()` 生成（`cli/main.py:81-84`；`world.py:131-137`），消息定义位于 `worldengine/World.proto`（proto2，`package World`，116 行），生成代码 `worldengine/protobuf/World_pb2.py`（Protobuf Python 运行库标注 6.33.1，`World_pb2.py:1-12`；更新脚本 `worldengine/updating_protobuf_format.sh` 存在）。字段表（字段号来自 `World.proto:52-115`，序列化/反序列化代码 `world.py:216-370`）：
+
+| 字段号 | 字段 | 类型 | 必填/可选 | 内容/说明 |
+|---|---|---|---|---|
+| 1 | `worldengine_tag` | `int32` | required | `ord("W")<<24 + ord("o")<<16 + ord("e")<<8 + ord("n")`，即 ASCII “Woen” 大端打包（`world.py:207-209`） |
+| 2 | `worldengine_version` | `int32` | required | `major<<24 + minor<<16 + patch<<8`（`world.py:211-214`），0.20.0 → `0x00140000` |
+| 3-5 | `name` / `width` / `height` | `string` / `int32` / `int32` | required | 世界标识与尺寸 |
+| 6 | `heightMapData` | `DoubleMatrix` | required | 高程 `(height,width)` 行→`cells` |
+| 7-9 | `heightMapTh_sea/plain/hill` | `double` | required | 高程阈值三档（sea/plain/hill；mountain 无上界） |
+| 10 | `plates` | `IntegerMatrix` | required | 板块 id（uint16 源，protobuf `int32` 存） |
+| 11-12 | `ocean` / `sea_depth` | `BooleanMatrix` / `DoubleMatrix` | required | 海洋 bool 掩码、归一化海深 |
+| 13 | `biome` | `IntegerMatrix` | optional | 排序后 `biome_name_to_index` 索引（`world.py:244-245`） |
+| 14 | `humidity` | `DoubleMatrixWithQuantiles` | optional | `quantiles: repeated DoubleQuantile{key:int32,value:double}` + `rows`（`World.proto:33-36`） |
+| 15 | `irrigation` | `DoubleMatrix` | optional | 海洋扩散场 |
+| 16-18 | `permeabilityData` + `permeability_low/med` | `DoubleMatrix` + 2 `double` | optional | 渗透率（未使用但写入） |
+| 19-22 | `watermapData` + `watermap_creek/river/mainriver` | `DoubleMatrix` + 3 `double` | optional | 雨滴水量图与 3 个阈值 |
+| 23-25 | `precipitationData` + `precipitation_low/med` | `DoubleMatrix` + 2 `double` | optional | 降水 `[-1,1]` 与 2 阈值 |
+| 26-32 | `temperatureData` + `temperature_polar/alpine/boreal/cool/warm/subtropical` | `DoubleMatrix` + 6 `double` | optional | 温度与 6 个阈值（tropical 无上界） |
+| 33 | `generationData` | `GenerationData{seed,n_plates,ocean_level,step}`（`World.proto:44-49`） | optional | **不含 temps/humids/gamma_curve/curve_offset/fade_borders** |
+| 34-35 | `lakemap` / `rivermap` | `DoubleMatrix` | optional | 湖泊 0.1 标记图、河流累积降水图 |
+| 36 | `icecap` | `DoubleMatrix` | optional | 海冰厚度（任意刻度） |
+
+矩阵在 proto 里的嵌套：`DoubleMatrix{ repeated DoubleRow rows = 1 }`、`DoubleRow{ repeated double cells = 1 }`；还有 `BooleanMatrix/BooleanRow`、`IntegerMatrix/IntegerRow`、`ByteRow`（proto 定义了但 Python 端未用，`World.proto:5-32`）。每行独立 `repeated`，行内无压缩、无固定长度校验；写入 Python 端逐个 `p_row.cells.extend(row.tolist())`（`world.py:158-166`），读出逐格追加到 Python list 再转 `numpy.array`（`:182-192,303`）。**没有 raw-bytes 打包或压缩字段**，所以 512×512×多 double 图层文件体积显著（估算与实测均未做，见 14）。
+
+**可选性判定**：`World._to_protobuf_world` 用 `has_biome()/has_humidity()/has_irrigation()/has_permeability()/has_watermap()/has_lakemap()/has_rivermap()/has_precipitations()/has_temperature()/has_icecap()`（`world.py:244-285`；这些方法检查 `layers` 字典键，`world.py:884-915`），因此按 `step` 不同（如只跑到 precipitations）可产出不同子集字段。注意 `has_lakemap()` 检查键 `"lake_map"`、`has_rivermap()` 检查 `"river_map"`（`:908-913`），而属性 setter 写入的键也是 `"river_map"`/`"lake_map"`（`:857-870`）；CLI `print_world_info` 只打印部分 `has_*`，没有 lake/river（`cli/main.py:267-273`）。
+
+**加载与校验流程**：`cli/main.py:196-244` 手写 `__get_last_byte__`（读 1 MiB 块）、`__varint_to_value__`（递归累加 `varint[0]+128*...`）、`__get_tag__`（跳过首字节“应为 8”，再读 varint）与 `__seems_protobuf_worldfile__`；`load_world(filename)`（`:247-255`）先校验 tag 再 `World.open_protobuf`，任何异常统一 `raise Exception("Unable to load the worldfile as protobuf file")`。**局限**：(a) 只支持 protobuf，HDF5 没有加载分支（`:247-255` 全文）；(b) `__get_tag__` 跳过首字节依赖 `worldengine_tag` 字段号 1 的 wire key 为 `0x08`（`World.proto:52` 且 field 1 是 varint），若 proto 字段号调整会误判 `[推断]`；(c) 手写 varint 解析对多字节 tag 递归（`:206-215`），大版本号也适用，但无长度/schema 校验；(d) `worldengine_version` 读入后未用于兼容分支（`_from_protobuf_world` 未读取，`world.py:289-370`）——版本字段写了但**未做迁移** `[归纳]`。
+
+### 9.2 HDF5 格式（可选）
+
+`--hdf5` 控制 `world_format="hdf5"`（`cli/main.py:579-581`）并调用 `save_world_to_hdf5(w, filename)`（`:85-86`）；`HDF5_AVAILABLE` 由 `from worldengine.hdf5_serialization import save_world_to_hdf5` 是否成功决定（`:28-33`），不可用时 `usage(error="HDF5 requires the presence of native libraries")`（`:544-545`）。`save_world_to_hdf5`（`hdf5_serialization.py:9-109`）用 `h5py.File(filename, libver="latest", mode="w")`，结构：
+
+| 组/数据集 | dtype/shape | 内容 | 锚点 |
+|---|---|---|---|
+| `general/worldengine_version,name,width,height` | 属性/标量 | 版本与尺寸 | `:12-16` |
+| `elevation/data` + `elevation/thresholds/{sea,plain,hill}` | float64 `(h,w)`；标量 | 高程与 3 阈值 | `:18-24` |
+| `plates` | `uint16 (h,w)` | 板块 id | `:26-27` |
+| `ocean` / `sea_depth` | `bool_` / `float64 (h,w)` | 海洋、海深 | `:29-33` |
+| `biome` | `uint16 (h,w)` | 双循环逐格 `biome_name_to_index` | `:35-39` |
+| `humidity/{data,quantiles/<k>}` | float64 / 标量 | 湿度与分位 | `:41-47` |
+| `irrigation` / `permeability/{data,thresholds/low,med}` | float64 | 灌溉、渗透率 | `:49-59` |
+| `watermap/{data,thresholds/{creek,river,mainriver}}` | float64 | 水量图 | `:61-68` |
+| `precipitation/{data,thresholds/{low,med}}` | float64 | 降水 | `:70-76` |
+| `temperature/{data,thresholds/{polar,alpine,boreal,cool,warm,subtropical}}` | float64 | 温度 | `:78-89` |
+| `icecap` / `lake_map` / `river_map` | float64 | 冰盖、湖、河 | `:91-101` |
+| `generation_params/{seed,n_plates,ocean_level,step}` | 标量 | 同 protobuf，同样缺气候参数 | `:103-108` |
+
+读取函数 `load_world_to_hdf5(filename)`（`:123-227`，命名与语义相反，应为 “load_world_from_hdf5”）按 `if "biome" in f.keys()` 等条件加载；`_from_hdf5_quantiles` 把键 `p_quantile.title()`（如 `"12"`）转回（`:112-116`）；biome 用双循环 `biome_index_to_name`（`:159-168`）。**CLI 未接入** HDF5 读取，`cli/main.py:247-255` 的 `load_world` 只读 protobuf；因此 `worldengine info x.hdf5`、`ancient_map` 都不能读 HDF5（需库调用 `load_world_to_hdf5`）。`tests/serialization_test.py:33-55` 用 `world_gen(32,16)` 生成后保存到临时文件再 load 并逐层比较，但最后 `# self.assertEqual(w, unserialized)` 被注释掉（`:52`），说明 World 全等未验证 `[归纳]`。
+
+### 9.3 GDAL 导出链路
+
+`imex/__init__.py:52-167` 的 `export(world, export_filetype="GTiff", export_datatype="float32", export_dimensions=None, export_normalize=None, export_subset=None, path="seed_output")`：
+1. 若 `gdal is None` 打印“Cannot export: please install pygdal.”并 `sys.exit(1)`（`:61-63`）；`final_driver = gdal.GetDriverByName(export_filetype)` 不存在则退出（`:65-68`）；`gdal_mapper` 把 `esat→n1`、`gtiff→tif`、`jpeg→jpg`、`terragen→ter` 等 12 个短名映射到后缀（`:35-49,71-73`）。
+2. datatype 字符串映射到 `(bpp, numpy_type, gdal_type)`：支持 uint8/int8/byte/char（GDAL 无 int8 用 `GDT_Byte`）、uint16、uint32、int16、int32/int、float32/float、float64，未知抛 `TypeError`（`:81-110`）。
+3. `elevation = numpy.copy(world.layers["elevation"].data).astype(numpy_type)`（`:113-116`，注释“no rounding performed”其实 astype 截断 `[归纳]`）。
+4. 用 `tempfile.mkstemp()` 建临时 ENVI 文件，`gdal.GetDriverByName("ENVI").Create(inter_file, width, height, 1, gdal_type)` + `band.WriteArray(elevation)`，关闭后再 `gdal.Open(inter_file)`（`:118-129`）。
+5. 若 `export_dimensions` 或 `export_normalize`，`gdal.Translate("", intermediate_ds, format="MEM", width=..., height=..., scaleParams=[[min,max,min_norm,max_norm]], resampleAlg=gdal.GRA_CubicSpline)`（`:136-157`）；若 `export_subset` 再 `gdal.Translate(..., srcWin=export_subset)`（`:160-161`）。
+6. `final_driver.CreateCopy("%s-%d.%s" % (path, bpp, export_filetype), intermediate_ds)`（`:163`），删临时文件（`:165-167`）。CLI 默认 `--export-format PNG --export-datatype uint16`（`cli/main.py:483-499`），输出 `path = f"{output_dir}/{world.name}_elevation"`（`:759`）。**注**：`imex/__init__.py:14-22` 顶部还给出 CLI 用法示例（`worldengine export seed_24106.world --export-format envi --export-datatype float32` 等），但 `export` 读取的是 elevation 图层，全部导出只有高程，无其它图层。
+
+### 9.4 确定性、回放与参数持久化缺口
+
+- **没有回放/快照系统**；`generationData` 持久化不完整：`World.proto:44-49` 只有 `seed, n_plates, ocean_level, step`；`hdf5_serialization.py:103-108` 亦然。自定义 `temps/humids/gamma_curve/curve_offset` 不在任何文件中；`_from_protobuf_world` / `load_world_to_hdf5` 构造 `World` 时用构造函数默认 `temps/humids`（`world.py:291-300`；`hdf5_serialization.py:126-139`），因此**用 `--temps/--humidity/-gv/-go` 生成后用 `info`/`ancient_map`/`export` 重新加载，得到的 `World` 气候参数是默认值**（绘制群系仍用已存的 biome 图层所以显示不变，但若重新跑模拟或 scatter 图会不一致）`[归纳]`。这也意味着 `README.md:359` 的“saving the generation parameters in the generated world (so that we can use it to generate the same world again)”只对默认参数成立。`step.include_*` 未存储，只存 `step.name`，而 `Step.get_by_name("plates")` 返回全开的 `Step.plates()`（`step.py:15-22,42-50`）。
+- **版本兼容**：biome 索引排序表测试锁定（`tests/biome_test.py:35-110`）；`worldengine_version` 写入但不检查；HDF5 不存版本字段在 `generation_params` 里而是 `general/worldengine_version`（`hdf5_serialization.py:13`）且读取时未验证；protobuf proto2 optional 字段保证旧 `.world` 可读新代码（缺字段走 `if p_world.xxx.rows` 分支，`world.py:320-368`）。
+- **Mod/数据驱动**：无 Mod 加载器、无外部 JSON/XML/Lua 规则；可配置项仅 CLI 参数 + 代码默认值。`biomes.scm` 是未引用的遗留文件；`docs/Biomes.html` 仅静态文档。跨语言互操作只有 `.world` 格式约定（`README.md:40-42`，Java 库 WorldEngine-Java）。
+
+## 10. 表现层与交互/网络
+
+### 10.1 渲染链路与图层→颜色映射
+
+渲染完全离线、与模拟解耦：输入是 `World`（只读层）与 `PNGWriter` 画布；`draw.py:763-849` 的 `draw_*_on_file` 是薄包装（建画布→调用绘制函数→`img.complete()`），GUI（外部项目）可复用不带 `_on_file` 的 `draw_xxx(world, target)` 版本（`draw.py:643-645` 文档字符串明确“can be used on a generic canvas (either an image to save on disk or a canvas part of a GUI)”，`manual/index.rst` 也宣传 GUI/CLI/组件三种用法）。所有颜色映射表都是模块级 Python dict（`_biome_colors` 41 项、`_biome_satellite_colors` 约 40 项，`draw.py:51-146`），`draw_test.py:79-80` 断言 `Biome.all_names() == sorted(_biome_colors.keys())`，将生物群系注册表与绘图色彩表用测试绑死。
+
+| 输出 | 函数（锚点） | 规则/算法 |
+|---|---|---|
+| 海洋图 | `draw_ocean(ocean,target)`（`draw.py:533-541`） | 海=蓝 `(0,0,255)`，陆=青 `(0,255,255)` |
+| 简单高程图 | `draw_simple_elevation(world,sea_level,target)`（`:327-359`） | 陆/海分别 min-max 归一化：`elev_delta_land=(max-min)/11`，海洋 `c=(e-min_sea)/delta_sea`，陆地 `c=(e-min_land)/delta_land+1`；再经 `elevation_color(c, sea_level)`（`_elevation_color` 多段分段线性色带，`:150-197`）→ RGB×255 |
+| 带阴影高程图 | `draw_elevation(world,shadow,target)`（`:497-530`） | 海蓝；陆地灰 `c=255 - ((e-min)*255)/delta`，shadow 时若左上方 `[y-1,x-1]`、`[y-2,x-2]`、`[y-3,x-3]` 更高则依次减 15/10/5，下限 0 |
+| 降水图 | `draw_precipitation(world,target,bw)`（`:544-578`） | **源码 FIXME `:545`：彩色模式实际按湿度分级着色**：`is_humidity_superarid`→`(0,32,32)` … `superhumid`→`(0,255,255)` 共 8 级；黑白模式用 `precipitation["data"]` 的 min/max 经 `numpy.interp` 映射 0–255 灰（`:549-559`） |
+| 温度图 | `draw_temperature_levels(world,target,bw)`（`:595-628`） | 彩色：polar 蓝紫→tropical 红 `(255,0,0)` 7 级；黑白：`temperature["data"]` 在 `[thresholds[0], thresholds[5]]` 上 interp 0–255 |
+| 生物群系图 | `draw_biome(world,target)`（`:630-640`） | 直接 `_biome_colors[biome[y,x]]` |
+| 综合图 | `draw_world(world,target)`（`:581-593`） | 陆地 `_biome_colors[biome.name()]`（经 `Biome.by_name` 实例化），海洋用 `sea_depth*200+50` 决定蓝色通道 `(0,0,255-c)` |
+| 河流图 | `draw_riversmap(world,target)`（`:361-369`） | 底图海白陆黑，再 `draw_rivers_on_image` 用 `river_map>0` 画 `(0,0,128)`、`lake_map!=0` 画 `(0,100,128)`（`drawing_functions.py:40-54`） |
+| 灰度高度 | `draw_grayscale_heightmap`（`:372-377`） | `PNGWriter.grayscale_from_array(elevation, scale_to_range=True)` 16bit 灰度（`image_io.py:63-71,158-164`） |
+| 散点图 | `draw_scatter_plot(world,size=512,target)`（`:642-755`） | 温度 x（下轴）湿度 y；先全白，把 Holdridge 不存在的格子涂灰（5×5 个湿度区间 × 温度阈值，`:663-688`）；画 6 条温度阈值黑线（`:691-695`）与 7 条湿度分位黑线（`:696-701`）；画 gamma 曲线红线 `y=size-1 * (x/(size-1))^γ*(1-o)+o`（`:703-709`）；遍历所有陆地格按温度/湿度各自着红/蓝分量 `(r,128,b)` 打点（`:713-755`） |
+| 卫星图 | `draw_satellite(world,target)`（`:380-494`） | ① 归一化陆地/海洋高程 `get_normalized_elevation_array`（`:237-260`，陆 128..255、海 0..127）；② 每格 `get_biome_color_based_on_elevation`：取 `_biome_satellite_colors[biome]`，陆格加 `rng.randint(-15,15,size=3)` 噪声，按 elev>215 加 `(10,6,10)` 并与 `MOUNTAIN_COLOR (50,57,28)` 平均、>175 加 `(-4,-12,-4)` 并平均、>160 加 `(-3,-10,-3)`、>145 加 `(-2,-6,-2)`，再加 `int(elev/10)` 统一亮度（`draw.py:12-46,262-325`）；③ 冰盖格覆写为带 ±30 随机变化的近白 `(225..255,225..255,255)`（`:408-416`）；④ 3×3 陆格/冰盖邻域 RGB 均值平滑（`:418-447`）；⑤ 河流/湖泊偏色 `RIVER_COLOR_CHANGE=(-12,-12,4)` / `LAKE_COLOR_CHANGE=(-12,-12,10)`（`:35-36,449-464`）；⑥ 山体明暗：对每陆格取西北方向 `n=1..5` 对角线前 5 格高程均值，`difference=当前-均值`，`adjusted=difference*9` 加到 RGB 并 clip 0..255（`:466-494`） |
+| 古地图 | `draw_ancientmap(world,target,...)`（`drawing_functions.py:358-560`） | 见 10.2 |
+| 冰盖图 | `draw_icecaps_on_file`（`draw.py:847-849`） | `icecap` 数组 16bit 灰度按范围缩放 |
+
+### 10.2 古地图（`drawing_functions.py:358-560`）逐段精读
+
+- **入口参数**：`draw_ancientmap(world, target, resize_factor=1, sea_color=(212,198,169,255), draw_biome=True, draw_rivers=True, draw_mountains=True, draw_outer_land_border=False, verbose=get_verbose())`（`:358-368`）；`rng = numpy.random.RandomState(world.seed)`（`:369`）；`land_color=(181,166,127,255)`（`:374` 标 TODO 是否入参）。
+- **边界与掩码**：`scaled_ocean = world.ocean.repeat(resize_factor, 0).repeat(resize_factor, 1)`（`numpy.repeat` 放大，`:377`）；`borders = numpy.zeros((resize_factor*H, resize_factor*W), bool); borders[count_neighbours(scaled_ocean) > 0] = True; borders[scaled_ocean] = False`（海洋紧邻陆地的一圈当海岸线，`:379-381`）；缓存 `border_neighbours[6] = numpy.rint(count_neighbours(borders, 6))`、`[9] = ...(borders, 9)`（`:384-386`）；可选 `draw_outer_land_border` 时再迭代 2 次 1 邻域生成外边界（`:388-397`）。
+- **山脉掩码** `_find_mountains_mask(world, factor)`（`:60-77`）：`_mask[elevation > get_mountain_level()] = 1.0`，`_mask[ocean] = 0`；`_mask[_mask>0] = around(count_neighbours(_mask, 3)[_mask>0], 6)`；`_mask[_mask < 32.000000001] = 0.0`；`_mask /= 4.0`；`.repeat(factor,0).repeat(factor,1)`。注意用 `count_neighbours(radius=3)` 的 7×7 邻域和做“山体规模”，阈值 32（49 格中的 32 格），再 /4 作为宽度 w（二值 0 或 6.25–12.25）；源码注释“this is fast but not 100% precise / subsequent steps are fiendishly sensitive to these precision errors / therefore the rounding”（`:66-70`）。
+- **生物群组掩码** `_build_biome_group_masks(world, factor)`（`:79-98`）：遍历 `BiomeGroup.__subclasses__()`（13 个群组），对每个群组累加其直接子类生物群系所在格（`group_mask[world.biome == _un_camelize(biome.__name__)] += 1.0`），`count_neighbours(group_mask)` 平滑，`<5.000000001` 置 0，再 `repeat(factor)` 放大；返回 `{group_name: mask}`。这解释了为什么 `biome.py` 中生物群系要用多重继承（`Biome, Iceland` 等）挂到群组。
+- **着色**：`border_color=(0,0,0,255)`、`outer_border_color = gradient(0.5, 0, 1.0, border_color_rgb, sea_color_rgb)`（`:435-436`）；低分辨率 `channels = zeros((4, H, W), int)` 填 `land_color`/`sea_color`（`:438-446`）；`channels.repeat(resize_factor,1).repeat(resize_factor,2)` 放大到高分辨率（`:449`）；写外边界/边界色（`:451-456`）；对前 3 个通道（不含 alpha）`anti_alias_channel(channels[c], 1)` 平滑 1 步（`:467-470`）；`target[:, :, c] = channels[c]`（`:473-474`）。`PNGWriter.__setitem__` 直接写底层数组（`image_io.py:265-269`）。
+- **群组图案绘制**（`:476-509`）：先画冰盖：`if not borders[y,x] and world.is_iceland((int(x/factor), int(y/factor))): _draw_glacier(target, x, y)`（`:483-486`）——`Iceland` 子类为 `PolarDesert, Ice`（`biome.py:110-115`），`World.is_iceland` 遍历 `Iceland.__subclasses__()`（`world.py:667-672`）。然后按顺序调用 `_draw_biome(name, func, w, h, r, alt_func)`（`:498-509`）：tundra(0,0,r=0)、cold parklands(0,0,0)、steppe(0,0,0)、chaparral(0,0,0)、savanna(0,0,0)、cool desert(8,2,r=9)、hot desert(8,2,r=9)、boreal forest(4,5,r=6)、cool temperate forest(4,5,r=6,alt=forest2)、warm temperate forest、tropical dry forest group、jungle。`_draw_biome` 内部（`:406-433`）：遍历放大后每格，若 `biome_masks[name][y,x] > 0` 且（`r==0 or border_neighbours[r][y,x] <= 2`）：若 `alt_func` 存在且 `rng.random_sample() > 0.5` 用 alt，否则用 `_func`；然后把 `biome_masks[name][y-r:y+r+1, x-r:x+r+1] = 0.0` 清空邻域，防止图案重叠。图案函数（`:101-283`）是硬编码像素偏移的“字符画”：`_draw_forest_pattern1/2` 用 `c`（深色）与 `c2`（浅色）把 20+ 个相对坐标写成树形像素；`_draw_desert_pattern` 写 20+ 沙丘像素；`_draw_shaded_pixel` 用确定性伪噪 `nb = (x**int(y/5) + x*23 + y*37 + (x*y)*13) % 75` 减去基色；`_draw_glacier` 返回 `(255-b,255-b,255,255)`；`_draw_cold_parklands` 同理。`gradient(value, low, high, low_color, high_color)`（`:21-32`）线性插值 RGBA，用于山体明暗面（`:345-350`）。
+- **山体绘制**（`:512-545`）：遍历放大图每格，若 `mountains_mask[y,x] > 0`：`w = mountains_mask[y,x]`（6.25..12.25 或 0），`h = 3 + int(world.level_of_mountain((int(x/factor), int(y/factor))))`（`:526`），`r = max(int(w/3*2), h)`；若 `r not in border_neighbours` 则现算 `numpy.rint(count_neighbours(borders, r))` 缓存；`if border_neighbours[r][y,x] <= 2: _draw_a_mountain(target, x, y, w=w, h=h)` 并清空 `mountains_mask[y-r:y+r+1, x-r:x+r+1]`（`:527-538`）。`_draw_a_mountain`（`:335-355`）用 `for mody in range(-h,h+1)` 画金字塔左右坡面：`bottomness=(mody+h)/2/w`，`leftborder=int(bottomness*w)`，`darkarea=int(bottomness*w/2)`，左侧 `gradient(itx, darkarea, leftborder, (0,0,0),(64,64,64))`，中部 `gradient(itx,-darkarea,lightarea,(64,64,64),(128,128,128))`，右侧用 `land_color` 擦出轮廓，右边缘 `mcr=(75,75,75,255)`。注意代码左坡用 `x - itx`、中部却用 `x + itx`（`:346-350`），左右不完全对称（看起来像“光从左/右侧来”的风格化处理），且 `_dynamic_draw_a_mountain`（`:286-332`）带随机抖动的版本标 TODO 未启用且右坡引用残留 `itx` 变量（`:332`）`[归纳]`。
+- **河网**（`:511-512`）：`draw_rivers_on_image(world, target, resize_factor)`（`:40-54`）把 `river_map>0` 的格（放大 `factor×factor` 块）画 `(0,0,128,255)`、`lake_map!=0` 画 `(0,100,128,255)`。
+- **性能特征**：`border_neighbours` 半径缓存只对 6/9（及现算山体 r），但对每个群组仍双循环 `resize_factor*H × resize_factor*W`；`resize_factor=3` 时是 9 倍像素；有 `verbose` 分阶段计时（`:419-424,543-548`）。`draw_test.py:166-175` 用 blessed `ancientmap_28070_factor3` 逐像素锁定。
+
+### 10.3 pypng 封装与图像 I/O（`image_io.py`）
+
+- `PNGWriter` 字段：`img`（`None`，首次 complete 时建 `png.Writer`）、`array`（numpy 数组）、`filename`、`channels`（1–4）、`height/width`（取自 `array.shape[0/1]`）、`grayscale`、`channel_bitdepth`（默认 8；灰度默认 16）、`has_alpha`、`palette`（`image_io.py:91-112`）。
+- 构造器：`from_dimensions` 校验 `1<=channels<=4`、channels==1 用 2D `(h,w)`、其它 `(h,w,c)`，`numpy.zeros(dtype=get_dtype(bitdepth))`（`:114-138`）；`from_array` 可选 `scale_to_range` 线性缩放到 `2**bitdepth-1` 并 `numpy.rint(...).astype(...)`（`:140-173`）；`get_dtype` 规则 `8 < bitdepth <= 16 → uint16 else uint8`（`:234-239`）。
+- `set_pixel(x, y, color)`（`:176-214`）：若 `color` 是长度不足 `channels` 的 tuple/list，按 1/2/3 元组补齐（灰度复制到 RGB，alpha 补 255）；非可迭代标量同样扩充；最终 `self.array[y, x] = color`。文档警告“Passing in shorthand color-tuples for larger images on a regular basis might result in a very noticeable performance penalty”（`:186-187`）。`complete`（`:216-232`）懒创建 `png.Writer(width, height, greyscale, bitdepth=channel_bitdepth, alpha, palette)`，`open(filename, "wb")` 后 `write_array(f, prepare_array(array))`；`prepare_array` 返回 `array.flatten("C").tolist()`（pypng 需要 boxed-row flat-pixel 格式，`:241-260`）。
+- `PNGReader`（`:272-296`）：`png.Reader(filename).asDirect()` 返回 `(width, height, rows, meta)`；`self.array = numpy.vstack(tuple(map(numpy.uint16, pngdata[2])))`，若 `meta["planes"]>1` 再 `reshape(height, width, -1)`；仅测试使用；`__eq__` 用 `numpy.array_equiv`。注意将所有像素类型转 `uint16`，读取 8bit 图也能比较但内存加倍 `[归纳]`。
+- 输出命名与操作：`world` 操作总是输出 `<name>.world`、`<name>_ocean.png`、`<name>_elevation.png`，`include_precipitations` 时加 `_precipitation.png`/`_temperature.png`，`include_biome` 时加 `_biome.png`（`cli/main.py:81-113`）；额外开关 `--gs`→`<name>_grayscale.png`、`-r`→`<name>_rivers.png`、`--scatter`→`<name>_scatter.png`、`--sat`→`<name>_satellite.png`、`--ice`→`<name>_icecaps.png`（`:701-710`）；`plates` 操作输出 `plates_<name>.png`、`centered_plates_<name>.png`（`:161-167`）；`ancient_map` 默认 `ancient_map_<world.name>.png`（`:734-736`），`-f` 缩放因子（`:447-456`）、`--sea_color blue|brown` 映射到 `(142,162,179,255)`/`(212,198,169,255)`（`:722-727`）。`draw_ancientmap_on_file` 用 `width*resize_factor` 建画布（`draw.py:817-832`）。
+
+### 10.4 交互与网络
+
+- **无 GUI 代码**：`manual/gui.rst` 只有“GUI / Ok, you prefer graphical interfaces: we got you covered.”两行；`README.md:52,125` 指向外部 `worldengine-gui`（Qt）。CLI 输出全部 stdout print（参数摘要 `cli/main.py:623-655`，各阶段 verbose 计时由各模块自行 print，`common.py:18-36` 的 `get_verbose/set_verbose/print_verbose` 全局开关）。
+- **无网络/多人/回放**：全仓库无 socket/http/django/flask/requests 依赖；没有同步、预测回滚、锁步。唯一可交换物是 `.world` 与 PNG 文件；跨语言靠 protobuf/HDF5 标准格式（`README.md:40-42`）。
+- **测试与视觉回归**：`tests/draw_test.py:50-76` 的 `_assert_img_equal` 读 `worldengine-data/tests/images/<name>.png` 与绘制结果 `numpy` 数组逐元素比较，不同则报首个差异像素坐标；`tests/blessed_images/generated_blessed_images.py:29-51` 用固定 `seed_28070.world` 生成全部 blessed 图（含 ancientmap factor 3、rivers factor 2）。`tests/cli_test.py:28-115` 覆盖参数错误、warnings、烧烟测试（`test_smoke_full` 16×16 跑 `-r -v --gs --scatter`），但大量测试在 Windows 跳过。
+
+## 11. 可直接迁移到自研 WorldBox-like 的设计清单
+
+以下按 Must / Should / Nice 分组，每条给“机制—为什么—落地要点—来源锚点—适配代价”。WorldEngine 的定位是**开档前的地形/气候/生态生成器**，不是运行时模拟引擎；迁移时应把它当“世界初始化管线 + 图层模型 + 2D 渲染工具库”来用。
+
+### Must
+
+1. **分阶段管线 + 每阶段子种子冻结**
+   - 为什么：各阶段独立可测、改一阶段不扰动其它阶段、种子兼容可锁定。目前实现在 `generation.py:218-233`（100 个 int32 子种子按固定槽位分配给 9 个模拟），顺序固定在 `:235-268`。
+   - 落地要点：定义 `STAGES = [("temperature", TemperatureStage), ...]` 与 `sub_seed(master_seed, idx) = RandomState(master_seed).randint(0, 2**31-1, size=100)[idx]`；把索引表写进版本常量，改表即 bump 版本；每阶段只读写声明的图层。
+   - 来源：`generation.py:215-233`；适配代价：低（~50 行 + 调度器）。
+2. **分位阈值分类（`find_threshold_f`）**
+   - 为什么：绝对阈值在任意种子/尺寸/气候参数下会导致“没有山/没有热带”；分位保证地图比例可控且可调（`--temps/--humidity` 就是分位）。实现见 `basic.py:47-85`：掩码数组 + 二分，`masked_less_equal(mask, e).count()` 统计 `>e` 的未掩码元素，p 是“高于阈值比例”，精度 `mindist=0.005`、区间 `[-1000,1000]`。
+   - 落地伪代码：
+     ```python
+     def percentile_threshold(a, p, mask_ocean):
+         vals = a[~mask_ocean]; target = len(vals) * p; lo, hi = vals.min(), vals.max()
+         while hi - lo > 1e-3:
+             mid = (lo + hi) / 2
+             if (vals > mid).sum() > target: lo = mid     # 需提高阈值 > mid 的比例下降
+             else: hi = mid
+         return (lo + hi) / 2
+     ```
+   - 注意 `generation.py:112-113` 当前调用 `find_threshold_f(e, 0.10)` 没传 `ocean`，迁移时应传陆地掩码，避免海洋占比影响山线。来源：`basic.py:47-85`；`generation.py:112-114`；`temperature.py:18-26`；适配代价：低。
+3. **温度模型（纬度插值 + 轨道噪声 + 海拔递减）**
+   - 为什么：公式简单、向量化、可解释；`temperature.py:57-95` 的 `T=(lat·12+n)/13/d²` 与 `interp(y/H-0.5,[tilt-0.5,tilt,tilt+0.5],[0,1,0])` 能产生随轴倾角偏移的热带与极地带。
+   - 落地要点：自研若追求真实，把参考高程改为海平面、lapse rate 改真实值（如 6.5°C/km）、加季节（倾角决定年振幅）；若求快可直接抄 float32 向量化；`n_scale=1024/height` 保证同种子不同尺寸纹理一致（`temperature.py:71`、`precipitation.py:45`）。
+   - 来源：`temperature.py:29-95`；适配代价：低。
+4. **降水 = 噪声底图 × 温度 gamma 曲线（并自行补雨影）**
+   - 为什么：`precipitation.py:99-107` 用 `curve = t^γ·(1-o)+o` 乘归一化噪声并重归一化到 `[-1,1]`，保证冷区不过度干旱；gamma/offset 可配置（CLI `-gv/-go`，`cli/main.py:416-432`）。但现实现没有雨影/风向/高程降水，README 宣称不实（`README.md:214`；`precipitation.py` 无 elevation 读取）。
+   - 落地要点：在温度之后加“盛行风 + 水汽递减 + 山地抬升/背风沉降”阶段：给每个纬度带定风向，沿风向上游累积水汽、每格按高程抬升凝结，背风侧按 `exp(-Δh/H)` 蒸发递减；输出后仍用 gamma 曲线与分位阈值。来源：`precipitation.py:31-109`；适配代价：中（新增算法）。
+5. **Holdridge 二维生命带查表 + 稳定 ID 注册表**
+   - 为什么：`simulations/biome.py:10-116` 的 7 温度带 × 8 湿度级嵌套表把气候直接映射为 39 个生态群系，数据驱动友好；`biome.py:13-38` 的元类自动注册 + `biome_name_to_index` 排序（`:271-284`）保证序列化索引稳定（测试锁定 `tests/biome_test.py:35-110`）。源码问题：`"bare rock"` 无注册类（`simulations/biome.py:111`）、`object` 数组存字符串、湿度级标签与百分位反向。
+   - 落地要点：用 `dtype=np.uint8` 存枚举 ID；把 `(temp_band, humidity_band) -> biome_id` 放外部 JSON/数组；湿度阈值键改用真实百分位；保留 `BiomeGroup` 层级供古地图/统计。来源：`simulations/biome.py:10-116`；`biome.py:13-38,102-284`；适配代价：低。
+6. **河流/水量双轨（或 D8+填洼替代）**
+   - 为什么：`ErosionSimulation` 提供河网、河谷侵蚀与 `river_map`（`erosion.py:37-394`）；`WatermapSimulation` 提供 20000 雨滴径流累积与分级 `creek/river/main river`（`hydrology.py:17-80`）。两者共同决定河流视觉、湿度（经灌溉）与地貌层次。
+   - 落地要点：若地图 >1024²，建议改为**优先队列 D8/D-infinity 汇流 + 洼地填充**：① 计算每格最陡下降邻格与落差；② 用 priority-flood 填洼得 `filled_elev`；③ 按 `filled_elev` 降序拓扑累加 `flow_acc`（`flow_acc[cell] = rain + Σ upstream`）；④ 河阈值用分位或幂律；⑤ 河道侵蚀用 `Δh = k·(flow_acc)^m·slope^n` 或保留源码的半径 2 侧壁线性方案（`erosion.py:340-379`）。这样从 `O((WH)²)` 降到 `O(WH log(WH))` `[推断]`。来源：`erosion.py:75-394`；`hydrology.py:18-80`；适配代价：中。
+7. **实体图层容器 + 阈值/分位随数据走**
+   - 为什么：`World.layers` 字典 + `Layer/LayerWithThresholds/LayerWithQuantiles`（`world.py:35-110`）让分类阈值与数据一同序列化，读档后不需重算；代价是键名硬编码、无 schema。
+   - 落地要点：定义 `LayerSpec(name, dtype, default, persist=True, kind=DATA|THRESHOLDS|QUANTILES)` 注册表；`World` 持 `layers: dict[LayerId, np.ndarray]` + `meta`；提供 `world.at(layer, x, y)` 统一 `[y,x]` 坐标，禁止 `(x,y)/( y,x)` 混用；来源：`world.py:35-110,685-878`；适配代价：低。
+8. **跨阶段可复现的随机策略**
+   - 为什么：源码混用全局 RNG（`plates.py:126`、`world.py:395`）与局部 `RandomState`（`temperature.py:34` 等），导致不用 CLI 就不可复现；`cli/main.py:570` 的全局 seed 是隐性契约。
+   - 落地要点：所有随机只接受显式传入的 `np.random.Generator`；为每个阶段创建 `SeedSequence(master).spawn()`；禁止模块级 `numpy.random.*`；把水文采样也改成局部 RNG（会改变旧结果，但新项目无需兼容）。来源：`generation.py:218-233`；`cli/main.py:564-570`；`tests/simulation_test.py:22-50`；适配代价：低。
+
+### Should
+
+9. **距陆海深梯度（海底层次）**：`generation.py:144-193` 的 DP 距陆 + 因子表 + `anti_alias` + 归一化；可换成两遍距离变换（BFS/EDT）O(WH) 得到更平滑海深；来源 `generation.py:144-193`、`common.py:84-134`；适配代价：低。
+10. **海冰扩散模型**：`icecap.py:36-93` 的“最冷 60% + 邻域固体数修正 + 概率判定”可直接用于极地海洋；注意只判海洋、不冻结湖河（TODO）；来源 `icecap.py:21-93`；适配代价：低。
+11. **可分离核平滑与邻域计数**：`common.anti_alias`（`common.py:84-134`）与 `count_neighbours`（`:137-156`）纯 NumPy、循环边界，可用于海岸线检测、群系边界、噪声平滑；移植时注意 `anti_alias` 每步有 copy 可优化；适配代价：低。
+12. **海水距离衰减场 `1/(ln(r)+1)`**：`irrigation.py:24-50` 的 21×21 核；在自研中可做“距海湿润度/盐度/风暴衰减”，但注意当前 `humidity.py:20-23` 用 `precip*1 - irrigation*3` 的减号，语义反直觉，迁移时先确定“近海更湿还是更干”，建议把 irrigation 改成正贡献并重新标定权重；适配代价：低。
+13. **程序化古地图/卫星图/散点图渲染**：`drawing_functions.py:109-283,358-560` 的像素图案与 `draw.py:380-494,642-755` 的卫星/散点图完全不依赖 PIL；对 2D 游戏地图表现层很有参考价值（尤其 `count_neighbours` 防重叠、`resize_factor` 放大、字符画式群组图案）；适配代价：中（需把 512–2048 像素级 Python 循环换成 NumPy 或 GPU 批处理）。
+14. **GDAL 栅格导出**：`imex/__init__.py:52-167` 的 ENVI 中转、重采样、归一化、裁剪，适合把高程图交给地形工具链；适配代价：低（可选依赖）。
+
+### Nice
+
+15. **Blessed 图像回归测试**：`tests/draw_test.py:50-76` + `tests/blessed_images/generated_blessed_images.py`；对固定种子世界快照比对，防止测试重构改变视觉效果；迁移时可用哈希/像素容差；代价低。
+16. **纯 NumPy 噪声移植与金值回归**：`simplex.py:1-98`、`tests/simplex_test.py:11-240`；消除 C 扩展依赖、跨平台一致；代价低但需保留原始金值。
+17. **RNG 消耗序列测试**：`tests/simulation_test.py:22-50` 固定 RNG 状态并断言值，锁定“与旧实现完全一致”的兼容性；新项目可改为快照测试；代价低。
+
+## 12. 避坑、失败教训与未竟之处
+
+### 12.1 文档/实现不一致（有锚点）
+
+1. **“雨影效应”不存在**：`README.md:17,214` 与 `.github/copilot-instructions.md` 宣称降水考虑雨影/海洋邻近；`precipitation.py:31-109` 只用噪声与温度；`rg -i "shadow"` 只命中渲染的卫星阴影（`draw.py:43-46`）。触发条件：任何人按 README 以为雨影已存在而直接调参数 → 发现背风坡依然湿润。`[归纳]`
+2. **`Step.plates()` 与文档不符**：`step.py:42-50` 把 `include_precipitations/include_erosion/include_biome` 全置 True；`generate_world` 只检查 `include_precipitations` 与 `include_erosion`（`generation.py:212,239`），不检查 `include_biome`；CLI `-t plates` 实际跑完整管线；`.github/copilot-instructions.md` 写“plates: Only plate simulation”（过时）。真正只跑板块用 `worldengine plates` 操作（`cli/main.py:142-167`）。
+3. **Python 版本三处不一致**：`pyproject.toml:15` >=3.11、`setup.py:31` >=3.10、`README.md:57` 3.9+；`setup_venv.sh:15` 用 3.14；`Dockerfile:1` 用 3.11-slim。
+4. **`.github/copilot-instructions.md` 多处过时**：提及 `World.from_pickle_file`（0.19 已移除 pickle，`CHANGELOG.md:19`）、“protobuf 3.0.0a3 exact version required”（实际 `pyproject.toml:33` protobuf>=4.21，`World_pb2.py` 由 6.33.1 生成）、“noise: Perlin/Simplex noise (package noise)”（已由 `simplex.py` 取代）、“precipitation considering rain shadow effects”、`tests/blessed_images/` 本地存图（实际从 `worldengine-data` 仓库读 `../../worldengine-data/tests/images`，`tests/draw_test.py:26-30`）。
+5. **`draw_precipitation` 彩色模式画的是湿度**：`draw.py:545` 源码自注 `# FIXME we are drawing humidity, not precipitations`，随后 `:561-578` 全部用 `world.is_humidity_*`。黑白模式才是降水数据（`:549-559`）。
+6. **README `saving the generation parameters` 不完整**：`README.md:359` 自称保存生成参数以重生成同一世界，但 `GenerationData` 只有 `seed,n_plates,ocean_level,step`（`World.proto:44-49`；`hdf5_serialization.py:103-108`），`temps/humids/gamma_curve/curve_offset/fade_borders` 都未存，重载用默认 `World` 构造参数（`world.py:291-300`）。
+7. **`README.md:70` 自述未发布 PyPI**，但安装说明同时给出 `pip install worldengine`；`pyproject.toml` 已具打包配置——以源码安装为准。
+8. **`manual/cli.rst:19` 的 `--hdf5` 说明写成“save world using protocol buffer format [default: protocol buffer format]”**，明显复制粘贴错误（实际是 HDF5）。
+
+### 12.2 代码级 TODO/FIXME/遗留与触发条件（真实证据）
+
+全仓库 `worldengine/` 共 25 处 `TODO|FIXME`（不含 tests）。逐项挑出会真正坑人的：
+
+| 锚点 | 原文/现状 | 触发条件/后果 |
+|---|---|---|
+| `generation.py:77` | `def fill_ocean(...)  # TODO: Make more use of numpy?` | 逐格 BFS，大图慢；不影响正确性 |
+| `generation.py:174` | `# possible TODO: make this a parameter`（海深 factors） | 因子表写死；改海深层次需改源码 |
+| `generation.py:247` | `# FIXME: create setters`（Irrigation 等直接 `world.xxx =` 实际已有 setter，注释过时） | 仅注释遗留 |
+| `erosion.py:70` | `lake_map[ly,lx] = 0.1  # TODO: make this based on rainfall/flow` | 所有湖泊等强显示，无法区分大湖/小泽；湖泊无面积/水位 |
+| `erosion.py:225-232` | `# TODO: make this more natural`；环绕时若坐标越界 `raise Exception("BUG: fix me...")` | 当 `wrap=True` 且 `current_location` 越界（`x<0 or y<0 or x>width or y>height`）会抛异常；正常流程经 `overflow` 一般不会触发 `[推断]` |
+| `erosion.py:377` | `newElevation = world.layers["elevation"].data[r, x]` | 当侧壁抬升后仍 `<= river`（极少，源码条件为 `e_cell > river` 且 `diff*curve` 为负却算得 ≤ river 时）进入打印分支，`r` 是 `[rx,ry]` 列表作行索引且 `x` 为泄漏变量 → 抛 `IndexError/TypeError` `[推断]` |
+| `erosion.py:35` / `:109-120` | `self.wrap=True` 全局环绕；`if world.contains(temp_dir): pass` 空分支 | 地图边界既被 `place_oceans_at_map_borders` 强制成海洋，又允许河流环绕跨边；语义不一致 |
+| `hydrology.py:28` | `for p in world.tiles_around((x, y)):  # TODO: switch to numpy` | 雨滴每步生成 Python 邻域列表，是最大热点之一 |
+| `hydrology.py:61-65` | 注释：`_watermap` 间接调用全局 RNG，为不污染外部依赖保持旧行为 | 若调用方未设全局 seed 或改变 `random_land` 实现，水文结果与 RNG 状态变化（`tests/simulation_test.py:22-50` 锁死） |
+| `temperature.py:64` | `# TODO: an atmosphere would soften the effect of distance_to_sun by *some* factor` | 无大气/温室；距离只影响全图温度 |
+| `icecap.py:10-11,49` | `# TODO: Find out if a desert planet could still freeze...` / `# TODO: Freeze rivers etc.` / `# TODO: find and pick most appropriate threshold` | 冰盖只作用于海洋；阈值固定取 polar 带 |
+| `simulations/biome.py:111` | `biome[y, x] = "bare rock"` 无对应注册类 | 若温度/湿度所有 `is_*` 均 False（正常不会，因 `is_temperature_*` 覆盖全部实数）→ 序列化/绘图抛异常 |
+| `simulations/biome.py:16` | `cm = {}` 永远为空 dict 被返回 | 调用方（`generation.py:253-257`）打印 `cm` 循环 0 次，无影响但误导 |
+| `draw.py:545` | `# FIXME we are drawing humidity, not precipitations` | 降水彩色图实际是湿度图 |
+| `drawing_functions.py:285-332` | `# TODO: complete and enable this one`；`_dynamic_draw_a_mountain` 右坡用泄漏 `itx`、用全局 `numpy.random.randint` | 未被调用；若启用会 IndexError/不可复现 |
+| `drawing_functions.py:259,265` | `# c2 = (219,220,200,255)  # TODO: not used?` | 冷/热沙漠颜色相同、未使用浅色，仅遗留 |
+| `common.py:160-161` | `# This is probably not a very good idea. # TODO: Remove and replace calls with specific comparisons.`（`_equal` 用递归） | 仅影响测试/`__eq__` |
+| `basic.py:4` | `def find_threshold(map_data, land_percentage, ocean=None):  # never used anywhere?` | 整型阈值版（搜索 0..255）未被调用；`find_threshold_f` 才被用 |
+| `cli/main.py:327-328` | `# TODO --step appears to be duplicate of OPERATIONS. Especially if ancient_map is added to --step` | `-t` 与操作符语义重叠，易误用 |
+| `world.py:104-109` | `# Deprecated` 扁平 width/height 等，但全仓库仍大量使用 | 重构 risk |
+| `world.py:667-672` | `is_iceland` 每次遍历 `Iceland.__subclasses__()` | 仅渲染调用，O(2) 很小 |
+| `hdf5_serialization.py:123` | 函数名 `load_world_to_hdf5` 语义相反 | API 误用风险；CLI 未接 HDF5 读取（`cli/main.py:247-255`） |
+
+### 12.3 架构/性能坏味道（不要照抄）
+
+1. **硬编码顺序与键名**：`generation.py:235-268` 把 9 个阶段写死；`seed_dict` 以类名为键（`:222-233`）；新增阶段必须同步改 5+ 文件。
+2. **全局状态与隐式 RNG**：`common.py:10` 的模块级 `verbose`；`plates.py:126`、`world.py:395`、`drawing_functions.py:326` 的全局 `numpy.random`；`cli/main.py:570` 的全局 seed 是隐性契约。
+3. **Python 逐格循环做重活**：`erosion.py:79-90,140-172,307-333`、`hydrology.py:18-57`、`icecap.py:67-91`、`simulations/biome.py:20-21`、绘图 `set_pixel`（`draw.py:510-530` 等）。
+4. **数据结构类型不纯**：`watermap` 的 thresholds 是 dict 但被 `LayerWithThresholds` 包装；`humidity` 的 quantiles 键是字符串却来自整数语义；`biome` 用 `object` 数组存字符串；`World` 同时暴露 `size` 与 deprecated `width/height`。
+5. **序列化用逐格 Python 循环**：`world.py:182-192`、`world.py:245`（`numpy.vectorize` 仍是 Python 调用）、`hdf5_serialization.py:35-39,159-168` 双循环；可改为映射表查表向量化。
+6. **文档与测试漂移**：`tests/generation_test.py:17` `# FIXME: remove me when proper tests are in place`；`tests/biome_test.py:128-131` 对 `BiomeSimulation` 只调用不检查；`tests/drawing_functions_test.py:22-24` 只调用不比对；`tests/serialization_test.py:52` 注释掉 `assertEqual(w, unserialized)`；`tests/simulation_test.py:9-21` 自述“does not test if implementation is actually correct”。
+7. **边界/环绕假设不统一**：`place_oceans_at_map_borders` 强制边缘海洋（`generation.py:47-65`）vs `ErosionSimulation.wrap=True`（`erosion.py:35`）的横向环绕；`center_land` 的 `latshift=0` 预留未用（`generation.py:36`）。
+
+## 13. 关键源码导读路径
+
+按阅读顺序（先装配、后算法、再存档与渲染）：
+
+1. `worldengine/plates.py:21-58` — `generate_plates_simulation`：PyPlatec 转发全部默认参数与 `while is_finished/step` 循环。
+2. `worldengine/plates.py:61-141` — `_plates_simulation` 构造 `World`、`world_gen` 六步预处理装配。
+3. `worldengine/generation.py:22-65` — `center_land`、`place_oceans_at_map_borders` 的边界处理。
+4. `worldengine/generation.py:68-136` — 噪声、`fill_ocean` 洪泛、`initialize_ocean_and_thresholds`、`harmonize_ocean`。
+5. `worldengine/generation.py:144-193` — `sea_depth` DP + 因子表 + `anti_alias`。
+6. `worldengine/generation.py:208-270` — `generate_world`：子种子表与 9 阶段顺序（管线核心）。
+7. `worldengine/step.py:1-53` — `Step` 开关（注意 `plates()` 的真实行为）。
+8. `worldengine/simulations/temperature.py:29-95` — 轨道、纬度插值、噪声、海拔公式。
+9. `worldengine/simulations/precipitation.py:15-109` — 降水噪声 + 环绕 + 温度 gamma 调制（确认无雨影）。
+10. `worldengine/simulations/erosion.py:37-73,75-173,175-279,281-394` — 侵蚀五步（流程、河源、选线、河谷、河图）。
+11. `worldengine/astar.py:35-136,153-231` — `Node/AStar/SQMapHandler/PathFinder` 与 10000 步上限。
+12. `worldengine/simulations/hydrology.py:11-80` — 20000 雨滴递归、分级阈值、RNG 约束注释。
+13. `worldengine/simulations/irrigation.py:13-54` — 海洋距离衰减核切片累加。
+14. `worldengine/simulations/humidity.py:15-36` — 权重 1:3 的减法湿度合成与 7 分位。
+15. `worldengine/simulations/permeability.py:23-32` — 独立噪声图层（未被消费）。
+16. `worldengine/simulations/biome.py:10-116` — Holdridge 7×8 嵌套分类全文。
+17. `worldengine/biome.py:8-38,102-264,271-284` — 去驼峰、元类注册、41 群系与多重继承群组、排序索引。
+18. `worldengine/simulations/icecap.py:21-93` — 海冰概率/邻域/厚度。
+19. `worldengine/simulations/basic.py:47-85` — `find_threshold_f` 掩码二分（分位语义）。
+20. `worldengine/model/world.py:35-116,131-370,431-505,508-628,685-915` — Layer 家族、protobuf 读写、山脉/温度/湿度判定、property setter 与 `has_*`。
+21. `worldengine/model/world.py:207-214` — `worldengine_tag`/`__version_hashcode__`。
+22. `worldengine/World.proto:1-116` — `.world` schema 字段号与 `GenerationData`。
+23. `worldengine/hdf5_serialization.py:9-109,123-227` — HDF5 保存/读取（注意函数命名与 CLI 未接）。
+24. `worldengine/cli/main.py:37-214,276-764` — 参数、`generate_world`、`generate_plates`、手写 tag 校验、五操作。
+25. `worldengine/common.py:61-156` — `anti_alias` 可分离卷积与 `count_neighbours`。
+26. `worldengine/simplex.py:1-98` — float32 纯 NumPy simplex 与 fBm。
+27. `worldengine/imex/__init__.py:52-167` — GDAL 导出链路。
+28. `worldengine/image_io.py:32-296` — `PNGWriter`/`PNGReader` 与 pypng 调用。
+29. `worldengine/draw.py:380-494,544-578,642-755,817-849` — 卫星图、降水（湿度）图、散点图、古地图包装。
+30. `worldengine/drawing_functions.py:60-98,109-355,358-560` — 山脉/群组掩码、字符画图案、古地图主循环。
+31. `tests/draw_test.py:19-76`、`tests/blessed_images/generated_blessed_images.py:29-51` — blessed 图像回归机制。
+32. `tests/simulation_test.py:9-50`、`tests/simplex_test.py:1-206`、`tests/biome_test.py:35-110` — RNG/噪声/生物群系索引兼容锁定。
+
+## 14. 局限与未验证项
+
+- **外部依赖未读**：PyPlatec（`platec.create/step/is_finished/get_heightmap/get_platesmap`）的 C 源不在仓库，板块运动、碰撞、俯冲、褶皱、`erosion_period/folding_ratio/aggr_overlap_abs/aggr_overlap_rel/cycle_count` 的内部语义无法验证；只能确认接口与参数透传（`plates.py:36-54`）。`worldengine-data` 仓库的 `seed_28070.world` 与 blessed 图像未读（测试从 `../../worldengine-data/...` 读取，`tests/draw_test.py:26-30`）；外部 `worldengine-gui` 未读；`docs/Biomes.html`（26 KB）仅做标题/关键字扫描未精读；`biomes.scm` 未读（无引用）。
+- **未运行/未实测**：遵守只读纪律未运行项目、测试或 `world_gen`，所有性能、递归深度、`erosion.py:377` 触发、`"bare rock"` 触发、复杂环绕异常均为静态分析推断，已标 `[推断]`；未做文件体积/内存/耗时实测。`CHANGELOG` 的“3 倍提速”“100% 可复现”“水文更快”等为项目自述（[自述]），无仓库内基准佐证。
+- **仍需复核的静态推断**：(a) `basic.py:61-62` 中 `numpy.ma.masked_less_equal(mask, e).count()` 统计“未掩码（>e）”元素数——依据 NumPy 掩码 API 语义，且与 `manual/biomes.rst:41` 默认 `temps` 的 12.6% 冷区描述、CLI 的 `1-v` 翻转互相印证；(b) `generation.py:112-113` 的 `find_threshold_f(e, 0.10)` 未传 `ocean` 是否导致山线偏低于预期，取决于板块高度图分布（海洋占多数时全图 top10% 可能落在海底，实际 hill/mountain 阈值会偏低，需运行验证）；(c) `humidity.py` 的减法权重与 `humids` 键名方向；(d) `draw_ancientmap` 在 `draw_outer_land_border=True` 时 `outer_borders` 变量在 `for i in range(2)` 只有循环内赋值，若循环 0 次不存在——但 `range(2)` 恒定 2 次，安全 `[推断]`；(e) `erosion.py:356-358` 的 `if [x,y]==[0,0]: continue` 写的是“ignore center”但实际判断坐标原点而非当前河道格，可能是笔误，影响极小 `[归纳]`。
+- **未展开的细节**：`draw.py:1-150` 的颜色常量表只抽样核对；`drawing_functions.py:109-180` 的 `_draw_forest_pattern1/2` 像素偏移未逐点核对；`tests/cli_test.py` 的 smoke 测试依赖外部 `worldengine-data` 数据，本地无法断言通过；`setup_venv.sh`、`tox.ini`、`Dockerfile`、`bin/run_in_docker.sh`、`.pre-commit-config.yaml` 只读了摘要。整体上核心生成、模型、序列化、CLI、渲染主干已逐行覆盖并带真实锚点，未发现隐藏的其它气候或板块实现。
+- **锚点自查说明**：报告与 APPENDIX 中的 `路径:行号` 均基于本仓库 commit `3b9113e` 的静态快照；行号可能随上游提交漂移，引用时以符号名（`generate_world`、`find_threshold_f`、`BiomeSimulation.execute` 等）为准。
