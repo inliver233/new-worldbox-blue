@@ -1,6 +1,7 @@
 # R0 冻结契约 v0.4 候选增量汇总草案（CONTRACTS-R0-v0.4-DRAFT）
 
-> **状态**：**v0.4-draft（草案，待主进程批准，未生效）**｜**日期**：2026-12-18｜**现行权威**：`synthesis/blueprint/CONTRACTS-R0.md` **v0.3.2**（本草案不修改其任何已冻结行号/编号/数值；`CONTRACTS-R0.md` 当前正被并发编辑，故未向其追加指向本草案的引用行，见 `synthesis/qa/r0-v04-draft-log.md`）。
+> **主进程已裁决（2026-12-18）：采纳草案 §3/§5 全部建议 + 总则 3 条（见 `synthesis/qa/master-rulings-r0-v04.md`）**：C-01…C-24 / Q-01…Q-20 全部已裁（C-08/C-09/Q-05/Q-06/Q-18 按总则 1/2 微调：`PowerHandler` = `preview`/`resolve`/`apply(&mut dyn PowerHost)`、`WB_API_VERSION` 保持 1 + `[CONTRACT-CHANGE]`、`wb_net` `TimeCtrl` 允许登记偏差）；v0.4 在 V0 垂直切片合并稳定后由 `doc-r0-v04-publish` 一次性发布（§4.7），当前权威仍 v0.3.2。
+> **状态**：**v0.4-draft（主进程已裁，待 V0 垂直切片稳定后发布，未生效）**｜**日期**：2026-12-18｜**现行权威**：`synthesis/blueprint/CONTRACTS-R0.md` **v0.3.2**（本草案不修改其任何已冻结行号/编号/数值；`CONTRACTS-R0.md` 当前正被并发编辑，故未向其追加指向本草案的引用行，见 `synthesis/qa/r0-v04-draft-log.md`）。
 > **性质**：把散落在 `CONTRACTS-R0.md` §8.x、IDEAS 裁决（I-06/I-07/I-08/I-09）、主进程裁决（M-08-2/M-09/M-10/M-13/M-14、R-1…R-9）、R2 审校修复（组 A/B/C/D/E）、实现审校（v0-01、i6-* 等）、架构分层审校与 game 分支报告中的 **R0 v0.4 候选增量**汇总、去重、查冲突、分组，供主进程一次审阅裁决。**本草案不是契约**；未获主进程批准并走 `CONTRACTS-R0.md` §5.3 变更流程前，各章只能按「R0 v0.4 候选（未冻结）」引用。
 > **落地状态快照**：docs 仓 `main`（2026-12-18，工作树有并发改动）；game 仓 `main` = `53b5d43`（已合 arch-sim-composition-root / v0-slice-scenarios / m1-gen-spinup-preview / i5-atlas / i3-wbnet / content-batch2 / i6-wx / pipeline-roundtrip / seedshare-v2 / timeline / i1-wbhash 等）；分支只读核对：`feat/v0-01-wbapi-contracts`（`45353a2`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）、`feat/arch-sim-composition-root`（`050fb27`）、`feat/i6-powers-handlers`（`b65b427`）、`feat/v0-03-save-roundtrip` / `feat/v0-04-content-bundle` / `feat/v0-17-chronicle-feed`（基于 v0-01，工作树未提交 WIP）、`feat/v0-05-session-bootstrap`（`4efbb70`）等。所有「已落地」仅指代码已在某分支/主干，**不代表已通过 R0 登记或审校合并**。
 
@@ -55,7 +56,7 @@
 - **R2 审校编号**：A2-01…A2-30（30）、D-A1…D-A12（12）、D-B1…D-B8（8）、C-01…C-24（24）、E2-01…E2-28（28）；去重后进入本草案的 A 组 6 项、B 组 7 项、C 组 9 项（=R-1…R-9）、E 组 1 项。
 - **实现审校**：8 份（v0-01、i6-eco、i6-pipeline-roundtrip、i3-wbnet、i6-timeline、i6-seedshare-v2、i6-realdriver、i5-atlas）。
 - **既有候选编号**：`CONTRACTS-R0.md` §8.x 共 34 条（`V04-01…V04-16` 16 + `V04-CE-01…08` 8 + `V04-R1…R9` 9 + `V04-ONB-01` 1）；v0-01 报告建议 7 条（`V04-V001…V04-V007`）。
-- **矛盾/待裁**：见 §3（18 条冲突/矛盾，每条附一句主进程裁决建议）与 §5（12 条未决问题）。
+- **矛盾/待裁**：见 §3（24 条冲突/矛盾，主进程 2026-12-18 已全部裁决）与 §5（20 条未决问题，已全部裁决；`✅ 已裁` 列）。
 
 ### 1.4 编号与去重规则
 
@@ -204,36 +205,36 @@
 
 ---
 
-## 3. 冲突 / 重复 / 矛盾检查（C-01…C-18）
+## 3. 冲突 / 重复 / 矛盾检查（C-01…C-24；主进程已全部裁决 2026-12-18）
 
-> 口径：只列**不同来源对同一对象描述不一致**或**同一对象多处重复**的条目；每条给一句主进程裁决建议。未列项表示来源一致。
+> 口径：只列**不同来源对同一对象描述不一致**或**同一对象多处重复**的条目；每条给一句主进程裁决建议（原列保留不改）。最右列为主进程裁决结果（`✅ 已裁`；来源 `synthesis/qa/master-rulings-r0-v04.md`）。未列项表示来源一致。
 
-| 编号 | 对象 | 不一致来源（证据） | 冲突性质 | 主进程裁决建议（一句） |
-|---|---|---|---|---|
-| **C-01** | `TYPE-36` / `TYPE-37` 归属 | `V04-03`（I-07：`TYPE-36=WorldSeedDoc`）vs `r2-group-a` D-A1/A2-01（`TYPE-36=ArtDef/SpeciesArt`，20/22/25 共 9 处 `TYPE-59` 伪引用待修）vs D-A7（`TYPE-37=OverlayOp/PatchOp`） | 编号撞号（三方争用 36/37） | 裁 `TYPE-36=ArtDef/SpeciesArt`（立即关闭 9 处既有引用）、`TYPE-37=OverlayOp+PatchOp`、`WorldSeedDoc` 改 `TYPE-38`（随 I-07 P1 延后） |
-| **C-02** | `content_hash` vs `data_hash` vs `gen_content_hash` | `C-03/SAVE-04` 行名 `data_hash` / `content_hash`（双名）vs `V04-V007`（端口 `content_hash` = `wb_data::ContentHashes.data_hash`）vs `V04-05`（03 `WorldHeader.content_hash` = 生成输出指纹 → `gen_content_hash`）vs `V04-04` passport 同时列 `data_hash` 与 `gen_content_hash` vs `wb_data::ContentHashes{source_hash,data_hash,rule_hash}`（无 `content_hash` 字段） | 术语三义 + 字段名冲突 | 裁：段 4 主名 `data_hash`（`content_hash` 仅作注记别名）；03 `WorldHeader` 字段改名/加注 `gen_content_hash`；端口 `content_hash` 一律 = `data_hash`；`SaveMetaView` 补 `rule_hash`（`V04-38`）；passport 两列并陈 |
-| **C-03** | `HashCadence` 归属 | M-14 §15②（`wb_core::hash::HashCadence` 唯一，`wb_save` 重导出，`wb_api` 应 `pub use` 重导出）vs `arch-layering-u38` P0-2/C2（`wb_api` 收拢 `StateHash/PartsHash/HashCadence/FirstDivergence`）vs game main：`wb_core::hash::HashCadence`（enum）+ `wb_save` 重导出 + `wb_net/src/hash.rs:578` 本地 `struct HashCadence` 副本 + `wb_api` 未重导出 | 归属/形状/副本三处不一致 | 裁：规范类型 = `wb_core::hash::HashCadence`；`wb_api` 增加 `pub use` 重导出（`V04-46`）；删除 `wb_net` 本地副本改引 `wb_api::HashCadence`；arch 报告「wb_api 收拢」表述以 M-14 为准并回改 |
-| **C-04** | `Layer` 三义 / 六层 vs `terrain::Layer` 别名 | `wb_api::Layer` 旧 3 变体（`Ground=0,Sky=1,Cave=2`）vs `wb_path::types::Layer` 6 层 vs `wb_world::terrain::Layer`（Hot/Warm/Cold/Derived）vs 指南/分支 `wb_api::Layer` 六层（`Ground=0,Water=1,Bed=2,Air=3,Cave=4,Sky=5`）+ `terrain::Layer`→`FieldLayer`（保留别名）vs `wb_render::layer` RenderLayer 11 层（无关） | 同名三义 + 判别值变更（`Sky 1→5`、`Cave 2→4`） | 裁：采用六层 `wb_api::Layer`（`V04-43`），`terrain::Layer` 更名 `FieldLayer` 保留别名；`Cell.layer` 判别值变更在 v0.4 注记「旧 v0.2 占位数据不兼容」，并让 `wb_save`/`wb_net` 复核序列化读端 |
-| **C-05** | `Phase` 两种 | `wb_core::sys::Phase`（8 阶段）vs `wb_sim::phase::Phase`（8 阶段 + `to_core/from_core`；`fix/arch-passgrid-cell-fix` 仅改常量为 `TimeConsts`，未合并枚举） | 同 crate 外两份同名枚举 | 裁：`wb_core::sys::Phase` 为唯一规范，`wb_sim::phase::Phase` 改为 `pub use wb_core::sys::Phase`（或保留别名+deprecated），由 `arch-p0-types-unify` 执行；不入 R0 v0.4 四表 |
-| **C-06** | `Q12` 两种 | `wb_core::fixed::Q12` vs `wb_data::q12::Q12`（serde 另起 + `to_core/from_core`）；`prototype/creature-interaction-lab` 已按 Q12 整数（raw∈[0,4096]）落内容 `social`；`wb_api::EntityExtView.health_q12` 为 `u16`（0..=4096） | 两份定点类型 + 内容 schema 口径 | 裁：`wb_data::q12::Q12` 改为 `wb_core::Q12` 的 serde newtype（单一算法）；内容 schema 固定 Q12 整数 raw∈[0,4096]；由 `arch-p0-types-unify` 执行 |
-| **C-07** | `DataHash` 口径与 `rule_hash` | `C-03/SAVE-04`（`data_hash`/`content_hash`）vs `C-03/SAVE-03`（`rule_hash`）vs `wb_data::ContentHashes{source_hash,data_hash,rule_hash}` vs `wb_world::gen::hash::Hasher256`（生成期草案 256 位，非 blake3）vs `GEN_VERSION=2`；`wb_data/Cargo.toml` 仍直依赖外部 `blake3 = "=1.8.9"`（M-14 open） | 哈希口径/算法未单源 | 裁：段 4 = `data_hash`（blake3-256，最终内容态）；段 3 = `rule_hash`；`gen_content_hash` 仅 03 `WorldHeader` 展示/同版本比对、不硬拒绝；`wb_data` 切 `wb_core::blake3`、`Hasher256` 切 blake3 + bump `GEN_VERSION` 重录金值（另立任务） |
-| **C-08** | `PowerHandler` 是否保留 `apply` | `V04-V006`/`V04-40`（移除 `apply`，只读 `preview`/`resolve`）vs `feat/i6-powers-handlers` 报告 §2.1（`apply(&mut dyn PowerHost, op, tick)` 默认实现 + `PowerHost` + `PowerEffects`/`Resolution`/`PowerPreview` 落地）vs R0 `TYPE-05` 仍列 `apply(&self, ...)`；`impl-review-v0-01` P2-4：`WB_API_VERSION` 仍 1 | 契约方向相反（删方法 vs 改签名） | 裁：采纳 `V04-49` 签名（`preview`/`resolve`/`apply(&mut dyn PowerHost)`，`preview=resolve=apply` 同源），`V04-40` 的「移除 apply」标 superseded；`CommandSink` 保留；裁 `WB_API_VERSION` 保持 1（1.0 前占位期，注 `[CONTRACT-CHANGE]`）或 bump major，并同步 R0 `TYPE-05` 与指南 §G6/§71 |
-| **C-09** | `CommandKind` 范围 | `wb_api` main（仅 `Power(PowerOp)`）vs `feat/v0-01`（仅 `Power` + `CommandSink`）vs `feat/i6-powers-handlers`（15 变体 + codec）vs i3-wbnet 已合 main 用 `PlayerOp::Time`+`TimeCtrl`/`TimeControlChannel`（P1-3 偏离）vs `V0_PLAYABLE_SLICE`「V0 无需扩展 CommandKind；速度/暂停/逐步是会话控制」vs `R0-OPEN-10`「`Change`/`CommandKind` 边界」 | 变体集与时间控制路径不一致 | 裁：采纳 15 变体 + `Command::encode/decode`（`V04-48`）；`wb_net` 时间控制迁移到 `CommandKind::{Pause,Step,Speed}`（或保留 `TimeCtrl` 并在 23 章登记偏差）；`CommandSink` 作为 UI 唯一命令出口保留 |
-| **C-10** | `TickClock` 放置与丢弃策略 | `wb_api::session::TickClock`（约 130 行具体实现；超 `MAX_CATCHUP` 丢弃、`last_due` 报告）vs `ARCHITECTURE_LAYERING_GUIDELINES` G6「`wb_api` 纯类型+trait 无实现」/`V0_PLAYABLE_SLICE` §3.2 ③「放 `wb_app::session` 或 `wb_sim::session`」；审校 P2-5：暂停态逐步 `last_due=0` 而返回 1；P2-7：`TickClock` 与 `GameSession` 各持一份 speed/paused/step | 架构纯度例外 + 状态双份 + 报告瑕疵 | 裁：接受 `TickClock` 作为「纯整数宿主表现节奏层」例外留在 `wb_api::session`（不进哈希/存档/回放），并在 v0.4 `V04-35` 写明**丢弃策略**（超上限不累积欠账）；修暂停逐步 `last_due` 报告；`GameSession` 控制状态以 `TickClock` 或会话为准（单一真源） |
-| **C-11** | 存档端口双 trait / `SaveMetaView` 缺字段 / `TerrainPlane` 布局 | `SessionSaveSource::write_sections(&self, out)`（v0-01）vs `SaveSectionProvider::write_sections(&self, tick, out)`（R0 `TYPE-20`）；`SaveMetaView` 缺 `rule_hash`/`epoch`/`seq`/`highwater`；`TerrainPlane.hot` 行主序 16 B/格 vs `wb_save` 18A 16 平面；`warm: Vec<u8>` 未定义（18B 稀疏块）；18C 无落点；`SectionWriter::write_section(id, payload)` 无 version/flags | 同角色两 trait + 字段/布局缺口 | 裁：`V04-38` 增补 `SaveMetaView{rule_hash, epoch, seq, highwater}`；明确 `SessionSaveSource` 与 `SaveSectionProvider` 分工（前者会话级、后者段级）或合并；`TerrainPlane` 布局 owner 定 `wb_world`（`wb_world` 提供 `TerrainBase` 平面互转）；`SectionWriter` 补 version/flags；在 v0.4 注记，V0-03 合并前闭合 |
-| **C-12** | `EntityExtView` 字段集与解析表 | `V04-V005` 候选表未列 `reason/target/sex/name_key`（报告 §2.5 实际有 13 字段）；`EntityExtView.needs[4]` vs `wb_sim::life::Needs` 6 项 Q12；`ContentBundle` 无 names/actions/reasons/anims 表；`name_key: u32` vs `LocaleKey` | 候选描述缺口 + 解析表缺口 | 裁：`V04-39` 按 13 字段精确登记；`needs[4]` 槽位/量化（如 `q12 >> 4`）与 `ContentBundle` 解析表在 V0-04/V0-06 补（P1-3），不阻塞 v0.4 登记 |
-| **C-13** | `GEN_HISTORY` 槽 16 | R0 v0.3.2 已登记 `StageSeeds[16]=GEN_HISTORY`（`R0-DEC-24`/R2I-0175）vs `V04-02` 称「已在 v0.3.2 登记，v0.4 仅确认」vs `r2-group-b` D-B4（A：登记槽 16 并保留与 03 `reject_attempt` 两套独立；B：统一重试链）vs game main `StageSlot` 仍 0–15（patrol-f P1-15/D2） | 已登记但实现未落 + 派生式待裁 | 裁：维持 D-B4 选项 A（地形重试与历史 Genesis 独立、分别入 `gen_meta`）；v0.4 仅确认语义；实现任务 D2 补 `StageSlot 16` |
-| **C-14** | `gen_meta` 键集合 | `V04-01` 列 `rule_pack_id`/`genesis_spec_hash`/`seed_schema`；`impl-review-i6-seedshare-v2` P2-4：`to_gen_meta_pairs` 6 键仅 `seed_schema` 在候选，`seed_gen_version` 重复 `gen_version`，`seed_card` ~2 KB 入库，文本键值对 vs 18D 二进制；`V04-07` 增 `lab_profile_id` | 键名/类型/缺省/编码不一致 | 裁：`V04-64` 给出 canonical 键集合与二进制编码；删重复 `seed_gen_version`（复用 `gen_version`）；`seed_card` 不入 `gen_meta`（或另置段 1 meta）；缺省哈希用零值而非空串；旧档缺省兼容 |
-| **C-15** | `Chunk` 156 B vs 168 B | `C-04/MEM-05` 块元数据 156 B/块（名义）vs 03:271/899 实测 168 B + `size_of::<Chunk>()` 断言；02:209/260 仍 156 B；D-A7⑨ 建议 168 或压紧 | 名义值 vs 实际结构 | 裁：v0.4 将 `C-04/MEM-05` 改 **168 B/块**（并注「旧 156 B 为名义值」），02/03/13/PB 同步；不压紧（避免改字段布局与金值） |
-| **C-16** | 水标志运行期口径 | `C-01/INV-04` 仅 `flags.FRESH` 仅当 `water>0`（生成器/编辑例外按 03）vs main `Chunk::set_water(0)` 保留 `BRACKISH/LAKE_OUTLET`（`edit/tests.rs:402` 固化）vs `PipelineSim` kind 6 私清三标志 vs `wb_save::fixture::TestSim` 不清 → 同一 `NWRP` 在两 `ReplaySim` 结果不同 | 生成期不变量 vs 运行期编辑口径分裂 | 裁：采 `V04-56` 推荐「运行期 `set_water(0)` 清 `FRESH|BRACKISH|LAKE_OUTLET`（`Chunk::set_water` 与 `edit::SetWater` 同源）」；`ReplayCommand` kind 1..6 收敛单一实现；若保留 `BRACKISH`，则把 `flags_water_required` 降为生成期检查并写进 `C-01/INV-04` 注 |
-| **C-17** | `EcoDynamic.recover` 语义 | R0 `C-01/W-01`：`recover`=恢复剩余季度（0–20，100 tick/季，`recover>0` 阻挡相变）vs `feat/i6-eco`：`recover`=立地/目标植被量 0–255（`fauna.rs:399-414,575-604,988-1024`）；`aux` 第三字节（R0-OPEN-03 未分配）被 `SetFertility` 启用 | 合同语义被实现复用 | 裁：**驳回改合同**（保持 `recover` 0–20），植被量入冷侧表或经裁后回写 `veg`；`aux` 子编号待启用时再登记；`feat/i6-eco` 合并前按此修 |
-| **C-18** | 分支存档字段 / `KeyframeRef` 语义 | I-06 verdict P1（`BranchMeta`/delta/`base_state_hash`）vs 12 §10.5 提案（`BranchMeta{branch_id, parent_world_id, parent_tick, parent_world_hash, label, created_tick}`；段 1 meta JSON 或 TOC 新段）vs `feat/i6-timeline` 已合 main（`BranchNamespace`/`BranchMeta` encode/decode，`NotImplemented` 标注；`impl-review-i6-timeline` P2-7：`KeyframeRef.blob_offset` 是 arena 索引偏移而报告称文件偏移预留；`BranchMeta` 字段与草案 12 §10.5 不一致） | 字段/偏移语义不一致 | 裁：v0.4 以 12 §10.5 字段为准登记 `BranchMeta`/`BranchId`/`BranchDelta`/`base_state_hash`（`V04-58`），明确 `KeyframeRef` 偏移语义（文件偏移 vs 记录索引）与「delta >25% 全量再锚定」；命名空间建议复用段 1 `header_toc` 可选 meta JSON（不占 0–22 段号） |
-| **C-19** | `Pressure` / 压力口径（任务提示核对项） | 19 章 `PhaseThreshold::{HighTemp,LowTemp,HighPressure,LowPressure}` / `PhasePressure`（v1 一律 `None`，`NO_PRESSURE=i32::MIN` 禁用）vs 04 章 `PressureKind{Metabolism,ThermoTolerance,EnergyCost,PlantFood,PreyFood,Predation,Disease}`（生态位权重，7 值）vs R0 无 `Pressure` 字段 | 同名不同义（非 R0 冲突） | 裁：R0 v0.4 不新增 `Pressure` 字段；19 章压力相变保持 v1 禁用；04 `PressureKind` 与 19 `PhasePressure` 在 27 章术语表加消歧注（不同对象） |
-| **C-20** | `FaithState.favor` vs `FaithWorld.favor` | 08 `FaithState.favor` vs 21 `FaithWorld`（B-10/D-B2 选项 A）；`R0-DEC-06` 未写明权威 | 双份同入哈希风险 | 裁：`FaithWorld` 唯一权威、`FaithState.favor` 仅投影不入哈希（`V04-59`），`R0-DEC-06` 补一句 |
-| **C-21** | `Receipt` 同名 | 07 保管 `Receipt` vs `wb_api::Receipt`（D-A4：建议 07 改名 `CustodyReceipt`，R0 不涉；若选 A 保留并强制限定「07 保管回执」） | 同名异义 | 裁：采 D-A4 选项 B（07 改名 `CustodyReceipt`），R0 不改类型（`V04-65` 纯章内）；不纳入 v0.4 四表 |
-| **C-22** | 确定性层级/模拟档位旧名 | 02/12/13 旧 `L1/L2/L3` vs `DetL1/DetL2/DetL3`；`L0–L3` vs `LOD0–LOD3`（A2-05 已修 12/02/vol） | 旧名残留（已在 R-7③ 候选） | 裁：随 `V04-31`（R-7③）正式统一，旧称仅别名；各章已由 fix-r2-a 改完 |
-| **C-23** | `SimDriver::state_hash() -> u64` | `feat/arch-sim-composition-root` `wb_api/src/sim.rs` 返回 `u64` vs R0 `C-03/TYPE-17` `StateHash` / 指南建议 `state_hash() -> wb_api::StateHash` | 分支实现与契约类型不一致 | 裁：合并前将 `SimDriver::state_hash` 改为 `wb_api::StateHash`（或注明过渡 `u64` 并挂 TODO），`V04-45` 登记时按 `StateHash` 写 |
-| **C-24** | `wb_arena`/3 哈希角色/命名空间（任务提示核对项） | `V04-11…16`（I-09）均「V2 候选·门控未过不启动」vs 主线 `wb_sim`/`wb_world` 不得依赖 `wb_arena`；`wb_script` 保持保留不建；`BUD-SCRIPT=0` | 非冲突（一致：不进主线） | 裁：维持 E 组（不进 v0.4）；`V04-13` 3 个哈希角色仅 V2 候选层登记；主线巡检继续门禁 `cargo tree -p wb_sim` 不得出现 `wb_arena`/`wasmi` |
+| 编号 | 对象 | 不一致来源（证据） | 冲突性质 | 主进程裁决建议（一句） | 主进程裁决（2026-12-18） |
+|---|---|---|---|---|---|
+| **C-01** | `TYPE-36` / `TYPE-37` 归属 | `V04-03`（I-07：`TYPE-36=WorldSeedDoc`）vs `r2-group-a` D-A1/A2-01（`TYPE-36=ArtDef/SpeciesArt`，20/22/25 共 9 处 `TYPE-59` 伪引用待修）vs D-A7（`TYPE-37=OverlayOp/PatchOp`） | 编号撞号（三方争用 36/37） | 裁 `TYPE-36=ArtDef/SpeciesArt`（立即关闭 9 处既有引用）、`TYPE-37=OverlayOp+PatchOp`、`WorldSeedDoc` 改 `TYPE-38`（随 I-07 P1 延后） | ✅ 已裁（采纳） |
+| **C-02** | `content_hash` vs `data_hash` vs `gen_content_hash` | `C-03/SAVE-04` 行名 `data_hash` / `content_hash`（双名）vs `V04-V007`（端口 `content_hash` = `wb_data::ContentHashes.data_hash`）vs `V04-05`（03 `WorldHeader.content_hash` = 生成输出指纹 → `gen_content_hash`）vs `V04-04` passport 同时列 `data_hash` 与 `gen_content_hash` vs `wb_data::ContentHashes{source_hash,data_hash,rule_hash}`（无 `content_hash` 字段） | 术语三义 + 字段名冲突 | 裁：段 4 主名 `data_hash`（`content_hash` 仅作注记别名）；03 `WorldHeader` 字段改名/加注 `gen_content_hash`；端口 `content_hash` 一律 = `data_hash`；`SaveMetaView` 补 `rule_hash`（`V04-38`）；passport 两列并陈 | ✅ 已裁（采纳） |
+| **C-03** | `HashCadence` 归属 | M-14 §15②（`wb_core::hash::HashCadence` 唯一，`wb_save` 重导出，`wb_api` 应 `pub use` 重导出）vs `arch-layering-u38` P0-2/C2（`wb_api` 收拢 `StateHash/PartsHash/HashCadence/FirstDivergence`）vs game main：`wb_core::hash::HashCadence`（enum）+ `wb_save` 重导出 + `wb_net/src/hash.rs:578` 本地 `struct HashCadence` 副本 + `wb_api` 未重导出 | 归属/形状/副本三处不一致 | 裁：规范类型 = `wb_core::hash::HashCadence`；`wb_api` 增加 `pub use` 重导出（`V04-46`）；删除 `wb_net` 本地副本改引 `wb_api::HashCadence`；arch 报告「wb_api 收拢」表述以 M-14 为准并回改 | ✅ 已裁（采纳） |
+| **C-04** | `Layer` 三义 / 六层 vs `terrain::Layer` 别名 | `wb_api::Layer` 旧 3 变体（`Ground=0,Sky=1,Cave=2`）vs `wb_path::types::Layer` 6 层 vs `wb_world::terrain::Layer`（Hot/Warm/Cold/Derived）vs 指南/分支 `wb_api::Layer` 六层（`Ground=0,Water=1,Bed=2,Air=3,Cave=4,Sky=5`）+ `terrain::Layer`→`FieldLayer`（保留别名）vs `wb_render::layer` RenderLayer 11 层（无关） | 同名三义 + 判别值变更（`Sky 1→5`、`Cave 2→4`） | 裁：采用六层 `wb_api::Layer`（`V04-43`），`terrain::Layer` 更名 `FieldLayer` 保留别名；`Cell.layer` 判别值变更在 v0.4 注记「旧 v0.2 占位数据不兼容」，并让 `wb_save`/`wb_net` 复核序列化读端 | ✅ 已裁（采纳） |
+| **C-05** | `Phase` 两种 | `wb_core::sys::Phase`（8 阶段）vs `wb_sim::phase::Phase`（8 阶段 + `to_core/from_core`；`fix/arch-passgrid-cell-fix` 仅改常量为 `TimeConsts`，未合并枚举） | 同 crate 外两份同名枚举 | 裁：`wb_core::sys::Phase` 为唯一规范，`wb_sim::phase::Phase` 改为 `pub use wb_core::sys::Phase`（或保留别名+deprecated），由 `arch-p0-types-unify` 执行；不入 R0 v0.4 四表 | ✅ 已裁（采纳） |
+| **C-06** | `Q12` 两种 | `wb_core::fixed::Q12` vs `wb_data::q12::Q12`（serde 另起 + `to_core/from_core`）；`prototype/creature-interaction-lab` 已按 Q12 整数（raw∈[0,4096]）落内容 `social`；`wb_api::EntityExtView.health_q12` 为 `u16`（0..=4096） | 两份定点类型 + 内容 schema 口径 | 裁：`wb_data::q12::Q12` 改为 `wb_core::Q12` 的 serde newtype（单一算法）；内容 schema 固定 Q12 整数 raw∈[0,4096]；由 `arch-p0-types-unify` 执行 | ✅ 已裁（采纳） |
+| **C-07** | `DataHash` 口径与 `rule_hash` | `C-03/SAVE-04`（`data_hash`/`content_hash`）vs `C-03/SAVE-03`（`rule_hash`）vs `wb_data::ContentHashes{source_hash,data_hash,rule_hash}` vs `wb_world::gen::hash::Hasher256`（生成期草案 256 位，非 blake3）vs `GEN_VERSION=2`；`wb_data/Cargo.toml` 仍直依赖外部 `blake3 = "=1.8.9"`（M-14 open） | 哈希口径/算法未单源 | 裁：段 4 = `data_hash`（blake3-256，最终内容态）；段 3 = `rule_hash`；`gen_content_hash` 仅 03 `WorldHeader` 展示/同版本比对、不硬拒绝；`wb_data` 切 `wb_core::blake3`、`Hasher256` 切 blake3 + bump `GEN_VERSION` 重录金值（另立任务） | ✅ 已裁（采纳） |
+| **C-08** | `PowerHandler` 是否保留 `apply` | `V04-V006`/`V04-40`（移除 `apply`，只读 `preview`/`resolve`）vs `feat/i6-powers-handlers` 报告 §2.1（`apply(&mut dyn PowerHost, op, tick)` 默认实现 + `PowerHost` + `PowerEffects`/`Resolution`/`PowerPreview` 落地）vs R0 `TYPE-05` 仍列 `apply(&self, ...)`；`impl-review-v0-01` P2-4：`WB_API_VERSION` 仍 1 | 契约方向相反（删方法 vs 改签名） | 裁：采纳 `V04-49` 签名（`preview`/`resolve`/`apply(&mut dyn PowerHost)`，`preview=resolve=apply` 同源），`V04-40` 的「移除 apply」标 superseded；`CommandSink` 保留；裁 `WB_API_VERSION` 保持 1（1.0 前占位期，注 `[CONTRACT-CHANGE]`）或 bump major，并同步 R0 `TYPE-05` 与指南 §G6/§71 | ✅ 已裁（总则 1 微调）：`PowerHandler` 最终形态 = `preview` + `resolve` + `apply(&mut dyn PowerHost)`，preview=resolve=apply 同源；`V04-40`「移除 apply」标 superseded；`WB_API_VERSION` 保持 1（1.0 前占位期，`wb_api` 文档注 `[CONTRACT-CHANGE]`）；同步 R0 `TYPE-05` 与指南 §G6/§71。 |
+| **C-09** | `CommandKind` 范围 | `wb_api` main（仅 `Power(PowerOp)`）vs `feat/v0-01`（仅 `Power` + `CommandSink`）vs `feat/i6-powers-handlers`（15 变体 + codec）vs i3-wbnet 已合 main 用 `PlayerOp::Time`+`TimeCtrl`/`TimeControlChannel`（P1-3 偏离）vs `V0_PLAYABLE_SLICE`「V0 无需扩展 CommandKind；速度/暂停/逐步是会话控制」vs `R0-OPEN-10`「`Change`/`CommandKind` 边界」 | 变体集与时间控制路径不一致 | 裁：采纳 15 变体 + `Command::encode/decode`（`V04-48`）；`wb_net` 时间控制迁移到 `CommandKind::{Pause,Step,Speed}`（或保留 `TimeCtrl` 并在 23 章登记偏差）；`CommandSink` 作为 UI 唯一命令出口保留 | ✅ 已裁（总则 2 微调）：`CommandKind` 15 变体 + `Command::encode/decode` 进 v0.4；`wb_net` 的 `TimeCtrl` 允许作为**已登记偏差**保留在 23 章 §2.2/§2.5（迁移到 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞）；`CommandSink` 作为 UI 唯一命令出口保留。 |
+| **C-10** | `TickClock` 放置与丢弃策略 | `wb_api::session::TickClock`（约 130 行具体实现；超 `MAX_CATCHUP` 丢弃、`last_due` 报告）vs `ARCHITECTURE_LAYERING_GUIDELINES` G6「`wb_api` 纯类型+trait 无实现」/`V0_PLAYABLE_SLICE` §3.2 ③「放 `wb_app::session` 或 `wb_sim::session`」；审校 P2-5：暂停态逐步 `last_due=0` 而返回 1；P2-7：`TickClock` 与 `GameSession` 各持一份 speed/paused/step | 架构纯度例外 + 状态双份 + 报告瑕疵 | 裁：接受 `TickClock` 作为「纯整数宿主表现节奏层」例外留在 `wb_api::session`（不进哈希/存档/回放），并在 v0.4 `V04-35` 写明**丢弃策略**（超上限不累积欠账）；修暂停逐步 `last_due` 报告；`GameSession` 控制状态以 `TickClock` 或会话为准（单一真源） | ✅ 已裁（采纳） |
+| **C-11** | 存档端口双 trait / `SaveMetaView` 缺字段 / `TerrainPlane` 布局 | `SessionSaveSource::write_sections(&self, out)`（v0-01）vs `SaveSectionProvider::write_sections(&self, tick, out)`（R0 `TYPE-20`）；`SaveMetaView` 缺 `rule_hash`/`epoch`/`seq`/`highwater`；`TerrainPlane.hot` 行主序 16 B/格 vs `wb_save` 18A 16 平面；`warm: Vec<u8>` 未定义（18B 稀疏块）；18C 无落点；`SectionWriter::write_section(id, payload)` 无 version/flags | 同角色两 trait + 字段/布局缺口 | 裁：`V04-38` 增补 `SaveMetaView{rule_hash, epoch, seq, highwater}`；明确 `SessionSaveSource` 与 `SaveSectionProvider` 分工（前者会话级、后者段级）或合并；`TerrainPlane` 布局 owner 定 `wb_world`（`wb_world` 提供 `TerrainBase` 平面互转）；`SectionWriter` 补 version/flags；在 v0.4 注记，V0-03 合并前闭合 | ✅ 已裁（采纳） |
+| **C-12** | `EntityExtView` 字段集与解析表 | `V04-V005` 候选表未列 `reason/target/sex/name_key`（报告 §2.5 实际有 13 字段）；`EntityExtView.needs[4]` vs `wb_sim::life::Needs` 6 项 Q12；`ContentBundle` 无 names/actions/reasons/anims 表；`name_key: u32` vs `LocaleKey` | 候选描述缺口 + 解析表缺口 | 裁：`V04-39` 按 13 字段精确登记；`needs[4]` 槽位/量化（如 `q12 >> 4`）与 `ContentBundle` 解析表在 V0-04/V0-06 补（P1-3），不阻塞 v0.4 登记 | ✅ 已裁（采纳） |
+| **C-13** | `GEN_HISTORY` 槽 16 | R0 v0.3.2 已登记 `StageSeeds[16]=GEN_HISTORY`（`R0-DEC-24`/R2I-0175）vs `V04-02` 称「已在 v0.3.2 登记，v0.4 仅确认」vs `r2-group-b` D-B4（A：登记槽 16 并保留与 03 `reject_attempt` 两套独立；B：统一重试链）vs game main `StageSlot` 仍 0–15（patrol-f P1-15/D2） | 已登记但实现未落 + 派生式待裁 | 裁：维持 D-B4 选项 A（地形重试与历史 Genesis 独立、分别入 `gen_meta`）；v0.4 仅确认语义；实现任务 D2 补 `StageSlot 16` | ✅ 已裁（采纳） |
+| **C-14** | `gen_meta` 键集合 | `V04-01` 列 `rule_pack_id`/`genesis_spec_hash`/`seed_schema`；`impl-review-i6-seedshare-v2` P2-4：`to_gen_meta_pairs` 6 键仅 `seed_schema` 在候选，`seed_gen_version` 重复 `gen_version`，`seed_card` ~2 KB 入库，文本键值对 vs 18D 二进制；`V04-07` 增 `lab_profile_id` | 键名/类型/缺省/编码不一致 | 裁：`V04-64` 给出 canonical 键集合与二进制编码；删重复 `seed_gen_version`（复用 `gen_version`）；`seed_card` 不入 `gen_meta`（或另置段 1 meta）；缺省哈希用零值而非空串；旧档缺省兼容 | ✅ 已裁（采纳） |
+| **C-15** | `Chunk` 156 B vs 168 B | `C-04/MEM-05` 块元数据 156 B/块（名义）vs 03:271/899 实测 168 B + `size_of::<Chunk>()` 断言；02:209/260 仍 156 B；D-A7⑨ 建议 168 或压紧 | 名义值 vs 实际结构 | 裁：v0.4 将 `C-04/MEM-05` 改 **168 B/块**（并注「旧 156 B 为名义值」），02/03/13/PB 同步；不压紧（避免改字段布局与金值） | ✅ 已裁（采纳） |
+| **C-16** | 水标志运行期口径 | `C-01/INV-04` 仅 `flags.FRESH` 仅当 `water>0`（生成器/编辑例外按 03）vs main `Chunk::set_water(0)` 保留 `BRACKISH/LAKE_OUTLET`（`edit/tests.rs:402` 固化）vs `PipelineSim` kind 6 私清三标志 vs `wb_save::fixture::TestSim` 不清 → 同一 `NWRP` 在两 `ReplaySim` 结果不同 | 生成期不变量 vs 运行期编辑口径分裂 | 裁：采 `V04-56` 推荐「运行期 `set_water(0)` 清 `FRESH\|BRACKISH\|LAKE_OUTLET`（`Chunk::set_water` 与 `edit::SetWater` 同源）」；`ReplayCommand` kind 1..6 收敛单一实现；若保留 `BRACKISH`，则把 `flags_water_required` 降为生成期检查并写进 `C-01/INV-04` 注 | ✅ 已裁（采纳） |
+| **C-17** | `EcoDynamic.recover` 语义 | R0 `C-01/W-01`：`recover`=恢复剩余季度（0–20，100 tick/季，`recover>0` 阻挡相变）vs `feat/i6-eco`：`recover`=立地/目标植被量 0–255（`fauna.rs:399-414,575-604,988-1024`）；`aux` 第三字节（R0-OPEN-03 未分配）被 `SetFertility` 启用 | 合同语义被实现复用 | 裁：**驳回改合同**（保持 `recover` 0–20），植被量入冷侧表或经裁后回写 `veg`；`aux` 子编号待启用时再登记；`feat/i6-eco` 合并前按此修 | ✅ 已裁（采纳） |
+| **C-18** | 分支存档字段 / `KeyframeRef` 语义 | I-06 verdict P1（`BranchMeta`/delta/`base_state_hash`）vs 12 §10.5 提案（`BranchMeta{branch_id, parent_world_id, parent_tick, parent_world_hash, label, created_tick}`；段 1 meta JSON 或 TOC 新段）vs `feat/i6-timeline` 已合 main（`BranchNamespace`/`BranchMeta` encode/decode，`NotImplemented` 标注；`impl-review-i6-timeline` P2-7：`KeyframeRef.blob_offset` 是 arena 索引偏移而报告称文件偏移预留；`BranchMeta` 字段与草案 12 §10.5 不一致） | 字段/偏移语义不一致 | 裁：v0.4 以 12 §10.5 字段为准登记 `BranchMeta`/`BranchId`/`BranchDelta`/`base_state_hash`（`V04-58`），明确 `KeyframeRef` 偏移语义（文件偏移 vs 记录索引）与「delta >25% 全量再锚定」；命名空间建议复用段 1 `header_toc` 可选 meta JSON（不占 0–22 段号） | ✅ 已裁（采纳） |
+| **C-19** | `Pressure` / 压力口径（任务提示核对项） | 19 章 `PhaseThreshold::{HighTemp,LowTemp,HighPressure,LowPressure}` / `PhasePressure`（v1 一律 `None`，`NO_PRESSURE=i32::MIN` 禁用）vs 04 章 `PressureKind{Metabolism,ThermoTolerance,EnergyCost,PlantFood,PreyFood,Predation,Disease}`（生态位权重，7 值）vs R0 无 `Pressure` 字段 | 同名不同义（非 R0 冲突） | 裁：R0 v0.4 不新增 `Pressure` 字段；19 章压力相变保持 v1 禁用；04 `PressureKind` 与 19 `PhasePressure` 在 27 章术语表加消歧注（不同对象） | ✅ 已裁（采纳） |
+| **C-20** | `FaithState.favor` vs `FaithWorld.favor` | 08 `FaithState.favor` vs 21 `FaithWorld`（B-10/D-B2 选项 A）；`R0-DEC-06` 未写明权威 | 双份同入哈希风险 | 裁：`FaithWorld` 唯一权威、`FaithState.favor` 仅投影不入哈希（`V04-59`），`R0-DEC-06` 补一句 | ✅ 已裁（采纳） |
+| **C-21** | `Receipt` 同名 | 07 保管 `Receipt` vs `wb_api::Receipt`（D-A4：建议 07 改名 `CustodyReceipt`，R0 不涉；若选 A 保留并强制限定「07 保管回执」） | 同名异义 | 裁：采 D-A4 选项 B（07 改名 `CustodyReceipt`），R0 不改类型（`V04-65` 纯章内）；不纳入 v0.4 四表 | ✅ 已裁（采纳） |
+| **C-22** | 确定性层级/模拟档位旧名 | 02/12/13 旧 `L1/L2/L3` vs `DetL1/DetL2/DetL3`；`L0–L3` vs `LOD0–LOD3`（A2-05 已修 12/02/vol） | 旧名残留（已在 R-7③ 候选） | 裁：随 `V04-31`（R-7③）正式统一，旧称仅别名；各章已由 fix-r2-a 改完 | ✅ 已裁（采纳） |
+| **C-23** | `SimDriver::state_hash() -> u64` | `feat/arch-sim-composition-root` `wb_api/src/sim.rs` 返回 `u64` vs R0 `C-03/TYPE-17` `StateHash` / 指南建议 `state_hash() -> wb_api::StateHash` | 分支实现与契约类型不一致 | 裁：合并前将 `SimDriver::state_hash` 改为 `wb_api::StateHash`（或注明过渡 `u64` 并挂 TODO），`V04-45` 登记时按 `StateHash` 写 | ✅ 已裁（采纳） |
+| **C-24** | `wb_arena`/3 哈希角色/命名空间（任务提示核对项） | `V04-11…16`（I-09）均「V2 候选·门控未过不启动」vs 主线 `wb_sim`/`wb_world` 不得依赖 `wb_arena`；`wb_script` 保持保留不建；`BUD-SCRIPT=0` | 非冲突（一致：不进主线） | 裁：维持 E 组（不进 v0.4）；`V04-13` 3 个哈希角色仅 V2 候选层登记；主线巡检继续门禁 `cargo tree -p wb_sim` 不得出现 `wb_arena`/`wasmi` | ✅ 已裁（采纳）：维持 E 组（不进 v0.4）；`wb_arena` 3 哈希角色仅 V2 候选层；主线巡检门禁 `cargo tree -p wb_sim` 不得出现 `wb_arena`/`wasmi`。 |
 
 > **矛盾/待裁计数**：上表 24 条中，真正需主进程在 v0.4 发布前裁决的 **18 条**（C-01…C-18、C-20、C-23 中的 18 条；C-19/C-21/C-22/C-24 为核对项/一致项或仅章内）。其中**编号撞号** 1 条（C-01）、**术语/字段名冲突** 3 条（C-02/C-04/C-07）、**归属/副本冲突** 3 条（C-03/C-05/C-06）、**接口方向冲突** 3 条（C-08/C-09/C-10）、**缺口/口径冲突** 5 条（C-11/C-12/C-13/C-14/C-15）、**实现 vs 合同** 3 条（C-16/C-17/C-18）。
 
@@ -243,119 +244,165 @@
 
 > 原则：**A 组**随 v0.4 一次性发布（核心契约/勘误/类型登记，关闭现有 P0/P1 悬空引用）；**B 组**随对应代码分支合并时纳入（路径/类型/分支字段，避免契约先行但无实现）；**C 组**预算与验收（R-1…R-9 已裁，可随 v0.4 发布，代码优化另列任务）；**D 组**内容与实验（I-07/I-08 P1 等，延后，不阻塞 V0/V1）；**E 组** V2 门控（I-09 等，不进 v0.4）。
 
-### 4.1 A 组：核心契约（立即纳入 v0.4）
+> **主进程裁决（2026-12-18，`synthesis/qa/master-rulings-r0-v04.md`）**：**A 组 / B 组 / C 组全部纳入 v0.4（已裁）**；**D 组维持延后**（不阻塞 V0/V1）；**E 组维持不进 v0.4**。发布节奏：v0.4 在 **V0 垂直切片合并稳定后** 由 `doc-r0-v04-publish` 一次性发布（届时 `CONTRACTS-R0.md` 从 v0.3.2 升 v0.4，纳入以下 65 条已裁条目）；本裁决先冻结口径、不立即改版本号。派生任务见 §4.7。
+
+### 4.1 A 组：核心契约（纳入 v0.4；✅ 已裁）
 
 | 编号 | 条目 | 理由 |
 |---|---|---|
-| `V04-05` | 术语 `gen_content_hash` | 消歧 03 `WorldHeader.content_hash` 与段 4 `data_hash`；无风险 |
-| `V04-31` | R-7 R0 残留收口（GATE-03/GATE-15 cadence、B 编号、DetL、stream_ctr、768 B 确认、流场 1 片、过绘分档、18B/18D） | 关闭 R0 内部自相矛盾（patrol-f P0-01）与各章回写，主进程已裁 |
-| `V04-35` | `wb_api::session`（含 `TickClock` 丢弃策略、`MAX_CATCHUP=4`、`SPEED_LEVELS`） | V0-01 已落分支，解除 V0-02/03/08/09 契约阻塞 |
+| `V04-05` | 术语 `gen_content_hash` | ✅ 已裁（C-02/C-07/Q-02）：消歧 03 `WorldHeader.content_hash`（改名/加注 `gen_content_hash`）与段 4 `data_hash`；无风险 |
+| `V04-31` | R-7 R0 残留收口（GATE-03/GATE-15 cadence、B 编号、DetL、stream_ctr、768 B 确认、流场 1 片、过绘分档、18B/18D） | ✅ 已裁（采纳）：关闭 R0 内部自相矛盾（patrol-f P0-01）与各章回写 |
+| `V04-35` | `wb_api::session`（含 `TickClock` 丢弃策略、`MAX_CATCHUP=4`、`SPEED_LEVELS`） | ✅ 已裁（C-10/Q-07）：`TickClock` 作为「纯整数宿主表现节奏层」例外留在 `wb_api::session`（不进哈希/存档/回放）；写「超上限丢弃、不累积欠账」；修暂停逐步 `last_due`；控制状态单一真源；解除 V0-02/03/08/09 契约阻塞 |
 | `V04-36` | `wb_api::chronicle` | V0-17 依赖；只读 ViewModel |
 | `V04-37` | `wb_api::content` 扩展 | V0-04 依赖；`ContentSource` I/O 边界 |
-| `V04-38` | `wb_api::save`（+ P1-1/P1-2 修订：`rule_hash`/布局/职责） | V0-03 依赖；合并前闭合 P1-1/P1-2 |
-| `V04-39` | `EntityExtView` + `WorldView::entity_ext`（13 字段） | V0-06/12 依赖；只增不改 |
+| `V04-38` | `wb_api::save`（+ P1-1/P1-2 修订：`rule_hash`/布局/职责） | ✅ 已裁（C-11/Q-08）：`SaveMetaView` 补 `rule_hash/epoch/seq/highwater`；`SessionSaveSource`（会话级）/`SaveSectionProvider`（段级）明确分工；`TerrainPlane` owner=`wb_world`；`SectionWriter` 补 version/flags；V0-03 合并前闭合 |
+| `V04-39` | `EntityExtView` + `WorldView::entity_ext`（13 字段） | ✅ 已裁（C-12）：按 13 字段精确登记；`needs[4]` 槽位/量化与 `ContentBundle` 解析表在 V0-04/V0-06 补（不阻塞 v0.4 登记） |
 | `V04-40` | `CommandSink` 新增（`PowerHandler` 部分并入 `V04-49`） | UI 唯一命令出口 |
 | `V04-41` | `content_hash=data_hash` 口径 + `world_id` 小端互转 | 统一哈希口径 |
-| `V04-46` | `HashCadence` 单源 + `wb_api` 重导出 + 删 `wb_net` 副本 | M-14 单源，消除 `HashCadence` 三形状 |
-| `V04-48` | `CommandKind` 15 变体 + `Command::encode/decode` + 辅助类型 | 解除 i3-wbnet 时间控制偏离；回放/联机命令日志需要 |
-| `V04-49` | `wb_api::power` 契约补全（`PowerEffects`/`PowerPreview`/`Resolution`/`PowerHost`/`PowerHandler`） | 取代 `V04-40` 的「移除 apply」；V0-07 依赖；合并前裁 `WB_API_VERSION` |
+| `V04-46` | `HashCadence` 单源 + `wb_api` 重导出 + 删 `wb_net` 副本 | ✅ 已裁（C-03/Q-03）：规范类型 `wb_core::hash::HashCadence`；`wb_api` `pub use` 重导出；删 `wb_net` 本地副本；M-14 单源，消除 `HashCadence` 三形状 |
+| `V04-48` | `CommandKind` 15 变体 + `Command::encode/decode` + 辅助类型 | ✅ 已裁（C-09/Q-06、总则 2）：15 变体 + codec 进 v0.4；`wb_net` `TimeCtrl` 作为已登记偏差保留在 23 章 §2.2/§2.5（迁移 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞）；`CommandSink` 保留为 UI 唯一命令出口 |
+| `V04-49` | `wb_api::power` 契约补全（`PowerEffects`/`PowerPreview`/`Resolution`/`PowerHost`/`PowerHandler`） | ✅ 已裁（C-08/Q-05、总则 1）：`PowerHandler` = `preview`/`resolve`/`apply(&mut dyn PowerHost)`，preview=resolve=apply 同源；`V04-40`「移除 apply」superseded；`WB_API_VERSION` 保持 1 + `wb_api` 文档注 `[CONTRACT-CHANGE]` |
 | `V04-50` | `WorldView` 默认方法 + `HazardView` | 向后兼容；UI/渲染读灾害 |
 | `V04-51` | `EventKind` Power 事件 + `PowerState` 16C | 神力事实/存档 |
-| `V04-52` | `TYPE-36` `ArtDef`/`SpeciesArt` | 关闭 20/22/25 9 处 `TYPE-59` 伪引用（P0） |
-| `V04-53` | `TYPE-37` `OverlayOp`/`PatchOp` | 关闭 02/23 待登记（D-A7/A2-25） |
-| `V04-54` | `SAVE-21` `NarrativeLog` 侧车注 | 关闭 DIF-11/A2-13（D-A5 选项 A） |
-| `V04-55` | `Chunk` 156→168 B（`C-04/MEM-05`） | 关闭名义/实际不一致（A2-17/D-A7⑨） |
-| `V04-56` | `C-01/INV-04` 水标志运行期口径 | 关闭 `PipelineSim`/`TestSim` 语义分裂（P1-3） |
-| `V04-63` | Doom 命名统一 + `EventKind` story-visible 词表 | 术语/命名收口（D-A7⑦⑧） |
+| `V04-52` | `TYPE-36` `ArtDef`/`SpeciesArt` | ✅ 已裁（C-01/Q-01）：`TYPE-36=ArtDef/SpeciesArt`；关闭 20/22/25 9 处 `TYPE-59` 伪引用（P0） |
+| `V04-53` | `TYPE-37` `OverlayOp`/`PatchOp` | ✅ 已裁（C-01/Q-01）：`TYPE-37=OverlayOp+PatchOp`；关闭 02/23 待登记（D-A7/A2-25） |
+| `V04-54` | `SAVE-21` `NarrativeLog` 侧车注 | ✅ 已裁（采纳）：关闭 DIF-11/A2-13（D-A5 选项 A） |
+| `V04-55` | `Chunk` 156→168 B（`C-04/MEM-05`） | ✅ 已裁（C-15/Q-13）：改 **168 B/块**（注「旧 156 B 为名义值」），不压紧；02/03/13/PB 同步；关闭名义/实际不一致（A2-17/D-A7⑨） |
+| `V04-56` | `C-01/INV-04` 水标志运行期口径 | ✅ 已裁（C-16/Q-10）：运行期 `set_water(0)` 清 `FRESH\|BRACKISH\|LAKE_OUTLET`（`Chunk::set_water` 与 `edit::SetWater` 同源）；`ReplayCommand` kind 1..6 收敛单一实现 |
+| `V04-63` | Doom 命名统一 + `EventKind` story-visible 词表 | ✅ 已裁（采纳）：术语/命名收口（D-A7⑦⑧），仅命名统一不改语义 |
 
-### 4.2 B 组：类型与路径（随代码合并纳入）
+### 4.2 B 组：类型与路径（纳入 v0.4；✅ 已裁，随代码合并纳入）
 
 | 编号 | 条目 | 随附代码 |
 |---|---|---|
-| `V04-02` | 槽 16 `GEN_HISTORY` 确认 + `genesis_spec_hash` 关联 | 实现任务 D2（`StageSlot 16`） |
-| `V04-42` | `wb_api::path`（`PassGrid` 等） | `fix/arch-passgrid-cell-fix`（`f9c6a06`） |
-| `V04-43` | `wb_api::Layer` 六层 + `FieldLayer` 别名 | 同上 |
-| `V04-44` | `wb_api::Cell` 方法 + 坐标适配 + `TraversalLayer::to_api_layer` | 同上 |
-| `V04-45` | `wb_api::sim`（`SimDriver`/`SimControl`/`SimParams`/`StepReport`/`TraceEvent`） | 已合 main `53b5d43`（原 `050fb27`）；建议 `state_hash -> wb_api::StateHash` |
-| `V04-47` | `wb_core::time::TimeConsts` 登记 | 已在 main；`wb_sim::phase` 改引在 passgrid 分支 |
-| `V04-57` | `EcoDynamic.recover`/`aux`（建议驳回改合同） | `feat/i6-eco` 合并前修 |
-| `V04-58` | I-06 分支字段 `BranchId`/`BranchMeta`/`BranchDelta`/`base_state_hash` | `feat/i6-timeline` 已合 main；P1 接线待做 |
-| `V04-59` | `FaithWorld`/`FaithState` favor 权威 | 章内 + 实现 |
-| `V04-60` | `IgniteCause`/`ExtinguishReason` 变体全集 | `arch-p0-types-unify` |
-| `V04-61` | `R0-OPEN-10` 子区名 + `OreVein`/`WorldHeader` 入哈希确认 | `wb_save` 后续 |
-| `V04-62` | `SiteCandidate`/`WorldMap.sites` 入档口径 | 生成/存档后续 |
+| `V04-02` | 槽 16 `GEN_HISTORY` 确认 + `genesis_spec_hash` 关联 | ✅ 已裁（C-13）：维持 D-B4 选项 A（地形重试与历史 Genesis 独立，分别入 `gen_meta`）；实现任务 `gen-history-slot16`（`StageSlot 16`） |
+| `V04-42` | `wb_api::path`（`PassGrid` 等） | ✅ 已裁（采纳）；`fix/arch-passgrid-cell-fix`（`f9c6a06`） |
+| `V04-43` | `wb_api::Layer` 六层 + `FieldLayer` 别名 | ✅ 已裁（C-04/Q-04）：六层 `Ground=0,Water=1,Bed=2,Air=3,Cave=4,Sky=5`；`wb_world::terrain::Layer`→`FieldLayer`（保留别名）；v0.4 注记「旧 v0.2 占位数据不兼容」，`wb_save`/`wb_net` 复核读端；`fix/arch-passgrid-cell-fix`（`f9c6a06`） |
+| `V04-44` | `wb_api::Cell` 方法 + 坐标适配 + `TraversalLayer::to_api_layer` | ✅ 已裁（采纳）；`fix/arch-passgrid-cell-fix`（`f9c6a06`） |
+| `V04-45` | `wb_api::sim`（`SimDriver`/`SimControl`/`SimParams`/`StepReport`/`TraceEvent`） | ✅ 已裁（C-23/Q-14）：已合 main `53b5d43`（原 `050fb27`）；`SimDriver::state_hash()` 返回 `wb_api::StateHash`（过渡期用 `u64` 须挂 TODO） |
+| `V04-47` | `wb_core::time::TimeConsts` 登记 | ✅ 已裁（采纳）：已在 main；`wb_sim::phase` 改引在 passgrid 分支 |
+| `V04-57` | `EcoDynamic.recover`/`aux`（驳回改合同） | ✅ 已裁（C-17/Q-11）：驳回改合同，`recover` 保持 0–20（恢复季度），植被量入冷侧表（`veg/target_veg`）；`aux` 启用时再登记；`feat/i6-eco` 合并前按此修（`i6-eco-fix` 已按此修） |
+| `V04-58` | I-06 分支字段 `BranchId`/`BranchMeta`/`BranchDelta`/`base_state_hash` | ✅ 已裁（C-18/Q-12）：以 12 §10.5 字段为准；明确 `KeyframeRef` 偏移语义；delta >25% 全量再锚定；段 1 `header_toc` 可选 meta JSON（不占 0–22 段号）；`lab` 复用 `branches` 命名空间；`feat/i6-timeline` 已合 main；P1 接线待做 |
+| `V04-59` | `FaithWorld`/`FaithState` favor 权威 | ✅ 已裁（C-20/Q-15）：`FaithWorld` 唯一权威、`FaithState.favor` 仅投影不入哈希；章内 + 实现 |
+| `V04-60` | `IgniteCause`/`ExtinguishReason` 变体全集 | ✅ 已裁（采纳）；`arch-p0-types-unify` |
+| `V04-61` | `R0-OPEN-10` 子区名 + `OreVein`/`WorldHeader` 入哈希确认 | ✅ 已裁（Q-16）：`OreVein` 入 `world_hash`；`WorldHeader` 仅 `data_hash`；`PendingBridge` 归 18C/瞬态；`wb_save` 后续 |
+| `V04-62` | `SiteCandidate`/`WorldMap.sites` 入档口径 | ✅ 已裁（采纳）：生成/存档后续 |
 
-### 4.3 C 组：预算与验收（R-1…R-9 等；随 v0.4 发布）
+> **C-05/C-06 类型统一（✅ 已裁，不入 R0 v0.4 四表）**：`wb_core::sys::Phase` 为唯一规范（`wb_sim::phase::Phase` 改为 `pub use`/别名 + deprecated）；`wb_data::q12::Q12` 改为 `wb_core::Q12` 的 serde newtype（单一算法），内容 schema `social` 固定 Q12 整数 raw∈[0,4096]；由 `arch-p0-types-unify` 执行。
+
+### 4.3 C 组：预算与验收（纳入 v0.4；✅ 已裁，随 v0.4 发布）
 
 | 编号 | 条目 | 状态 |
 |---|---|---|
-| `V04-25`…`V04-30`、`V04-32`、`V04-33` | R-1…R-6、R-8、R-9（2b/ENV-02、BUD-GEN、生态子预算、4u 配额、PATH-01、EV-P 映射、渲染容差、8 MiB/快照/重连；R-7 见 A 组 `V04-31`） | 主进程已裁通过；文档已同步；R0 表行待 v0.4 回写；代码优化另列任务 |
-| `V04-34` | `V04-ONB-01` 首小时验收族 | 注记类；V0 子集待验 |
-| `V04-17` | CE-01 守恒账本门禁 | 候选待主进程裁（新增门禁号待分配） |
-| `V04-18` | CE-02 进程隔离确定性 + `split_turn` | 候选待裁 |
-| `V04-19` | CE-03 周期折叠计数等价 | 候选待裁 |
-| `V04-20` | CE-04 展示型编年史缓冲边界 | 注记类 |
-| `V04-21` | CE-05 声明顺序 = RNG 抽取顺序 | 注记类 |
-| `V04-24` | CE-08 `PRECISION_PROFILE` | P2 可选 |
+| `V04-25`…`V04-30`、`V04-32`、`V04-33` | R-1…R-6、R-8、R-9（2b/ENV-02、BUD-GEN、生态子预算、4u 配额、PATH-01、EV-P 映射、渲染容差、8 MiB/快照/重连；R-7 见 A 组 `V04-31`） | ✅ 已裁（采纳）：纳入 v0.4；文档已同步；R0 表行在 v0.4 发布时回写；代码优化另列任务 |
+| `V04-34` | `V04-ONB-01` 首小时验收族 | 注记类；✅ 已裁（Q-19）：`V0_PLAYABLE_SLICE` §6.2 #8 第一权威；M9 必测 ONB-01…08/11/12 子集；toast 3；V0 子集待验 |
+| `V04-17` | CE-01 守恒账本门禁 | ✅ 已裁（采纳）：纳入 v0.4（新增门禁号待发布时分配） |
+| `V04-18` | CE-02 进程隔离确定性 + `split_turn` | ✅ 已裁（采纳）：纳入 v0.4 |
+| `V04-19` | CE-03 周期折叠计数等价 | ✅ 已裁（采纳）：纳入 v0.4 |
+| `V04-20` | CE-04 展示型编年史缓冲边界 | 注记类；✅ 已裁（采纳） |
+| `V04-21` | CE-05 声明顺序 = RNG 抽取顺序 | 注记类；✅ 已裁（采纳） |
+| `V04-24` | CE-08 `PRECISION_PROFILE` | P2 可选；✅ 已裁（采纳） |
 
-### 4.4 D 组：内容与实验（I-07/I-08 P1 等，延后；不阻塞 V0/V1）
+### 4.4 D 组：内容与实验（✅ 已裁：延后，不阻塞 V0/V1）
 
 | 编号 | 条目 | 说明 |
 |---|---|---|
 | `V04-01` | `gen_meta` 可选字段 `rule_pack_id`/`genesis_spec_hash`/`seed_schema` | 随 I-07 P1 |
-| `V04-03` | `WorldSeedDoc` 类型（建议改号 `TYPE-38`） | 随 I-07 P1；撞号见 C-01 |
+| `V04-03` | `WorldSeedDoc` 类型（建议改号 `TYPE-38`） | 随 I-07 P1；✅ 已裁（C-01/Q-01）：改号 `TYPE-38`（随 I-07 P1 延后） |
 | `V04-04` | 段 1 `header_toc` `passport` meta | 随 I-07 P1；`data_hash`/`gen_content_hash` 分列 |
-| `V04-06` | `wb_headless seed` 职责注记 | 注记类；P0 收尾独立 |
+| `V04-06` | `wb_headless seed` 职责注记 | 注记类；✅ 已裁（Q-20）：P0 收尾不依赖 v0.4，单列实现任务 |
 | `V04-07` | `gen_meta` `lab_profile_id` + 闭集 `LabProfile` | 随 I-08 P1 |
-| `V04-08` | 实验档独立命名空间/存档槽 | 随 I-08 P1；与 `V04-58` 统一裁 |
-| `V04-09` | `lab_run` 存档类型（二选一） | 随 I-08 P1；主进程二选一 |
+| `V04-08` | 实验档独立命名空间/存档槽 | 随 I-08 P1；✅ 已裁（Q-12）：`lab` 复用 `branches` 命名空间（不占 0–22 段号） |
+| `V04-09` | `lab_run` 存档类型（二选一） | 随 I-08 P1；✅ 已裁：延后（与 `V04-08` 一并随 I-08 P1 处理） |
 | `V04-10` | 内容版本化字段 `lab_profile_version`/`content_schema_version` | 注记类 |
 | `V04-22` | `GovernmentKind`/`LawKind`（若首版纳入） | 不阻塞 T3 |
 | `V04-23` | `Claim`/`RoyalMarriage`/`TreatyKind` 五类 | 延后 |
-| `V04-64` | `gen_meta` 键集合对齐 | 与 `V04-01` 一起 |
-| `V04-65` | R2-A 纯章内项 | 建议驳回（不入 R0 v0.4） |
+| `V04-64` | `gen_meta` 键集合对齐 | ✅ 已裁（C-14/Q-09）：与 `V04-01` 一起；canonical 键集 + 二进制编码；删 `seed_gen_version`（复用 `gen_version`）；`seed_card` 不入 `gen_meta`；缺省哈希用零值；旧档缺省兼容 |
+| `V04-65` | R2-A 纯章内项 | ✅ 已裁（C-21）：维持驳回（不入 R0 v0.4；07 改名 `CustodyReceipt` 为章内） |
 
-### 4.5 E 组：V2 门控（不进 v0.4）
+> D 组全部条目 **✅ 已裁：延后**（不阻塞 V0/V1；随 I-07/I-08 P1 或后续版本纳入；本裁决先冻结口径）。
+
+### 4.5 E 组：V2 门控（✅ 已裁：不进 v0.4）
 
 | 编号 | 条目 | 门控 |
 |---|---|---|
-| `V04-11`…`V04-16` | I-09 竞技场：`wb_arena` crate、类型/命名空间、3 个哈希角色、确定性语义、`BUD-ARENA`/`GATE-ARENA`、内容包治理 | 五道门控未过不启动（V0/V1 可玩闭环稳定、R0 v0.4 已发布并明确竞技场类型/命名空间/哈希角色、闭集规则语言与沙箱审校、性能/确定性/哈希通过、主进程批准 + 巡检无 P0）；`BUD-SCRIPT=0`、`GATE-13` 不改；`wb_script` 保留不建 |
+| `V04-11`…`V04-16` | I-09 竞技场：`wb_arena` crate、类型/命名空间、3 个哈希角色、确定性语义、`BUD-ARENA`/`GATE-ARENA`、内容包治理 | ✅ 已裁（C-24/Q-17）：维持 **E 组不进 v0.4**；3 个哈希角色仅 V2 候选层；五道门控未过不启动（V0/V1 可玩闭环稳定、R0 v0.4 已发布并明确竞技场类型/命名空间/哈希角色、闭集规则语言与沙箱审校、性能/确定性/哈希通过、主进程批准 + 巡检无 P0）；`BUD-SCRIPT=0`、`GATE-13` 不改；`wb_script` 保留不建；主线巡检继续门禁 `cargo tree -p wb_sim` 不得出现 `wb_arena`/`wasmi` |
 
-### 4.6 建议的发布步骤（供主进程）
+### 4.6 原建议的发布步骤（供主进程；已由 2026-12-18 裁决确认，实际发布由 `doc-r0-v04-publish` 按 §4.7 执行）
 
 1. 主进程审阅本草案，对 §3（C-01…C-18、C-20、C-23）与 §5（Q-01…Q-12）逐条裁决。
 2. 按 §4.1（A 组）逐条写入 `CONTRACTS-R0.md` 正文（分配行号/更新 §1–§4 冻结行注记/§6 变更记录/`CONTRACTS-R0-SUMMARY.md`），版本号升 **v0.4**；保留 `V04-01…V04-16` 编号与旧族别名映射表（§2.7）。
 3. B 组随对应分支合并时再入正文（或 v0.4 先登记「候选·随代码」占位，不冻结数值）；C 组随 v0.4 同步表行（R-1…R-9 已裁）；D 组列 v0.5/后续候选；E 组维持 V2 候选层。
 4. 同步 `GAME_DEV_REQUIREMENTS.md`、`PERF_BUDGET.md`、`evidence-ledger.md`、`R2_ISSUES_REGISTRY` 中指向 v0.4 的条目（A2-13/A2-14/A2-17/A2-24/A2-30、C-15、E2-18、D-A5/D-A6/D-A11 等），并跑 `audit_blueprint.mjs --strict`、`verify_all.mjs`、`audit_reports.mjs`。
 
+### 4.7 发布步骤与派生任务（来自 `master-rulings-r0-v04.md` §4）
+
+> 主进程裁决（2026-12-18，`synthesis/qa/master-rulings-r0-v04.md`）：v0.4 在 **V0 垂直切片合并稳定后** 由 `doc-r0-v04-publish` 一次性发布（届时 `CONTRACTS-R0.md` 从 v0.3.2 升 v0.4，纳入 65 条已裁条目）；本裁决先冻结口径，不立即改版本号。派生任务**不阻塞 V0**，按需插入。
+
+**派生实现任务（来自裁决 §4）**
+
+| 任务 | 内容 | 优先级 | 覆盖裁决/条目 |
+|---|---|---|---|
+| `arch-p0-types-unify` | C-05/C-06/C-03/C-04 等类型单一来源（`Phase`/`Q12`/`HashCadence` 重导出/删 `wb_net` 副本/`Layer` 六层回写） | V0 后 / 若冲突则提前 | C-03/C-04/C-05/C-06、`V04-43`/`V04-46`/`V04-60` |
+| `fix-m14-hash-patrol-c`（在飞） | C-07：`wb_data`→`wb_core::blake3`、`HashCadence` re-export、WBH2 显式拒绝 | 在飞 | C-02/C-03/C-07、`V04-41`/`V04-46` |
+| `i6-powers-fix`（在飞） | C-08/C-09：`PowerHandler` 统一（V0-01 风格 preview/resolve + `PowerHost` apply）、`CommandKind` 15 变体与 `wb_net` 对齐 | 在飞（V0 阻塞级） | C-08/C-09、`V04-40`/`V04-48`/`V04-49`/`V04-50`/`V04-51` |
+| `v0-01-wbapi-fix`（在飞） | C-10/C-11/C-12/C-23：`TickClock` 例外/`last_due`、`SaveMetaView`、`EntityExtView` 13 字段、`state_hash` 类型 | 在飞（V0 阻塞级） | C-10/C-11/C-12/C-23、`V04-35`/`V04-38`/`V04-39`/`V04-45` |
+| `gen-history-slot16` | C-13：`StageSlot 16 = GEN_HISTORY` 实现 | V1 | C-13、`V04-02` |
+| `water-flag-unify` | C-16：`set_water(0)` 清三标志 + `ReplayCommand` 收敛 | V0 后（金值/回放相关，需重录） | C-16、`V04-56` |
+| `doc-r0-v04-publish` | 在 V0 切片稳定后一次性发布 `CONTRACTS-R0.md` v0.4（纳入 65 条已裁） | V0 收尾 | 全部 `V04-01…V04-65` |
+| `i6-eco-fix`（已按 C-17 修） | `recover` 保持 0–20、植被量入冷侧表 | 已修（随 `feat/i6-eco` 合并） | C-17/Q-11、`V04-57` |
+
+**docs 同步项（`arch-p0-types-unify` 外；随 v0.4 发布）**
+
+| 同步项 | 内容 | 对应裁决/条目 |
+|---|---|---|
+| `Chunk 168B` 文档同步 | `C-04/MEM-05` 156→168 B/块（注「旧 156 B 为名义值」）；02/03/13/PB 同步，不压紧 | C-15/Q-13、`V04-55` |
+| `wb_net` `TimeCtrl` 偏差登记 | 23 章 §2.2/§2.5 登记 `TimeCtrl`/`TimeControlChannel` 为已登记偏差（迁移 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞） | C-09/Q-06、`V04-48` |
+| `TYPE-36/37/38` 修正 | `TYPE-36=ArtDef/SpeciesArt`（关闭 9 处 `TYPE-59` 伪引用）、`TYPE-37=OverlayOp+PatchOp`、`WorldSeedDoc=TYPE-38`（随 I-07 P1 延后）；`V04-03` 改号 | C-01/Q-01、`V04-03`/`V04-52`/`V04-53` |
+
+**在飞任务覆盖关系表**
+
+| 在飞任务 | 覆盖冲突/未决 | 覆盖条目 | 阻塞级别 |
+|---|---|---|---|
+| `fix-m14-hash-patrol-c` | C-02/C-03/C-07、Q-02/Q-03 | `V04-41`/`V04-46` | 非 V0 阻塞 |
+| `i6-powers-fix` | C-08/C-09、Q-05/Q-06/Q-18 | `V04-40`/`V04-48`/`V04-49`/`V04-50`/`V04-51` | V0 阻塞级 |
+| `v0-01-wbapi-fix` | C-10/C-11/C-12/C-23、Q-07/Q-08/Q-14 | `V04-35`…`V04-39`、`V04-45` | V0 阻塞级 |
+| `arch-p0-types-unify` | C-03/C-04/C-05/C-06、Q-03/Q-04 | `V04-43`/`V04-46`/`V04-60` | V0 后 / 若冲突则提前 |
+| `gen-history-slot16` | C-13 | `V04-02` | 非 V0 阻塞（V1） |
+| `water-flag-unify` | C-16、Q-10 | `V04-56` | V0 后（金值/回放重录） |
+| `doc-r0-v04-publish` | 全部 C-01…C-24 / Q-01…Q-20 | `V04-01…V04-65` | 发布任务（V0 收尾） |
+
+
 ---
 
-## 5. 未决问题列表（需主进程裁决）
+## 5. 未决问题列表（2026-12-18 主进程已全部裁决，原“需主进程裁决”）
 
-| 编号 | 未决问题 | 选项/建议 | 关联 |
-|---|---|---|---|
-| `Q-01` | `TYPE-36/37/38` 归属（ArtDef vs OverlayOp+PatchOp vs WorldSeedDoc） | 建议 36=ArtDef、37=OverlayOp+PatchOp、38=WorldSeedDoc | C-01、`V04-03`/`V04-52`/`V04-53` |
-| `Q-02` | 段 4 主名与别名（`data_hash` vs `content_hash`）与 `SaveMetaView.rule_hash` 补字段 | 建议段 4 主名 `data_hash`，`content_hash` 仅别名；`SaveMetaView` 补 `rule_hash`/`epoch`/`seq`/`highwater` | C-02、C-07、C-11、`V04-38`/`V04-41` |
-| `Q-03` | `HashCadence` 归属与 `wb_net` 本地副本 | 建议 `wb_core::hash::HashCadence` 唯一 + `wb_api` 重导出 + 删 `wb_net` 副本 | C-03、`V04-46` |
-| `Q-04` | `Layer` 六层判别值变更（`Sky 1→5`、`Cave 2→4`）的存档/回放兼容 | 建议随 v0.4 注记「旧 v0.2 占位数据不兼容」；`wb_save`/`wb_net` 复核读端 | C-04、`V04-43` |
-| `Q-05` | `PowerHandler` 契约方向（`V04-V006` 移除 apply vs i6-powers-handlers 的 `apply(&mut dyn PowerHost)`） | 建议采纳后者（`V04-49`），`V04-40` 标 superseded；`WB_API_VERSION` 保持 1（注 `[CONTRACT-CHANGE]`）或 bump major | C-08、`V04-40`/`V04-49` |
-| `Q-06` | `CommandKind` 15 变体是否进 v0.4；`wb_net` `TimeCtrl` 是否迁移到 `CommandKind::{Pause,Step,Speed}` | 建议进 v0.4；`wb_net` 迁移或登记偏差（23 §2.2/§2.5） | C-09、`V04-48` |
-| `Q-07` | `TickClock` 放置（`wb_api` 例外）与超上限丢弃策略、暂停逐步 `last_due` 报告 | 建议保留 `wb_api::session` 例外并写「丢弃不累积」；修 `last_due` 报告；控制状态单一真源 | C-10、`V04-35` |
-| `Q-08` | `SessionSaveSource` 与 `SaveSectionProvider` 双 trait 合并/分工；`TerrainPlane` 布局 owner | 建议合并或明确分工；布局 owner=`wb_world`；`SectionWriter` 补 version/flags | C-11、`V04-38` |
-| `Q-09` | `gen_meta` 键集合/类型/缺省/编码；`seed_card` 是否入库 | 建议 canonical 键集 + 二进制编码；删 `seed_gen_version`；`seed_card` 不入 `gen_meta` | C-14、`V04-01`/`V04-64` |
-| `Q-10` | `C-01/INV-04` 水标志运行期口径（清三标志 vs `flags_water_required` 降生成期） | 建议清 `FRESH|BRACKISH|LAKE_OUTLET` 并收敛 `ReplayCommand` kind 1..6 | C-16、`V04-56` |
-| `Q-11` | `EcoDynamic.recover` 语义（合同 0–20 vs 实现 0–255）与 `aux` 子编号 | 建议驳回改合同、保持 0–20；`aux` 启用时再登记 | C-17、`V04-57`、`R0-OPEN-03` |
-| `Q-12` | I-06 分支字段登记位置（段 1 `header_toc` 可选 meta JSON vs TOC 新段）与 `KeyframeRef` 偏移语义；`lab` 命名空间是否复用 `saves/branches/` | 建议段 1 meta JSON（不占 0–22 段号）；明确偏移语义；`lab` 复用 `branches` 命名空间（`V04-08` 二选一） | C-18、`V04-08`/`V04-58` |
-| `Q-13` | `Chunk` 156 B vs 168 B | 建议改 168 B（不压紧） | C-15、`V04-55` |
-| `Q-14` | `SimDriver::state_hash() -> u64` 是否改 `wb_api::StateHash` | 建议改 `StateHash`（或注过渡） | C-23、`V04-45` |
-| `Q-15` | `FaithState.favor` vs `FaithWorld.favor` 权威 | 建议 `FaithWorld` 唯一权威、`FaithState` 投影不入哈希 | C-20、`V04-59` |
-| `Q-16` | `R0-OPEN-10` 子区名（16E/18B）与 `OreVein`/`WorldHeader` 入 `world_hash`；`PendingBridge` 归属 | 建议 `OreVein` 入 `world_hash`、`WorldHeader` 仅 `data_hash`；`PendingBridge` 归 18C/瞬态 | `V04-61`、D-A2 |
-| `Q-17` | `BUD-ARENA`/`GATE-ARENA` 是否只在 V2 候选层；3 个哈希角色是否仅 V2 | 建议维持 E 组不进 v0.4 | C-24、`V04-11…16` |
-| `Q-18` | `WB_API_VERSION` 是否 bump（`PowerHandler::apply` 签名变更） | 建议保持 1 + `[CONTRACT-CHANGE]` 注记（1.0 前占位期），或 bump major 并登记 23 章兼容表 | `V04-40`/`V04-49` |
-| `Q-19` | `V04-34` M9 必测 ONB 子集（FHE-R07）与 toast 3 vs 5（FHE-R14）范围冲突 | 建议按 `V0_PLAYABLE_SLICE` §6.2 #8 为第一权威，16 M9 标注子集 | `V04-34`、INBOX FHE 条目 |
-| `Q-20` | `I-07 P0` 收尾项（`wb_headless seed show/check`、4 预设卡公开、perf-regress）与 `V04-06` 注记 | 建议 P0 收尾不依赖 v0.4，单列实现任务 | `V04-06` |
+> 最右列为主进程最终口径（与 `synthesis/qa/master-rulings-r0-v04.md` 一致）。
 
-> 未决计数：**20 条**（其中需 v0.4 发布前裁决的核心项为 Q-01…Q-12、Q-14、Q-15、Q-16、Q-18 共 17 条；Q-13/Q-17/Q-19/Q-20 为确认/延后项）。
+| 编号 | 未决问题 | 选项/建议 | 关联 | 主进程裁决（2026-12-18） |
+|---|---|---|---|---|
+| `Q-01` | `TYPE-36/37/38` 归属（ArtDef vs OverlayOp+PatchOp vs WorldSeedDoc） | 建议 36=ArtDef、37=OverlayOp+PatchOp、38=WorldSeedDoc | C-01、`V04-03`/`V04-52`/`V04-53` | ✅ 已裁：36=ArtDef、37=OverlayOp+PatchOp、38=WorldSeedDoc。 |
+| `Q-02` | 段 4 主名与别名（`data_hash` vs `content_hash`）与 `SaveMetaView.rule_hash` 补字段 | 建议段 4 主名 `data_hash`，`content_hash` 仅别名；`SaveMetaView` 补 `rule_hash`/`epoch`/`seq`/`highwater` | C-02、C-07、C-11、`V04-38`/`V04-41` | ✅ 已裁：段 4 主名 `data_hash`（`content_hash` 别名）；`SaveMetaView` 补 `rule_hash/epoch/seq/highwater`。 |
+| `Q-03` | `HashCadence` 归属与 `wb_net` 本地副本 | 建议 `wb_core::hash::HashCadence` 唯一 + `wb_api` 重导出 + 删 `wb_net` 副本 | C-03、`V04-46` | ✅ 已裁：`wb_core::hash::HashCadence` 唯一 + `wb_api` 重导出 + 删 `wb_net` 副本。 |
+| `Q-04` | `Layer` 六层判别值变更（`Sky 1→5`、`Cave 2→4`）的存档/回放兼容 | 建议随 v0.4 注记「旧 v0.2 占位数据不兼容」；`wb_save`/`wb_net` 复核读端 | C-04、`V04-43` | ✅ 已裁：v0.4 注记旧 v0.2 占位数据不兼容；`wb_save`/`wb_net` 复核读端。 |
+| `Q-05` | `PowerHandler` 契约方向（`V04-V006` 移除 apply vs i6-powers-handlers 的 `apply(&mut dyn PowerHost)`） | 建议采纳后者（`V04-49`），`V04-40` 标 superseded；`WB_API_VERSION` 保持 1（注 `[CONTRACT-CHANGE]`）或 bump major | C-08、`V04-40`/`V04-49` | ✅ 已裁（总则 1）：采纳 `V04-49`（preview/resolve/apply(`&mut dyn PowerHost`)）；`V04-40` superseded；`WB_API_VERSION` 保持 1 + `[CONTRACT-CHANGE]`。 |
+| `Q-06` | `CommandKind` 15 变体是否进 v0.4；`wb_net` `TimeCtrl` 是否迁移到 `CommandKind::{Pause,Step,Speed}` | 建议进 v0.4；`wb_net` 迁移或登记偏差（23 §2.2/§2.5） | C-09、`V04-48` | ✅ 已裁（总则 2）：15 变体进 v0.4；`wb_net` `TimeCtrl` 登记偏差保留，迁移 `CommandKind::{Pause,Step,Speed}` 为后续优化。 |
+| `Q-07` | `TickClock` 放置（`wb_api` 例外）与超上限丢弃策略、暂停逐步 `last_due` 报告 | 建议保留 `wb_api::session` 例外并写「丢弃不累积」；修 `last_due` 报告；控制状态单一真源 | C-10、`V04-35` | ✅ 已裁：`wb_api::session::TickClock` 例外保留（不进哈希/存档/回放）；写「超上限丢弃、不累积」；修暂停逐步 `last_due`；控制状态单一真源。 |
+| `Q-08` | `SessionSaveSource` 与 `SaveSectionProvider` 双 trait 合并/分工；`TerrainPlane` 布局 owner | 建议合并或明确分工；布局 owner=`wb_world`；`SectionWriter` 补 version/flags | C-11、`V04-38` | ✅ 已裁：`SessionSaveSource`（会话级）/`SaveSectionProvider`（段级）明确分工；`TerrainPlane` owner=`wb_world`；`SectionWriter` 补 version/flags；V0-03 合并前闭合。 |
+| `Q-09` | `gen_meta` 键集合/类型/缺省/编码；`seed_card` 是否入库 | 建议 canonical 键集 + 二进制编码；删 `seed_gen_version`；`seed_card` 不入 `gen_meta` | C-14、`V04-01`/`V04-64` | ✅ 已裁：canonical 键集 + 二进制编码；删 `seed_gen_version`；`seed_card` 不入 `gen_meta`。 |
+| `Q-10` | `C-01/INV-04` 水标志运行期口径（清三标志 vs `flags_water_required` 降生成期） | 建议清 `FRESH\|BRACKISH\|LAKE_OUTLET` 并收敛 `ReplayCommand` kind 1..6 | C-16、`V04-56` | ✅ 已裁：运行期 `set_water(0)` 清 `FRESH\|BRACKISH\|LAKE_OUTLET`（`Chunk::set_water` 与 `edit::SetWater` 同源）；`ReplayCommand` kind 1..6 收敛单一实现。 |
+| `Q-11` | `EcoDynamic.recover` 语义（合同 0–20 vs 实现 0–255）与 `aux` 子编号 | 建议驳回改合同、保持 0–20；`aux` 启用时再登记 | C-17、`V04-57`、`R0-OPEN-03` | ✅ 已裁：驳回改合同，`recover` 保持 0–20（恢复季度），植被量入冷侧表（`veg/target_veg`）；`aux` 启用时再登记。 |
+| `Q-12` | I-06 分支字段登记位置（段 1 `header_toc` 可选 meta JSON vs TOC 新段）与 `KeyframeRef` 偏移语义；`lab` 命名空间是否复用 `saves/branches/` | 建议段 1 meta JSON（不占 0–22 段号）；明确偏移语义；`lab` 复用 `branches` 命名空间（`V04-08` 二选一） | C-18、`V04-08`/`V04-58` | ✅ 已裁：段 1 `header_toc` 可选 meta JSON（不占 0–22 段号）；明确 `KeyframeRef` 偏移语义；`lab` 复用 `branches` 命名空间。 |
+| `Q-13` | `Chunk` 156 B vs 168 B | 建议改 168 B（不压紧） | C-15、`V04-55` | ✅ 已裁：`Chunk` 168 B/块（注「旧 156 B 为名义值」），不压紧。 |
+| `Q-14` | `SimDriver::state_hash() -> u64` 是否改 `wb_api::StateHash` | 建议改 `StateHash`（或注过渡） | C-23、`V04-45` | ✅ 已裁：改 `wb_api::StateHash`（过渡期用 `u64` 须挂 TODO 并在 `V04-45` 按 `StateHash` 写）。 |
+| `Q-15` | `FaithState.favor` vs `FaithWorld.favor` 权威 | 建议 `FaithWorld` 唯一权威、`FaithState` 投影不入哈希 | C-20、`V04-59` | ✅ 已裁：`FaithWorld` 唯一权威、`FaithState.favor` 仅投影不入哈希。 |
+| `Q-16` | `R0-OPEN-10` 子区名（16E/18B）与 `OreVein`/`WorldHeader` 入 `world_hash`；`PendingBridge` 归属 | 建议 `OreVein` 入 `world_hash`、`WorldHeader` 仅 `data_hash`；`PendingBridge` 归 18C/瞬态 | `V04-61`、D-A2 | ✅ 已裁：`OreVein` 入 `world_hash`；`WorldHeader` 仅 `data_hash`；`PendingBridge` 归 18C/瞬态。 |
+| `Q-17` | `BUD-ARENA`/`GATE-ARENA` 是否只在 V2 候选层；3 个哈希角色是否仅 V2 | 建议维持 E 组不进 v0.4 | C-24、`V04-11…16` | ✅ 已裁：维持 E 组不进 v0.4。 |
+| `Q-18` | `WB_API_VERSION` 是否 bump（`PowerHandler::apply` 签名变更） | 建议保持 1 + `[CONTRACT-CHANGE]` 注记（1.0 前占位期），或 bump major 并登记 23 章兼容表 | `V04-40`/`V04-49` | ✅ 已裁（总则 1）：`WB_API_VERSION` 保持 1 + `wb_api` 文档注 `[CONTRACT-CHANGE]`（1.0 前占位期，发布 1.0 时再评估 major）。 |
+| `Q-19` | `V04-34` M9 必测 ONB 子集（FHE-R07）与 toast 3 vs 5（FHE-R14）范围冲突 | 建议按 `V0_PLAYABLE_SLICE` §6.2 #8 为第一权威，16 M9 标注子集 | `V04-34`、INBOX FHE 条目 | ✅ 已裁：`V0_PLAYABLE_SLICE` §6.2 #8 第一权威；M9 必测 ONB-01…08/11/12 子集；toast 3。 |
+| `Q-20` | `I-07 P0` 收尾项（`wb_headless seed show/check`、4 预设卡公开、perf-regress）与 `V04-06` 注记 | 建议 P0 收尾不依赖 v0.4，单列实现任务 | `V04-06` | ✅ 已裁：I-07 P0 收尾不依赖 v0.4，单列实现任务。 |
+
+> 未决计数：**20 条**（其中需 v0.4 发布前裁决的核心项为 Q-01…Q-12、Q-14、Q-15、Q-16、Q-18 共 17 条；Q-13/Q-17/Q-19/Q-20 为确认/延后项）。**全部 20 条已由主进程 2026-12-18 裁决（`✅ 已裁`，见 `master-rulings-r0-v04.md`）；发布前仍以 `CONTRACTS-R0.md` v0.3.2 为现行权威，v0.4 待 V0 垂直切片稳定后由 `doc-r0-v04-publish` 发布。**
 
 ---
 
@@ -366,4 +413,4 @@
 - 配套文件：`CONTRACTS-R0-v0.4-DRAFT-SUMMARY.md`（摘要）；`synthesis/qa/r0-v04-draft-log.md`（整理日志与自检）。
 - 行号/数值以 `CONTRACTS-R0.md` v0.3.2 与各来源落盘版本为准；本草案所有「已落地」为 2026-12-18 只读快照，合并状态以 `git log` 为准。
 
-> **完**。待主进程审阅批准后，按 §4.6 步骤升 `CONTRACTS-R0.md` v0.4。
+> **完**。主进程已于 2026-12-18 全部裁决（见 `synthesis/qa/master-rulings-r0-v04.md`）；待 V0 垂直切片合并稳定后由 `doc-r0-v04-publish` 按 §4.7 步骤升 `CONTRACTS-R0.md` v0.4（当前仍 v0.3.2）。

@@ -113,3 +113,41 @@
 ### 8.5 关于 `V04-58`（I-06 分支字段）与 `V04-64`（`gen_meta` 键集合）
 
 I-06 的 P1「If-世界分支」需要 R0 v0.4 登记分支命名空间/字段；12 章 §10.5 已给出 `BranchId` 与 `BranchMeta{branch_id, parent_world_id, parent_tick, parent_world_hash, label, created_tick}` 提案，并建议「段 1 `header_toc` 可选 meta JSON」或「TOC 新段（不占 0–22 段号）」二选一。`feat/i6-timeline` 已合 main（`f888a23`），其 `BranchMeta`/`BranchNamespace` 已有编码与 `NotImplemented` 标注，但审校指出字段与 12 §10.5 不完全一致、`KeyframeRef.blob_offset` 的「arena 索引偏移 vs 文件偏移」语义含混，因此建议 v0.4 以 12 §10.5 为基准统一，并在 12 章写明「delta >25% 全量再锚定」硬规则。`gen_meta` 键集合方面，`feat/i6-seedshare-v2` 已合 main 并提供 `to_gen_meta_pairs` 六键，但其中只有 `seed_schema` 在 R0 v0.4 候选里，`seed_gen_version` 与 18D 现有 `gen_version` 重复、`seed_card` 会把约 2 KB 的短串塞进每个存档、文本键值对与 18D 二进制编码也不一致，建议在 `V04-64` 中一次定清 canonical 键集合、类型、缺省与二进制编码，并删去重复键、把 `seed_card` 移出 `gen_meta`。
+
+---
+
+## 9. 裁决回写记录（`apply-r0-v04-rulings`，2026-12-18）
+
+- **任务**：`apply-r0-v04-rulings`（文档更新子进程）｜**输入裁决**：`synthesis/qa/master-rulings-r0-v04.md`（2026-12-18，采纳草案 §3/§5 全部建议 + 总则 3 条）。
+- **改动文件（3 个）**：`synthesis/blueprint/CONTRACTS-R0-v0.4-DRAFT.md`（主回写，diff `+153/−106` 行，总计 417 行）、`synthesis/qa/master-rulings-r0-v04.md`（仅顶部加“已回写”注记 1 行，裁决内容未改）、本日志（追加本节）。
+- **未改**：`CONTRACTS-R0.md`（仍 v0.3.2）、`CONTRACTS-R0-v0.4-DRAFT-SUMMARY.md`、其他章节/分册/专题、`workspace/state/*`、`queue.md`（`git status` 显示正被 state steward 修改为 `M`，按任务约定跳过；派生任务登记留给 steward/主进程）；未 push。
+
+### 9.1 `CONTRACTS-R0-v0.4-DRAFT.md` 改动明细
+
+| 节 | 改动 | 条目/行数 |
+|---|---|---|
+| 顶部 | 标题下新增「主进程已裁决（2026-12-18）：采纳草案 §3/§5 全部建议 + 总则 3 条（见 `master-rulings-r0-v04.md`）」状态行（含 C-08/C-09/Q-05/Q-06/Q-18 微调与发布节奏）；原 `状态` 行由「待主进程批准」改为「主进程已裁，待 V0 垂直切片稳定后发布，未生效」 | 2 行 |
+| §1.3 | 「矛盾/待裁」计数改为 §3 24 条 / §5 20 条，均注明已全部裁决 | 1 行 |
+| §3 | 标题改 `C-01…C-24`；口径行加说明；表头新增「主进程裁决（2026-12-18）」列；**原有“主进程裁决建议”列保持原样**，24 行行尾标 `✅ 已裁（采纳）`；C-08（总则 1：`PowerHandler`=`preview`/`resolve`/`apply(&mut dyn PowerHost)`、preview=resolve=apply 同源、`V04-40` superseded、`WB_API_VERSION` 保持 1 + `[CONTRACT-CHANGE]`）、C-09（总则 2：15 变体进 v0.4、`wb_net` `TimeCtrl` 登记偏差、`CommandSink` 保留）、C-24（维持 E 组 + 主线门禁）按总则微调；C-16 行内未转义 `FRESH\|BRACKISH\|LAKE_OUTLET` 管道符转义以保表格列数 | 24 行 + 表头/口径 |
+| §4 开头 | 原则段下新增主进程裁决段：A/B/C 组全部纳入 v0.4（已裁），D 组延后，E 组不进；v0.4 在 V0 切片稳定后由 `doc-r0-v04-publish` 发布 | 1 段 |
+| §4.1 A 组 | 标题标「纳入 v0.4；✅ 已裁」；18 行逐行补 `✅ 已裁（…）` 最终口径（V04-05/31/35/38/39/46/48/49/52/53/54/55/56/63 为冲突关联行，重点 C-15→V04-55 168 B、C-03→V04-46 HashCadence、C-08→V04-49、C-09→V04-48、C-16→V04-56 清三标志、C-10/11/12→V04-35/38/39） | 18 行 |
+| §4.2 B 组 | 标题标「纳入 v0.4；✅ 已裁，随代码合并纳入」；12 行逐行补 `✅ 已裁` 口径（C-04→V04-43 六层+FieldLayer、C-13→V04-02、C-17→V04-57 驳回改合同 `recover` 0–20、C-18→V04-58、C-20→V04-59、C-23→V04-45、Q-16→V04-61）；表后新增 C-05 `Phase` / C-06 `Q12` 类型统一注（已裁，不入四表，`arch-p0-types-unify` 执行） | 12 行 + 1 注 |
+| §4.3 C 组 | 标题标「纳入 v0.4；✅ 已裁」；8 行状态改为 `✅ 已裁（采纳）：纳入 v0.4`（V04-34 补 Q-19 口径） | 8 行 |
+| §4.4 D 组 | 标题标「✅ 已裁：延后」；V04-03（改号 TYPE-38）、V04-06（Q-20）、V04-08（Q-12 lab 复用 branches）、V04-09、V04-64（C-14/Q-09）、V04-65（C-21 维持驳回）补状态；表后加「D 组全部条目 ✅ 已裁：延后」注 | 6 行 + 1 注 |
+| §4.5 E 组 | 标题标「✅ 已裁：不进 v0.4」；行内补 C-24/Q-17 口径与主线门禁 | 1 行 |
+| §4.6 | 标题改为「原建议的发布步骤（已由 2026-12-18 裁决确认，实际发布由 `doc-r0-v04-publish` 按 §4.7 执行）」 | 1 行 |
+| §4.7（新增） | 「发布步骤与派生任务（来自 `master-rulings-r0-v04.md` §4）」：发布节奏说明；**派生实现任务表** 8 行（`arch-p0-types-unify`、`fix-m14-hash-patrol-c`（在飞）、`i6-powers-fix`（在飞）、`v0-01-wbapi-fix`（在飞）、`gen-history-slot16`、`water-flag-unify`、`doc-r0-v04-publish`、`i6-eco-fix`）；**docs 同步项表** 3 行（`Chunk 168B`、`wb_net` `TimeCtrl` 偏差登记、`TYPE-36/37/38` 修正）；**在飞任务覆盖关系表** 7 行（按冲突/未决/条目/阻塞级别） | 新增约 50 行 |
+| §5 | 标题注明 2026-12-18 已全部裁决并加口径说明；表头新增「主进程裁决（2026-12-18）」列；20 行逐行标 `✅ 已裁` 并补一句最终口径（与裁决文件一致；Q-05/Q-06/Q-18 按总则 1/2 微调；Q-11 为驳回改合同 `recover` 0–20；Q-13 为 168 B 不压紧；Q-10 管道符转义）；未决计数行补「全部 20 条已裁 + 发布前仍以 v0.3.2 为权威」 | 20 行 + 表头/口径/计数 |
+| §6 尾注 | 「待主进程审阅批准后…」改为「主进程已 2026-12-18 全部裁决；待 V0 切片稳定后由 `doc-r0-v04-publish` 按 §4.7 升 v0.4（当前仍 v0.3.2）」 | 1 行 |
+
+### 9.2 校验
+
+- `node workspace/scripts/audit_reports.mjs`：`total=43 ok=37 warn=6`（与基线一致，error=0；本次改动在 `synthesis/`，不进 `reports/` 统计）。
+- `node workspace/scripts/audit_blueprint.mjs`：错误 0 / 警告 255，锚点失效 0，跨章引用失效 0，C/GAP 174/174（脚本自写 `synthesis/qa/blueprint-audit-r1.{md,json}`，未纳入本次 commit）。
+- 自检：§3 新增列 24/24 行均含 `✅ 已裁`；§5 新增列 20/20 行均含 `✅ 已裁`；表格列数一致（除 §2.6 V04-56 既有未转义管道符 1 处，属原稿既有未触碰）；`git diff --check` 无空白错误；UTF-8 无 BOM。
+- commit：仅 `git add` 上述 3 个文件，不 push（message `docs(r0): apply master rulings to v0.4 draft (C-01..24, Q-01..20 adopted) + derived tasks`）。
+
+### 9.3 跳过/未覆盖
+
+- `workspace/state/queue.md` 正被 state steward 修改（`git status` 显示 `M`）：按任务约定跳过，派生任务登记由 steward/主进程补。
+- `CONTRACTS-R0-v0.4-DRAFT-SUMMARY.md` 未在任务允许修改范围（仅 3 个文件），其「待主进程批准」措辞待 `doc-r0-v04-publish` 或摘要同步任务处理。
