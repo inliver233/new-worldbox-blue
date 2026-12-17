@@ -107,6 +107,7 @@ pub struct World {
     pub counters: Counters,
     pub rolling_hash: u64,
     pub state_hash: u64,
+    pub hash_ns_total: u64,
 }
 
 impl World {
@@ -127,6 +128,7 @@ impl World {
             counters: Counters::default(),
             rolling_hash: 0xcbf2_9ce4_8422_2325,
             state_hash: 0,
+            hash_ns_total: 0,
         }
     }
 
@@ -326,7 +328,9 @@ impl World {
 
         // ---- 阶段 8 Event：状态哈希 + 滚动哈希 ----
         self.phase_trace.push(8);
+        let t_hash = Instant::now();
         let sh = self.compute_state_hash();
+        self.hash_ns_total += t_hash.elapsed().as_nanos() as u64;
         self.state_hash = sh;
         self.rolling_hash = splitmix64(self.rolling_hash ^ sh ^ self.tick);
         self.tick += 1;
@@ -402,24 +406,10 @@ pub fn run() {
         b.world.rolling_hash,
         roll_ok
     );
-    // 状态哈希单次成本（3 批 × 200 次取各批中位数的最小值，降低背景负载干扰）
-    let mut hash_med = f64::INFINITY;
-    for _ in 0..3 {
-        let mut hash_samples = Vec::with_capacity(200);
-        for _ in 0..200 {
-            let t = Instant::now();
-            let h = black_box(a.world.compute_state_hash());
-            hash_samples.push(t.elapsed().as_nanos() as f64);
-            black_box(h);
-        }
-        let m = stats_full(&hash_samples).median;
-        if m < hash_med {
-            hash_med = m;
-        }
-    }
-    let step_est = (st.median - hash_med).max(0.0);
+    let hash_avg = a.world.hash_ns_total as f64 / ticks as f64;
+    let step_avg = (dur_a.as_nanos() as f64 - a.world.hash_ns_total as f64) / ticks as f64;
     println!(
-        "[det] 集成世界耗时: 实例A {:.1} ms（{:.1} µs/tick；tick median={:.1} µs p95={:.1} µs p99={:.1} µs max={:.1} µs）| 实例B {:.1} ms（{:.1} µs/tick）| 其中每 tick 全量 state_hash 成本 median={:.1} µs（覆盖 2000 个体 + 512 槽 + 4096 桶 + 20000 群体）→ 不含哈希的 8 阶段步进约 {:.1} µs/tick",
+        "[det] 集成世界耗时: 实例A {:.1} ms（{:.1} µs/tick；tick median={:.1} µs p95={:.1} µs p99={:.1} µs max={:.1} µs）| 实例B {:.1} ms（{:.1} µs/tick）| 实例A 内 phase 8 全量 state_hash 均值 {:.1} µs/tick（2000 个体 + 512 槽 + 4096 桶 + 20000 群体）→ 不含哈希的 8 阶段步进约 {:.1} µs/tick",
         dur_a.as_secs_f64() * 1e3,
         dur_a.as_nanos() as f64 / ticks as f64 / 1e3,
         st.median / 1e3,
@@ -428,8 +418,8 @@ pub fn run() {
         st.max / 1e3,
         dur_b.as_secs_f64() * 1e3,
         dur_b.as_nanos() as f64 / ticks as f64 / 1e3,
-        hash_med / 1e3,
-        step_est / 1e3
+        hash_avg / 1e3,
+        step_avg / 1e3
     );
     println!(
         "[det] 阶段顺序: 首 tick trace={:?} | 全部 {ticks} tick 固定为 [1..=8] = {} (A) / {} (B)",

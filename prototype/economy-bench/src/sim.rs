@@ -56,6 +56,8 @@ pub struct Ledger {
     pub imported: GoodMap<i64>,
     pub exported: GoodMap<i64>,
     pub taxed: GoodMap<i64>,
+    /// 外部冲击损耗（如歉收：直接从库存扣除并记账，保证守恒）。
+    pub lost: GoodMap<i64>,
     pub recipe_batches: [u64; RECIPE_COUNT],
     pub tax_assessed_q12: i64,
     pub tax_collected_q12: i64,
@@ -73,6 +75,7 @@ impl Default for Ledger {
             imported: GoodMap::default(),
             exported: GoodMap::default(),
             taxed: GoodMap::default(),
+            lost: GoodMap::default(),
             recipe_batches: [0u64; RECIPE_COUNT],
             tax_assessed_q12: 0,
             tax_collected_q12: 0,
@@ -710,8 +713,8 @@ impl Sim {
                 let target = s.market.target[g] as i64;
                 let desired = if PRODUCER_RECIPE[g as usize].is_none() {
                     // 副产物（无独立派单，如 Hide）：库存由主产品生产节拍驱动、净流量≈0，
-                    // 合意库存取 target（而非 target - c）。
-                    target
+                    // 合意库存取期初库存（而非 target - c），使 supply - demand = 产出 - 消费。
+                    s.start_stock[g] as i64
                 } else {
                     (target - c).max(0)
                 };
@@ -848,6 +851,24 @@ impl Sim {
         self.metrics.cycles = cycle as u64;
     }
 
+    /// 外部冲击：歉收（`pct_permille` 千分比的食物库存直接损失，记账到 `ledger.lost`）。
+    /// 用于冲击—恢复基准（价格响应与收敛）。返回损失件数。
+    pub fn shock_harvest(&mut self, settlement: usize, pct_permille: i32) -> i64 {
+        let pct = pct_permille.clamp(0, 1000);
+        let mut total = 0i64;
+        if let Some(s) = self.settlements.get_mut(settlement) {
+            for &(g, _) in &FOOD_GOODS {
+                let cur = s.market.stock[g].max(0);
+                let lose = (cur as i64 * pct as i64) / 1000;
+                let lose = lose.min(cur as i64) as i32;
+                s.market.stock[g] -= lose;
+                s.ledger.lost[g] += lose as i64;
+                total += lose as i64;
+            }
+        }
+        total
+    }
+
     // ------------------------------------------------------------------
     // 对账 / 确定性快照
     // ------------------------------------------------------------------
@@ -862,7 +883,8 @@ impl Sim {
                     - l.inputs_consumed.as_array()[g]
                     - l.pop_consumed.as_array()[g]
                     - l.exported.as_array()[g]
-                    - l.taxed.as_array()[g];
+                    - l.taxed.as_array()[g]
+                    - l.lost.as_array()[g];
                 if lhs != rhs {
                     return Err(format!(
                         "conservation mismatch s{} g{} {}: stock+wip={} ledger={}",
@@ -1018,6 +1040,7 @@ impl Sim {
                 &l.imported,
                 &l.exported,
                 &l.taxed,
+                &l.lost,
             ] {
                 for &v in arr.as_array() {
                     put_i64(&mut out, v);

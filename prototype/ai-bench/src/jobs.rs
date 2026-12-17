@@ -552,7 +552,7 @@ pub fn run() {
                     o.fallbacks
                 );
                 println!(
-                    "[jobs]   {name} tick: median={:.2} µs p95={:.2} µs p99={:.2} µs max={:.2} µs mean={:.2} µs | 单请求均摊 {:.1} ns",
+                    "[jobs]   {name} tick: median={:.2} µs p95={:.2} µs p99={:.2} µs max={:.2} µs mean={:.2} µs | 单到期个体均摊 {:.1} ns",
                     st.median / 1e3,
                     st.p95 / 1e3,
                     st.p99 / 1e3,

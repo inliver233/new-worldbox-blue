@@ -1,6 +1,6 @@
 # R0 冻结契约：跨章四表（CONTRACTS-R0）
 
-> **版本**：v0.2（2026-12-17；v0.1 冻结候选 → v0.2 R1 对齐修订）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
+> **版本**：v0.3（2026-12-17；v0.1 冻结候选 → v0.2 R1 对齐修订 → v0.3 核验残留闭合：P0×4＋P1×10）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
 > **权威优先级（v0.2 主进程裁决）**：本文件是**字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算的唯一权威**。`DECISIONS-BASELINE.md` §4 仅为索引并已改为“见 CONTRACTS-R0 v0.2 §C-0x”；两者冲突时以本文件为准，不得再并列另一套编号/偏移/段号/预算。BL-C 的语义裁决仍有效，但涉及编号/数值一律回引本表行号。
 > **上游依据**：`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-01…D-10、§E I-01…I-03、§F v0.2 裁决）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§8、`synthesis/blueprint/research-worldgen-climate-gridphysics.md`（下称 R-WG）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（下称 R-SA）、`synthesis/blueprint/research-humans-labor-civ-economy.md`（下称 R-HL）、`synthesis/blueprint/research-content-creature-rules.md`（下称 R-CR）、`synthesis/blueprint/research-multiplayer-mod-llm.md`（下称 R-MM）、`synthesis/blueprint/research-weather-disaster-powers.md`（下称 R-WX）、`synthesis/blueprint/PERF_BUDGET.md`（下称 PB，v1.0）与 `synthesis/blueprint/prototype-results.md`（下称 PR）；v0.2 另吸收 R1 变更记录 `r1-changes/CH-01/02/07/08/12.md`、`synthesis/ideas/I-01..I-03/verdict.md`、`synthesis/qa/decisions-redteam-review.md` 与分册 01/05/06 的 open items。
 > **性质**：本文件**不是**新调研，也不替代各章正文；它把已裁决事项固化为四张可编号引用的契约表。凡本文件与该四表旧稿、`DECISIONS-BASELINE.md` §4 旧索引不一致处，**以本文件 v0.2 为准**，并在第 6 节变更记录与 `r0-v02-changes.md` 留痕。
@@ -11,15 +11,15 @@
 2. **编号稳定性**：编号一经发布不改语义，只做“废弃（deprecated）+ 新编号”或新版本递增。删除行必须保留空号并注明 `deprecated in vX.Y`，防止旧引用悬空。v0.2 保留 v0.1 全部已发布编号（`C-01/H-*`、`C-02/SYS-0001..008A`、`C-03/CRATE-01..14`、`C-03/TYPE-01..22`、`C-03/SAVE-00..22`、`C-04/STG-*` 等），只做追加（`SYS-008B..0094`、`TYPE-23..34`、`BEVY-01/ENV-01`）与数值口径修订（C-04 预算见 §4.2.1）。
 3. **数字状态戳**：本表所有数量、内存、耗时数字均带口径与状态：`【实测 EV-Pxx】`、`【推算】`、`【引用 R-WG/PB】`、`【设计冻结】`、`[待实测 GAP-Pxx]`。**设计冻结**表示“R1 必须照此写、不得改数”，不等于已达标；CI 是否已激活见 C-04 硬门禁表。
 4. **冲突优先级**：主进程裁决（`CONFLICT_ADJUDICATION.md`，含 §F v0.2 裁决）＞ 本 R0 表（唯一权威）＞ PB / R-WG / R-SA 等研究稿 ＞ `DECISIONS-BASELINE.md` §4 旧索引（仅历史）＞ 旧草案。发现本表与裁决冲突，停止写作并写 INBOX，不自行调和。
-5. **本表覆盖的已裁决要点**：A-01/D-01（16 B 热层、三层扩展）、A-02（稀疏元素层）、A-03（尺度→概率门）、D-02（L1/L2/L3 确定性）、D-03（分层 crate + `wb_api`；Bevy 0.20.1）、D-04（P2 主机排序锁步）、D-05（T0–T3 经济）、D-06（寻路与空间索引）、D-07（生态三层）、D-09（脚本边界；`wb_script` 保留不创建）、D-10（PB 为性能数字唯一来源）；I-01（B adopted，C-lite/D deferred）、I-02（B0 adopted：数据权重表机制，无新 crate）、I-03（B 分阶段；`wb_data` 不改名）。
-6. **v0.2 关键口径速查**：`wb_script` = 保留名、不创建（active crate 13 + reserved 1）；`wb_data` 名称不变；`SystemId` 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`）与 `RELATION/MOOD/REPRO`（`SYS-0092..0094`，来源 r1-ch06），`BATTLE` 拆为 `COMBAT`（阶段 6）+ `WAR`（阶段 7）；阶段统一为 **8 阶段 + `Publish` I/O 子步**（不写 9 阶段）；存档段统一 **0–22**（`jobs_ops` 段 11；BL-C-26 的 23–28 作废）；时间轮 **4096 桶**；C-04 预算给出“常规负载/峰值负载”两列（1024² 常规 2.32 ms / 峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限，常规 0.2–0.4 ms 摊销；规划峰值 0.80 ms）。
+5. **本表覆盖的已裁决要点**：A-01/D-01（16 B 热层、三层扩展；D-01r/A-01r 修订见 §F-13）、A-02（稀疏元素层；`wb_world::elem` 为 `wb_world` 模块，非独立 crate）、A-03（尺度→概率门）、D-02（DetL1/DetL2/DetL3 确定性；D-02r 积分默认关见 §F-14）、D-03（分层 crate + `wb_api`；Bevy 0.20.1）、D-04（P2 主机排序锁步；D-04r 门控见 §F-15）、D-05（T0–T3 经济）、D-06（寻路与空间索引；固定工作量配额见 `C-04/PATH-01`）、D-07（生态三层；D-07r 见 §F-16）、D-08（D-08r 边界见 §F-19）、D-09（脚本边界；`wb_script` 保留不创建）、D-10（PB 为性能数字唯一来源）；I-01（B adopted，C-lite/D deferred）、I-02（B0 adopted：数据权重表机制，无新 crate）、I-03（B 分阶段；`wb_data` 不改名）。
+6. **v0.2/v0.3 关键口径速查**：`wb_script` = 保留名、不创建（active crate 13 + reserved 1）；`wb_data` 名称不变；`SystemId` 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`）与 `RELATION/MOOD/REPRO`（`SYS-0092..0094`，来源 r1-ch06），`BATTLE` 拆为 `COMBAT`（阶段 6）+ `WAR`（阶段 7）；阶段统一为 **8 阶段 + `Publish` I/O 子步**（不写 9 阶段）；存档段统一 **0–22**（`jobs_ops` 段 11；BL-C-26 的 23–28 作废）；时间轮 **4096 桶**；C-04 预算给出“常规负载/峰值负载”两列（1024² 常规 2.32 ms / 峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限，常规 0.2–0.4 ms 摊销；规划峰值 0.80 ms＝4u 0.30＋4p 0.50）。**v0.3 闭合**：`INTEGRATE` 默认关＋`DeferredSettlement` 回退；P2 锁步门控（`C-03/NET-01`）；`EVO` 改为 `Background/Periphery` 持久分区；`world_hash` 懒层规范化（`C-01/INV-09`）；确定性等级统一 `DetL1–3`／模拟档位 `LOD0–LOD3`；路径固定工作量配额 `C-04/PATH-01`；脚本预算按 M-05（P3 条件预留 ≤0.4 ms）；`Price(i64)`。
 
 ---
 
 ## 1. C-01 每格字段注册表（Cell Registry v0.2）
 
-> 编号前缀 `C-01`。权威范围：`wb_world::chunk` 的每格字段、位域、暖层/元素层/派生层、不变量与 `size_of` 断言。与 **D-01 完全一致**；任何新增每格字段必须先改本节并递增版本。
-> **v0.2 冻结说明**：本节字段布局、偏移、位域与 v0.1 **逐字节一致、编号全部稳定**（v0.2 未改字段）；`TerrainBase` 12 字段（含 `resource`）、零填充 16 B、`state[7:4]=stage`、`flags.SNOW` 为**唯一口径**。A-01 早期 10 字段清单、D-01 11 字段清单、theme-01/02 的 `flags.FIRE/ICE/rsv` 写法均作废，按本节执行（主进程裁决；见 §6 v0.2）。
+> 编号前缀 `C-01`。权威范围：`wb_world::chunk` 的每格字段、位域、暖层/元素层/派生层、不变量与 `size_of` 断言。**语义与 D-01 一致；字段/位域/偏移以本节为唯一权威**（D-01r/A-01r 修订见 `CONFLICT_ADJUDICATION.md` §F-13）；任何新增每格字段必须先改本节并递增版本。
+> **v0.2/v0.3 冻结说明**：本节字段布局、偏移、位域与 v0.1 **逐字节一致、编号全部稳定**（v0.2/v0.3 未改字段）；`TerrainBase` 12 字段（含 `resource`）、零填充 16 B、`state[7:4]=stage`、`flags.SNOW`、`TerritoryChunk`（`C-01/W-03`）为**唯一口径**。A-01 早期 10 字段清单、D-01 11 字段清单、theme-01/02 的 `flags.FIRE/ICE/rsv` 写法均作废；**WX-02 对 `state` 位 4–7 与 `flags` bit7（`FLOOD`）的占用申请被拒绝/延后**（`state[7:4]` 已冻结为 `stage`，`flags` bit7 为 `SPARE7` 预留，不得编码）。
 
 ### 1.1 常量与唯一 owner
 
@@ -109,13 +109,13 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 
 | 编号 | 层/结构 | 形态与每格成本 | 分配条件 | 字段与语义 | owner | 入档 |
 |---|---|---|---|---|---|---|
-| `C-01/W-01` | `EcoDynamic`（64×64 懒分配） | 基础 **2 B/格**：`grazed [u8;4096]`＋`recover [u8;4096]`；可选第 3 字节 `aux [u8;4096]`（默认不分配，分配后 3 B/格） | 块内任一格 `grazed>0` 或 `recover>0` 或 `aux` 非空；全零且无恢复需求时可释放（必须走唯一写入口并清 dirty） | `grazed`：采食压力 0–255，每 10 tick 衰减 1；`recover`：恢复剩余季度 0–255（最大 5 年＝20 季，按 100 tick/季换算）；`aux`（可选）：如土壤扰动/肥力，语义须另立子编号后方可启用 | 04 生态（R-WG §1.1.3 的 `ChunkWarm` 表示被升级为 64×64 统一块；逻辑等价） | ✓ 稀疏/RLE，进 `world_hash`（已分配部分） |
+| `C-01/W-01` | `EcoDynamic`（64×64 懒分配） | 基础 **2 B/格**：`grazed [u8;4096]`＋`recover [u8;4096]`；可选第 3 字节 `aux [u8;4096]`（默认不分配，分配后 3 B/格） | 块内任一格 `grazed>0` 或 `recover>0` 或 `aux` 非空；全零且无恢复需求时可释放（必须走唯一写入口并清 dirty） | `grazed`：采食压力 0–255，**每 10 tick 衰减 1（统一口径；theme-02 的 4 tick 作废）**；`recover`：恢复剩余季度 0–255（最大 5 年＝20 季，按 100 tick/季换算）；`aux`（可选）：如土壤扰动/肥力，语义须另立子编号后方可启用 | 04 生态（R-WG §1.1.3 的 `ChunkWarm` 表示被升级为 64×64 统一块；逻辑等价） | ✓ 稀疏/RLE，进 `world_hash`（已分配部分，按 INV-09 规范化） |
 | `C-01/W-02` | `ElemChunk`（32×32 懒分配） | **4 B/格**持久：`kind [u8;1024]`＋`aux [u8;1024]`＋`temp_cx10 [i16;1024]`＝4 KiB/块；另有瞬态 `moved [u64;16]`＝128 B/块（0.125 B/格），每 tick 重建、**不入档、不入每格预算** | 块内任一格 `kind != 0`（Empty）；消空后可回收（按 19 章生命周期规则） | `kind`：`ElemKind`（0＝Empty，v1 24 种，u8 上限 255）；`aux`：生命/朝向/颜色变体/元素私有标志；`temp_cx10`：0.1 °C 元素温度 | 19 元素物理（`wb_world::elem`），不占热层 | ✓ 独立子区（18C），进 `world_hash` |
 | `C-01/W-03` | `TerritoryChunk`（可选暖层） | **5 B/格**（`settlement_owner u32`＋`dist u8`），仅聚落块分配 | 有聚落的块 | `settlement_owner`：`SettlementId`（0＝无）；`dist`：传播距离缓存，派生可重算 | 08 聚落/疆域 | 仅 `settlement_owner` 入档；`dist` 不入档、不入哈希 |
 | `C-01/W-04` | `Burns` 稀疏表 | `BTreeMap<Cell, BurnState>`（与坐标键全序；不按格摊销常驻） | 仅燃烧中格 | 火寿命/燃料/风向量等；与 `state.fire==1` 一一对应 | 04 火/阶段 2 | ✓（稀疏） |
 | `C-01/W-05` | `HeatSources` 稀疏表 | `BTreeMap<Cell, i16>`（局部热源：熔岩/火/神力） | 有局部热源格 | 不存每格热层；与 `ElemChunk.temp_cx10` 协同；经 19 桥接口读写 | 19/21 | ✓（稀疏） |
 
-**`C-01/W-06` 懒分配地址与确定性**：`EcoDynamic` 索引由 `(y>>6, x>>6)` 得到，`ElemChunk` 由 `(y>>5, x>>5)` 得到；世界持 `Vec<Option<Box<...>>>`（按固定行主序分配）或等价的确定性映射，**禁止**把 `HashMap` 迭代顺序带入裁决。分块回收只发生在阶段 8 的 `DeferredOps` 中，且必须在存档前落定。
+**`C-01/W-06` 懒分配地址与确定性**：`EcoDynamic` 索引由 `(y>>6, x>>6)` 得到，`ElemChunk` 由 `(y>>5, x>>5)` 得到；世界持 `Vec<Option<Box<...>>>`（按固定行主序分配）或等价的确定性映射，**禁止**把 `HashMap` 迭代顺序带入裁决。分块回收只发生在阶段 8 的 `DeferredOps` 中，且必须在存档前落定。**v0.3 哈希规范化**：全零的已分配暖层/元素层块在 `world_hash` 前按未分配处理（或阶段 8 确定性压实），保证同一语义状态不因分配历史不同而哈希不同（`C-01/INV-09`）；暖层分配位图入段 10 `chunks_state`，不入 `world_hash`；保留位/`SPARE4`/`SPARE7` 恒 0 并断言。
 
 ### 1.5 派生层（不入热层、不入档、不入 `world_hash`）
 
@@ -150,14 +150,15 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 |---|---|---|
 | `C-01/INV-01` | `size_of::<TerrainBase>() == 16`；`align_of == 4`；偏移依次为 `0,1,2,4,5,6,7,8,9,10,11,12` | 编译期 `const assert!`＋`offset_of!` 断言；CI `cargo test -p wb_world` |
 | `C-01/INV-02` | `ChunkHot` 为 12 个 SoA 数组：每块恰好 16 KiB（`1024×16 B`）；SoA 列顺序与 `TerrainBase` 行序一致 | `assert!(size_of::<ChunkHot>() == 16 * 1024)`（或按列总和断言） |
-| `C-01/INV-03` | `biome < BIOME_COUNT`（v0.1 为 26）；`elev/water` 在各自物理范围；`flow_level==0 → dir==0`；`flags & 0b11 != 0b11` | 调试断言＋属性测试；生成后全图校验 |
+| `C-01/INV-03` | `biome < BIOME_COUNT`（v1 为 26）；`elev/water` 在各自物理范围；`flow_level==0 → dir==0`；`flags & 0b11 != 0b11` | 调试断言＋属性测试；生成后全图校验 |
 | `C-01/INV-04` | `state.fire==1` ⇔ `Burns` 有同格条目；`state` 保留码 3 永不出现；`flags.FRESH` 仅当 `water>0`（生成器/编辑校验例外按 03 规则） | 不变量测试 `cell_state_burn_equiv`、编辑事务回滚测试 |
 | `C-01/INV-05` | 任意写热层字段必须经 `set_*` 唯一入口并 bump `Chunk.revision`、置 `dirty`；`revision` 是完整 `u64`（缓存失效键） | 代码审查＋`#![deny(clippy::...)]` 封装；CI 搜索旁路写（禁止 `pub` 字段直写） |
 | `C-01/INV-06` | 暖层仅 allocated 块入档/入哈希；未分配等价于全零；allocated 块内数据与“稠密全零”结果逐字节等价（稀疏不改变仲裁） | 往返测试 `warm_sparse_roundtrip`、全零等价测试 |
 | `C-01/INV-07` | 元素层不占热层预算：`size_of::<ElemChunk>() == 4096`（持久部分；`moved` 为瞬态）；每块 32×32；仅活跃块计入内存预算 | 结构大小断言＋基准脚本 `active_elem_chunks` 统计 |
 | `C-01/INV-08` | 热层 1024²＝16 MiB、2048²＝64 MiB；暖层最坏 2 B/格（`grazed+recover`），若启用 `aux` 第三字节则另计 1 B/格；元素层 4 B/格（仅分配块）；`shadow`/`NPP` 不计入热层 | `wb_headless bench` 内存分项；PB §3.1 对照检查 |
+| `C-01/INV-09` | **懒分配层哈希规范化（v0.3）**：`world_hash` 计算/存档前，已分配但全零的暖层/元素层块**按未分配处理**（或在阶段 8 确定性压实后再哈希）；`flags.SPARE4/SPARE7`、`state` 保留码、元素 `kind=Empty` 块与未分配块语义等价；所有保留位/填充位恒 0（写入即断言失败）；暖层分配位图入段 10 `chunks_state`，但**不直接入 `world_hash`**（只哈希规范化后的语义内容） | 测试 `warm_sparse_hash_equiv`（allocated-zero vs unallocated 哈希相等）、`elem_empty_hash_equiv`、`save_load_hash_equiv`；CI 属性测试 |
 
-**存档口径**：热层按 `Chunk` 分块、按字段字节平面 RLE/压缩后写入段 18（见 C-03/SAVE-18）；未压缩 1024² 热层 16 MiB 已超默认档 8 MiB 存档上限，因此地形压缩是**必选前提**（GAP-P13 `[待实测]`）。`world_hash` 覆盖：12 个热层字段＋已分配暖层数组＋`ElemChunk` 持久部分；不含 `shadow`、`dist`、`corner_*`、NPP 等派生缓存，不含未分配暖层零值占位，亦不含 `TerrainBase` 的填充字节（本布局无填充）。
+**存档口径**：热层按 `Chunk` 分块、按字段字节平面 RLE/压缩后写入段 18（见 C-03/SAVE-18）；未压缩 1024² 热层 16 MiB 已超默认档 8 MiB 存档上限，因此地形压缩是**必选前提**（GAP-P13 `[待实测]`）。`world_hash` 覆盖：12 个热层字段＋已分配暖层数组＋`ElemChunk` 持久部分；不含 `shadow`、`dist`、`corner_*`、NPP 等派生缓存，不含未分配暖层零值占位，亦不含 `TerrainBase` 的填充字节（本布局无填充）。**v0.3 规范化**：已分配但全零的暖层/元素层块按未分配处理（或阶段 8 确定性压实后再哈希，`C-01/INV-09`），保证“allocated-zero ≡ unallocated”与存读档哈希相等；保留位/`SPARE4`/`SPARE7` 恒 0。
 
 ---
 

@@ -551,7 +551,8 @@
       "id": "ext",
       "probe": "ext_det_testing_tooling",
       "agent": "a8166b62355923891",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:33:02.785Z"
     },
     {
       "id": "impl",
@@ -715,6 +716,11 @@
       "id": "qa",
       "probe": "prototype_artqa_pipeline",
       "agent": "x",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_lod_catchup_bench",
       "status": "dispatched"
     }
   ]

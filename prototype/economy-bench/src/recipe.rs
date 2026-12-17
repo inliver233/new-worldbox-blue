@@ -45,7 +45,7 @@ pub static RECIPES: [Recipe; RECIPE_COUNT] = [
         id: 2,
         name: "HuntMeat",
         inputs: gm(&[]),
-        outputs: gm(&[(MEAT, 2), (HIDE, 1)]),
+        outputs: gm(&[(MEAT, 1), (HIDE, 1)]),
         labor_ticks: 8,
         output_good: MEAT,
     },

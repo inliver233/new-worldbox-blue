@@ -350,7 +350,7 @@ pub fn run() {
         }
         let st = stats_full(&samples);
         println!(
-            "[wheel] 已排 {e} 事件·逐 tick 推进 4096 tick（仅弹出）: 合计 {:.2} ms（单次计时）| 每事件弹出 {:.1} ns/op | 逐 tick 样本 median={:.2} µs p95={:.2} µs max={:.2} µs | popped={}",
+            "[wheel] 已排 {e} 事件·逐 tick 推进 4096 tick（仅弹出；含 4096 次空轮 advance 固定开销）: 合计 {:.2} ms（单次计时）| 每事件均摊 {:.1} ns/op | 逐 tick 样本 median={:.2} µs p95={:.2} µs max={:.2} µs | popped={}",
             total_ns as f64 / 1e6,
             total_ns as f64 / e as f64,
             st.median / 1e3,
