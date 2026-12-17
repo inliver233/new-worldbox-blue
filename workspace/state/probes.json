@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T09:53:50.265Z",
+  "updated_at": "2026-12-17T09:57:26.338Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -23,7 +23,7 @@
       "id": "18-cataclysm-dda",
       "probe": "map_perf_data",
       "agent": "acf06dcb3f44b95e7",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "16-veloren",
@@ -155,7 +155,7 @@
       "id": "blueprint",
       "probe": "baseline_review",
       "agent": "a99c8d1cf3c6f13b8",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -167,7 +167,7 @@
       "id": "synthesis",
       "probe": "terminology_conflict_prescan",
       "agent": "a06eb28bff1dd1b7f",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -221,6 +221,24 @@
       "id": "blueprint",
       "probe": "multiplayer_mod_llm_research",
       "agent": "aeb79e3efcb6154a8",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "worldgen_climate_gridphysics_research",
+      "agent": "a9f964652d5797c22",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "humans_labor_civ_economy_research",
+      "agent": "aac64a252d5e1837a",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "sim_ai_pathfinding_perf_research",
+      "agent": "a5b141c12fea709e8",
       "status": "dispatched"
     }
   ]

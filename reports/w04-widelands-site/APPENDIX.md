@@ -23,23 +23,23 @@
 
 | 符号 | 类型 | 语义 | 页面锚点 |
 |---|---|---|---|
-| `wl.Game()` | 全局函数 | 取当前游戏对象（`players`、`map`） | `page-30.txt:190`、`page-64.txt:70` |
-| `wl.map.Map` | 类 | `width`、`get_field(x,y)`、`player_slots[]` | `page-30.txt:196`、`page-66.txt:65` |
-| `Field` | 类 | `owner`（归属玩家）、`immovable`（其上建筑/物体） | `page-30.txt:456-466`、`page-64.txt:79` |
+| `wl.Game()` | 全局函数 | 取当前游戏对象（`players`、`map`） | `page-30.txt:239`、`page-64.txt:67` |
+| `wl.map.Map` | 类 | `width`、`get_field(x,y)`、`player_slots[]` | `page-30.txt:239-241`、`page-66.txt:65` |
+| `Field` | 类 | `owner`（归属玩家）、`immovable`（其上建筑/物体） | `page-30.txt:456-466`、`page-64.txt:77-79` |
 | `wl.game.Player` | 类 | `number`、`name`、`sees_field(f)`、`place_building(name, field, …)`、`place_flag`、`message_box()`、`send_to_inbox()` | `page-30.txt:277`、`page-70.txt:49-52` |
 | `PlayerBase.place_building()` | 方法 | 按内部名放置建筑并返回建筑对象 | `page-30.txt:277` |
-| `HasWares` | 混入类 | `set_wares(name,n)` / `set_wares{log=5,…}` / `get_wares(name)` | `page-30.txt:300-320`、`page-64.txt:89` |
-| `HasWorkers` | 混入类 | `set_workers{empire_builder=5,…}` | `page-30.txt:320-330` |
+| `HasWares` | 混入类 | `set_wares(name,n)` / `set_wares{log=5,…}` / `get_wares(name)` | `page-30.txt:304-319`、`page-64.txt:78` |
+| `HasWorkers` | 混入类 | `set_workers{empire_builder=5,…}` | `page-30.txt:323-329` |
 | `HasSoldiers` | 混入类 | `set_soldiers({0,0,0,0}, 45)`（四个等级 + 数量） | `page-30.txt:331-333` |
-| `run(fn)` / `sleep(ms)` / `wake_me()` | 辅助脚本 | 启动协程 / 挂起毫秒 / 唤醒 | `page-30.txt:466-470`、`page-66.txt:140-150` |
-| `include("scripting/…lua")` / `include("map:scripting/…lua")` | 全局函数 | 引入官方脚本 / 地图内脚本 | `page-30.txt:137-150, 260` |
-| `campaign_message_box{title=,body=}` | 辅助脚本 | 战役消息框；`p()`/`li()` 富文本函数 | `page-30.txt:400-420` |
+| `run(fn)` / `sleep(ms)` / `wake_me()` | 辅助脚本 | 启动协程 / 挂起毫秒 / 唤醒 | `page-30.txt:466-470`、`page-66.txt:181-185` |
+| `include("scripting/…lua")` / `include("map:scripting/…lua")` | 全局函数 | 引入官方脚本 / 地图内脚本 | `page-30.txt:227-232, 260` |
+| `campaign_message_box{title=,body=}` | 辅助脚本 | 战役消息框；`p()`/`li()` 富文本函数 | `page-30.txt:365` |
 | `hooks.custom_statistic` | 钩子 | 向统计菜单注册自定义统计（name/pic/calculator） | `page-64.txt:108-119` |
-| `push_textdomain()` / `_()` / `ngettext()` / `pgettext()` | 全局函数 | 本地化 | `page-64.txt:45-50`、`page-66.txt:40-52` |
+| `push_textdomain()` / `_()` / `ngettext()` / `pgettext()` | 全局函数 | 本地化 | `page-64.txt:45-50`、`page-66.txt:23-52` |
 | `ticks()` / `get_build_id()` / `play_sound()` | 全局函数 | 时间/版本/音效 | `page-66.txt:40-52` |
-| `wl.bases` / `wl.editor` / `wl.game` / `wl.map` / `wl.ui` / `styles` | 模块 | 建筑基类 / 编辑器 / 游戏 / 地图 / UI / 样式 | `page-66.txt:53-70` |
-| 胜负条件表 | 数据 | `{name, description, peaceful_mode_allowed, func}` | `page-64.txt:55-102` |
-| 地图生成器全局变量 | 数据 | `kClimate/kResourceAmount/kWater/kLand/kWasteland/kIslandMode/kRandomNumber/kMapID` | `page-68.txt:144-166` |
+| `wl.bases` / `wl.editor` / `wl.game` / `wl.map` / `wl.ui` / `styles` | 模块 | 建筑基类 / 编辑器 / 游戏 / 地图 / UI / 样式 | `page-66.txt:53-79` |
+| 胜负条件表 | 数据 | `{name, description, peaceful_mode_allowed, func}` | `page-64.txt:59-102` |
+| 地图生成器全局变量 | 数据 | `kClimate/kResourceAmount/kWater/kLand/kWasteland/kIslandMode/kRandomNumber/kMapID` | `page-68.txt:145-166` |
 
 ## C. 经济/物流规则速查表
 
@@ -114,11 +114,11 @@
 | 网络端口 | LAN 7394、7395、7396 | `page-21.txt:402` |
 | 同步流标记 | `de ad 00` + duetime + 命令 ID（`0x80`=Cmd_Act） | `page-44.txt:149-157` |
 | Add-On 元数据 | name/description/author/version/category/requires/min_wl_version/max_wl_version/sync_safe | `page-68.txt:29-57` |
-| Add-On 类别 | tribes/world/script/maps/map_generator/campaign/win_condition/starting_condition/ui_plugin/theme | `page-68.txt:104-199` |
-| 地图生成器参数 | `kClimate`∈{summer,winter,wasteland,desert}、`kResourceAmount` 0..2、`kWater/kLand/kWasteland` 0..100、`kIslandMode`、`kRandomNumber`、`kMapID` | `page-68.txt:144-166` |
+| Add-On 类别 | tribes/world/script/maps/map_generator/campaign/win_condition/starting_condition/ui_plugin/theme | `page-68.txt:104-198` |
+| 地图生成器参数 | `kClimate`∈{summer,winter,wasteland,desert}、`kResourceAmount` 0..2、`kWater/kLand/kWasteland` 0..100、`kIslandMode`、`kRandomNumber`、`kMapID` | `page-68.txt:145-166` |
 | 单位 sighting 带宽 | 24 bit/次更新（1+18+3）；131072 sighting ≈ 3 Mbit/s | `page-45.txt:137` |
 | 积分规则 | 至少 2 人、≥30 分钟；胜者 0–100；联盟 ≥3 人加 `x²`（3→1, 4→4, 5→9…） | `page-48.txt:203-243` |
-| 渔夫产出 | 亚特兰蒂斯 29s/条≈124.1 条/小时；野蛮人 31s≈116；帝国 30s≈120 | `page-52.txt:245-280` |
+| 渔夫产出 | 亚特兰蒂斯 29s/条≈124.1 条/小时；野蛮人 31s≈116；帝国 30s≈120 | `page-52.txt:245, 287, 333` |
 
 ## G. 证据锚点索引（≥15 条，实际 40 条）
 
@@ -137,7 +137,7 @@
 13. `page-16.txt:289` — 经济选项（目标库存）。
 14. `page-17.txt:145` — 道路坡度三档、每段 1 搬运工、路网前提。
 15. `page-19.txt:137-168` — 征兵装备、士兵上限、训练营容量与造新兵、训练建筑清单。
-16. `page-20.txt:141-165` — 战舰 Refit、舰战、入侵港口。
+16. `page-20.txt:139-167` — 战舰 Refit、舰战、入侵港口。
 17. `page-21.txt:342, 402, 414-420` — P2P 传图、LAN 端口、desync 说明。
 18. `page-22.txt:326-438` — 胜利条件与 Collectors 积分表。
 19. `page-23.txt:189-255` — 各族死锁与解法。
@@ -175,3 +175,75 @@
 | Wiki 过时内容 | 多页标 `Outdated`；快捷键 F6 vs Ctrl+Shift+Space；`page-15.txt:241` 只列三部落；`page-24.txt:207` 兵营征兵与旧表述并存；`page-19.txt:160` 的 Rev 5269 | 个别规则可能已变 | 与源码深访交叉核对 |
 | 失败/空页 | `/wiki/The%20Tribes/` 空页（page-04）；Sumatrans 页 HTTP 410；别名页 301 无 Location（已特判） | 无实质影响 | 见 `INDEX.md` |
 | 抓取可复现性 | 站点 Anubis PoW 反爬（v1.29.0，difficulty=2） | 换环境需重解 PoW | 见 `notes/implemented/process/2026-12-17-anubis-pow-fetch-pipeline.md` 与 `tools/wl_fetch.py` |
+
+## I. 术语表（中文 ↔ 英文 ↔ 内部名/说明）
+
+| 中文 | 英文（官网用语） | 内部名/说明 | 锚点 |
+|---|---|---|---|
+| 总部 | Headquarters | `*_headquarters`；`*_headquarters_interim` 为过渡版 | `encyclopedia_barbarians.md:5-6` |
+| 仓库 | Warehouse | `*_warehouse`；存储并集散货物/工人 | `encyclopedia_barbarians.md`（Warehouse 行） |
+| 港口 | Port | `*_port`；海外殖民与贸易基地，可驻军 | `encyclopedia_barbarians.md`（Ports 行） |
+| 旗 | Flag | 路网节点；相邻旗之间为路段 | `page-16.txt:241` |
+| 路段 | road section | 每段 1 名搬运工；坡度三档 | `page-16.txt:241`、`page-17.txt:145` |
+| 搬运工 | Carrier | `*_carrier`；沿道路运货 | `encyclopedia_barbarians.md`（Carrier 行） |
+| 渡船 | Ferry | `*_ferry`；跨窄河运货（Ferry Yard 建造） | `encyclopedia_barbarians.md`（Ferry 行） |
+| 经济（路网） | economy | 一张独立路网及其目标库存表 | `page-24.txt:209` |
+| 经济选项 | economy options | 点旗→Configure economy；设每货物目标库存 | `page-16.txt:289` |
+| 目标库存 | target (stock) level | 仓库中某货物的期望数量 | `page-16.txt:289` |
+| 期望库存 | desired stock level | StockLevels 蓝图提出（替代容量上限） | `page-36.txt:169-177` |
+| 请求 | Request | 建筑对货物/工人/士兵的需求对象 | `page-38.txt:187` |
+| 供应 | Supply | 产物/可用工人对外发布的供给描述 | `page-38.txt:191` |
+| 传输 | Transfer | 匹配成功后挂在对象上的运输任务 | `page-38.txt:193` |
+| 工人队列 | WaresQueue | 建筑输入货物的队列，运达回调后移除 Request | `page-38.txt:197` |
+| 品质（经验） | minQos | 蓝图建议的 Requirement 属性：最低经验/品质 | `page-38.txt:199` |
+| 晋升 | becomes() | 工人经验达阈值后变成的更高职业 | `page-38.txt:201` |
+| 生产程序 | program（Production Site） | 生产建筑/工人的脚本化行为序列 | `page-66.txt:111-117` |
+| 建造者 | Builder | 工地施工；需要锤子 | `page-24.txt:201` |
+| 地质学家 | Geologist | 探查矿/水，5 节点内最多 15 点 | `page-24.txt:251` |
+| 矿工 | Miner / Chief Miner / Master Miner | 经验 19/28 级晋升 | `encyclopedia_barbarians.md:115` |
+| 士兵 | Soldier | 由兵营征募；四维等级 | `page-24.txt:207`、`page-37.txt:137` |
+| 兵营 | Barracks | Build 20 起征募士兵的建筑 | `page-24.txt:207`、`page-56.txt:141` |
+| 训练营 | Training Camp / Arena / Colosseum / Dungeon / Labyrinth | 训练士兵四维属性 | `page-19.txt:164-168` |
+| 军事建筑 | military site | 驻军并向未占领地块扩张领土 | `page-24.txt:239` |
+| 征服半径 | conquer radius | 由建筑规模/类型决定 | `page-24.txt:239` |
+| 可攻击建筑 | attackable | 会占地的建筑：军事建筑、HQ、港口 | `page-24.txt:283-285` |
+| 强化/升级 | enhance | 基础建筑→强化建筑（成本另计、可能需高级工人） | `page-24.txt:203`、`page-24.txt:295-303` |
+| 胜利条件 | win condition | Lua 脚本：Collectors/Wood Gnome/Artifacts/… | `page-22.txt:326-438` |
+| 开局条件 | starting condition | Lua 脚本：Headquarters/Fortified Village/… | `page-22.txt:268-322`、`page-64.txt:33-37` |
+| 剧本 | scenario | 带 `scripting/init.lua` 的地图 | `page-65.txt:23-59` |
+| 战役 | campaign | 多剧本串联，按部落解锁 | `page-15.txt:219`、`page-22.txt:454-488` |
+| 回放 | replay | savegame + 命令序列；需同版本 | `page-15.txt:265`、`page-61.txt:42-44` |
+| 同步流 | syncstream | 逻辑写入并哈希比对的校验流 | `page-44.txt:131-133` |
+| 并行模拟 | parallel simulation | 各端全量模拟，只交换命令 | `page-61.txt:37`、`page-45.txt:131` |
+| 命令队列 | Cmd_Queue | 玩家命令的确定性执行队列 | `page-61.txt:30` |
+| 元服务器 | metaserver | 联机大厅与游戏列表 | `page-21.txt:187-193` |
+| 附加包 | Add-On（`*.wad`） | 目录式内容包，10 类 category | `page-68.txt:21-35` |
+| 地图生成器 | map_generator | Lua 生成器，按 `kMapID` 确定性生成 | `page-68.txt:138-170` |
+| 富文本 | richtext（`<rt>`） | 消息/说明文本的 HTML 式标记 | `page-69.txt:21` |
+| 世界（图块集） | world / tile set | Greenland、Winterland、Blackland、Desert | `page-91.txt:133` |
+
+## J. 关键原文摘录（英文原文 + 中文要点）
+
+1. “Widelands is a free, open source real-time strategy game with singleplayer campaigns and a multiplayer mode. The game was inspired by Settlers II™ but has significantly more variety and depth to it.”（`page-01.txt:120`）——官网首页定位。
+2. “all the goods that are harvested and processed by the tribe must be transported from one building to the next. This is done by carriers, and those carriers always walk along the roads. It is your job to lay out the roads as efficiently as possible.”（`page-02.txt:137`）——道路-搬运工是经济核心。
+3. “There is no need to tell every single one of your subjects what to do - that would be impossible, because there can be thousands of them!”（`page-02.txt:139`）——委派式指挥。
+4. “The game logic is supposed to be affected only by the following factors: the pseudo RNG (which is completely determined by the initial seed), the starting conditions, the sequence of player commands sent to the Cmd_Queue.”（`page-61.txt:22-30`）——并行模拟三要素。
+5. “std::set<Foo*> uses pointer comparisons to sort the set. Pointers aren't system-independent… Basically, never use pointer arithmetics for decision-making.”（`page-61.txt:50-54`）——确定性铁律。
+6. “A helpful universal principle is that the player's decisions should generally have continuous consequences rather than immediate consequences… Controls with immediate consequences correspond to micromanaging. Controls with continuous consequences correspond to guiding.”（`page-36.txt:145-147`）——半自治经济哲学。
+7. “The desired stock level is not a hard limit. Items can become overstocked or understocked. The desired stock level determines where resources flow.”（`page-36.txt:173`）——期望库存语义。
+8. “All workers are 'produced' when the necessary wares are in a warehouse (including the headquarters and ports) and there is a request for this worker… People are always available in unlimited numbers in all warehouses, but tools are wares…”（`page-24.txt:201`）——工人合成规则。
+9. “most of the calculation in widelands do not depend on terrains, they depend on the nodes where the terrains adjoin. Every node has 6 terrains around it.”（`page-42.txt:213`）——规则挂节点。
+10. “No, no actual training or learning is taking place. The learning here is just picking best AI from a group of randomly generated AIs, and copying it to the data folder…”（`page-27.txt:157`）——AI 训练实为离线筛选。
+11. “Since Widelands version 1.3, add-ons can define custom keyboard shortcuts.”（`page-68.txt:202`）——Add-On 快捷键。
+12. “Map generators are required to produce exactly the same map for the same map ID every time.”（`page-68.txt:170`）——地图生成器确定性。
+13. “Widelands is an economy based strategy game and is meant to take some time until a working economy is up and running, so there should be a min value of time a game has to take to be counted (30 minutes).”（`page-48.txt:209`）——积分门槛。
+14. “Empty mines still have a building-dependent chance of typically 5-10% of finding more resources.”（`page-23.txt:281`）与 “Wells… have a chance of 65% of producing water when depleted”（`page-23.txt:285`）——枯竭概率。
+15. “In Widelands 1.0 or newer, just give the target building the very highest priority for a specific ware.”（`page-23.txt:251`）——定向供货。
+
+## K. 抓取与解析方法说明（可复现性）
+
+- **反爬**：站点使用 Anubis（techaro.lol）v1.29.0，挑战页内嵌 `<script id="anubis_challenge" type="application/json">`（`rules.algorithm="fast"`、`difficulty=2`、`challenge.randomData`、`challenge.id`）；`tools/wl_fetch.py` 计算 `sha256(randomData + str(nonce))` 前 `difficulty//2` 字节为 0（奇数时再查半字节），向 `/.within.website/x/cmd/anubis/api/pass-challenge` 提交 `id/response/nonce/redir/elapsedTime`，保存 `techaro.lol-anubis-auth` JWT cookie 后重新请求。
+- **站点怪癖**：部分别名页（`The Barbarians Tribe` 等）对 Python urllib 返回 **301 无 Location** 但带完整正文，`wl_fetch.py` 将其视为正文保存；`/wiki/The%20Sumatrans%20Tribe/` 返回 **410 Gone**（如实记录）；`/wiki/The%20Tribes/` 返回 200 但正文为“This article does not exist”（page-04）。
+- **文本化**：`tools/html2text.py` 把 HTML 转为保留链接目标的 `page-NN.txt`（去 script/style/注释，块级元素换行，标题加 `#`，列表加 `- `）。
+- **百科结构化**：`tools/extract_ency_html.py` 按 `<table class="help">` 的 `<caption>` 分组、`<tr class="... type-X" id="内部名">` 解析建筑；货物按 `id="<内部名>-row"` 分段后解析内嵌 `At:/By:` 表；工人按 `id="<内部名>"` 分段解析工作地与 `<li>` 晋升说明；输出 `encyclopedia_<tribe>.md` 与 `encyclopedia.json`。
+- **校验**：对 `REPORT.md` 中所有 `page-NN.txt:行号` 锚点做了脚本化抽查（起始行非空且内容匹配主题）；`READING_LOG.md` 与 `EXTRA_INDEX.md` 由脚本/手工登记，`verify-agent-note-tree.ts`/`verify-agent-note-format.ts` 对 3 篇 Agent Note 返回 `ok`。

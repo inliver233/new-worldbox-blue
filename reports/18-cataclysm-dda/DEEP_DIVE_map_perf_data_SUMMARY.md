@@ -1,6 +1,6 @@
 # 18-cataclysm-dda 二次深挖摘要：地图数据层级 / 环境传播 / 数据驱动 / 存档迁移 / 性能手法
 
-> 独立专项文档，不改动主报告；正文见 `DEEP_DIVE_map_perf_data.md`（约 15,300 中文字 / 95K 字符，776 行）。锚点基于 `repos/18-cataclysm-dda` 2026-12-17 快照（HEAD `45f787bc`）。
+> 独立专项文档，不改动主报告；正文见 `DEEP_DIVE_map_perf_data.md`（约 15,400 中文字 / 95K 字符，约 780 行）。锚点基于 `repos/18-cataclysm-dda` 2026-12-17 快照（HEAD `45f787bc`）。
 
 ## 一、核心发现 10 条
 
