@@ -349,3 +349,319 @@
 
 ---
 
+## 7. 数据结构与接口建议
+
+> 以下均为**契约草案**（`[设计]`，非已落地代码）；命名与 `CONTRACTS-R0.md` §3.2/§3.4 及 `wb_world/wb_sim/wb_save/wb_render` 现状对齐，新增类型先登记 `wb_api`/`wb_world`，不引入引擎依赖、不用浮点于模拟裁决。
+
+### 7.1 坐标系与键（分层、整数、可哈希）
+
+```rust
+// 逻辑坐标：整数、无浮点；默认档用 u16/u32 索引，超大档用 i32 相对坐标。
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub struct CellPos { pub x: i32, pub y: i32 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub struct ChunkKey(u64);            // 打包 (chunk_x: i32, chunk_y: i32)，高 32 位 x、低 32 位 y
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub struct EcoKey(u64);              // (x >> 6, y >> 6)
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub struct RegionKey(u64);           // (x >> 8, y >> 8)，Region = 256×256 格 = 8×8 块 [设计]
+
+// 统一的位置哈希：所有按需细节/程序化生成共用，禁止用 HashMap 迭代序或地址。
+// tag 区分层（GEN_ELEV / GEN_DETAIL / DECOR / POI / NAME / PLANET …）。
+pub fn hash2(seed: u64, tag: u32, x: i32, y: i32, salt: u64) -> u64;
+
+// 层级换算纯函数（单测覆盖整除/边界/负数）
+pub fn to_chunk(c: CellPos) -> ChunkKey;   // floor_div
+pub fn to_eco(c: CellPos) -> EcoKey;
+pub fn to_region(c: CellPos) -> RegionKey;
+pub fn chunk_of_region(r: RegionKey) -> [ChunkKey; 64];
+```
+
+- 现有 `WorldMap` 的 `Vec<ChunkHot>` 行主序寻址保留；`ChunkKey` 仅用于**流式驻留表、稀疏 delta、摘要与宇宙层**，不替换现有热层布局（避免改 C-01）。
+- 负坐标用 `floor_div`（Rust `>>` 对负数为算术右移，等价 floor，但需单测确认）——为 P2 多星球/无边坐标预留；地平线世界不允许负坐标越界。
+
+### 7.2 显示尺度（ZoomLadder / RenderBand，归 `wb_render` 或 `wb_app`，不进 `wb_sim`）
+
+```rust
+// 渲染 LOD 三档阈值仍是 10 章 §4.3 唯一来源；这里只表达“连续缩放 + 概览带”。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RenderBand { Overview, Far, Mid, Near } // Overview: ppc < 1.0（新增，[设计]）；Far < 4；Mid 4..16；Near >= 16（阈值与滞回不变）
+
+pub struct ZoomLadder {
+    pub ppc: f32,              // 连续值：虚拟像素/格；由输入平滑驱动（log2 空间）
+    pub ppc_target: f32,       // 输入目标（滚轮/按键累积）
+    pub anchor_screen: Vec2,   // 锚点（屏幕像素，默认鼠标；否则屏幕中心）
+    pub anchor_world: Vec2,    // 缩放前锚点世界坐标（世界像素，模式 A/B 统一）
+    pub band: RenderBand,      // 带滞回：Overview<->Far: 1.0/0.8；Far<->Mid: 4.0/3.2；Mid<->Near: 16.0/12.8
+    pub sample_mode: SampleMode, // Nearest（默认）/ Linear（仅过渡或用户选项）
+    pub integer_snap: bool,    // Near 带静止时吸附到 {16, 32, 48}
+}
+
+impl ZoomLadder {
+    pub fn apply_zoom(&mut self, new_ppc: f32, viewport: Vec2) {
+        // 1) 保持锚点：cam' = anchor_world - (anchor_screen - viewport/2) / new_ppc
+        // 2) 相机平移量化到 1/new_ppc（世界像素对齐虚拟像素格）
+        // 3) 选择 band（带滞回）；Near 带静止后吸附整数档
+    }
+    pub fn anchor_drift_virtual_px(&self) -> f32; // 测试断言 <= 1.0（每轴）/ <= sqrt(2)（欧氏）
+    pub fn mip_level(&self) -> u8;                // Overview: floor(log2(1.0 / ppc)) 映射到金字塔层
+}
+```
+
+- **不变量**：`ZoomLadder` 不写 `wb_sim`；`SimMode/LOD` 只能由模拟状态/`CommandKind::Focus` 改变（`T-PF-04` 相机无关测试断言：缩放/平移 100 次 `world_hash` 不变）。
+- **采样规则**（§2.2 Z-2/Z-3）：默认 `Nearest`；`Linear` 仅在 `|ppc−round(ppc)|>0.25` 且 `zooming=true`（过渡）或用户显式开启时；静止 150 ms 后回落并吸附。全部参数进 `render.ron`/`zoom.ron`（数据驱动，§8 MS-28）。
+
+### 7.3 摘要金字塔（LodSummary / RegionSummary，`wb_world::summary`，派生层）
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct LodSummary {
+    pub rev: u32,            // 脏重算版本（缓存失效键）
+    pub population: u32,     // 具名 + 统计群体人口（与名册/账本之和一致）
+    pub named_count: u16,    // 具名个体数（可展开）
+    pub group_count: u16,    // 群代理/群体单元数
+    pub biomass: u16,        // 生物量指数（0..=65535，由生态汇总）
+    pub owner: u32,          // RealmId（主导归属；0 = 无主）
+    pub settlement: u32,     // SettlementId（主导聚落；0 = 无）
+    pub danger: u8,          // 危险/冲突热度（0..=255）
+    pub event_heat: u8,      // 近 N tick 事件热度（22 章 Importance 的聚合）
+    pub biome_dom: u8,       // 主导 BiomeId
+    pub flags: u8,           // 有火/有活跃元素/有灾害/有战事 等
+}
+// sizeof(LodSummary) <= 24 B（设计上限；可按 16 B 压缩：pop u16 + biomass u16 等）[估算]
+
+pub struct SummaryPyramid {
+    // level 0 = chunk 级（32×32，1 条/块）；level 1 = 4×4 块（=128×128 格）级；level 2 = region 级（256×256）。
+    // 全为派生层：不入档、不入 world_hash；由事实层增量归并或按脏块重算。
+    levels: Vec<Vec<LodSummary>>,
+    dirty: Vec<DirtyBitset>,
+}
+impl SummaryPyramid {
+    pub fn on_chunk_revision(&mut self, c: ChunkKey, rev: u64); // 脏标记（合并同 tick 多次）
+    pub fn rebuild_dirty(&mut self, budget: u32) -> u32;        // 每 tick 最多处理 budget 个脏项（固定工作量）
+    pub fn region(&self, r: RegionKey) -> LodSummary;           // 供 UI/宏观/地图着色/事件热度
+    pub fn expand(&self, c: ChunkKey) -> &[PersonId];           // 可展开到成员（对齐 AggCell::expand）
+}
+```
+
+- **守恒不变量**（测试 `summary_conservation`）：`region.population == sum(child.population)`；`world.population == roster.named + groups.count`；`owner` 变化只来自 `TERRITORY` 周期或 `edit`；`rev` 单调递增（缓存失效键，和 `Chunk.revision` 同构）。
+- **更新策略**：事实层写入 → 标脏（`DirtyBitset`，1 bit/chunk，1024 块 = 128 B）；阶段末（或 40 tick 周期）按预算重算；渲染只读最近稳定版摘要（不阻塞主循环）。
+- 10 章 Modal 的 `AggCell`、11 章小地图/图层、22 章 ObserverView 的地图统计均可消费 `SummaryPyramid` 的同一份摘要，避免“各画各的聚合”。
+
+### 7.4 细节按需合成（DetailProvider / ChunkDelta / GenVersion，`wb_world::gen` + `wb_save`）
+
+```rust
+pub struct GenCtx<'a> {
+    pub world_seed: u64,
+    pub gen_version: u32,       // 生成算法/参数版本，进 WorldHeader/gen_meta
+    pub content_hash: u64,      // 内容表哈希
+    pub world_size: (u32, u32),
+    pub params: &'a GenParams,  // worldgen.ron（噪声种子、海平面、生物群系参数…）
+}
+
+#[derive(Clone, Debug)]
+pub struct ChunkDelta {
+    pub key: ChunkKey,
+    pub cell_mask: [u64; 16],   // 1024 bit：哪些格被改过
+    pub fields: Vec<CellDelta>, // 按 (格序, 字段偏移) 全序；只含被改字段
+    pub edit_range: (u64, u64), // EditLog 区间（可选，用于审计/重放）
+}
+
+pub trait DetailProvider {
+    /// 纯函数：只依赖 (GenCtx, key, 可选 delta)；同输入逐字节确定；不得读相机/墙钟/线程数。
+    fn materialize_chunk(&self, ctx: &GenCtx, key: ChunkKey, delta: Option<&ChunkDelta>)
+        -> Result<ChunkView, GenError>;
+    /// 可选：概览/中景只需摘要时跳过完整物化（返回由粗场 + 种子推导的摘要）。
+    fn summarize_chunk(&self, ctx: &GenCtx, key: ChunkKey) -> ChunkSummary;
+    /// 块级生成指纹（由 seed/gen_version/content_hash/coord 推导），用于抽样校验与稀疏存档。
+    fn gen_hash(&self, ctx: &GenCtx, key: ChunkKey) -> u64;
+}
+
+// wb_save 侧（P1）：每块要么全量段 18 记录，要么“未修改（仅 gen_hash 列表）”；修改块写 ChunkDelta。
+// 读档：全量块直接载入；delta 块 先 materialize_chunk(ctx, key, None) 再 apply_delta。
+// 校验：抽样 K 块，materialize(无 delta) 后重算 gen_hash 与存档记录比对；不符 -> 拒绝加载/重生成并报诊断。
+```
+
+- **边界**：`DetailProvider` 只负责“生成物 + 用户编辑 delta”；模拟写回（生态/火/雪/建筑/实体）仍按既有热层/暖层/实体表持久化（事实层），不混入 `ChunkDelta`。若 8192²+ 需要“模拟写回也稀疏”，则采用“块在内存时是完整热层，卸载时把与基线的差异压成 `SimDelta` 落盘”（`[设计]`，P2）。
+- **物化缓存**：`LruMap<ChunkKey, ChunkView>`，上限按内存预算（如 64–256 MiB `[设计]`）；只缓存纯生成物，不缓存实体。
+- **内容校验**：物化出的生物/建筑/物品必须过 `wb_data::validate` 已有的内容校验与规则可求值性；不合法则回退到“空白/占位 + 诊断”，不得 panic。
+
+### 7.5 宏观模拟与批量补结（MacroSim / CatchUpBatcher / ScheduledEvents）
+
+```rust
+// 对齐 13 章 §4.3 的 INT-01..08 与 prototype 的 Group/BgState；这里只给“多尺度 + 批量”增量。
+pub struct MacroGroup {                 // 64 B 对齐 prototype::Group（或复用其字段布局）
+    pub id: u32, pub pop_q12: u32, pub pop_acc: u16, pub food_q12: i32,
+    pub housing: u16, pub land_cap: u16, pub r_q12: u16, pub food_cap_i32: i32,
+    pub mood: u16, pub last_tick: u64, pub mode: SimMode, pub dirty: bool, pub revision: u32,
+}
+pub struct CatchUpBatcher {
+    pub pending: Vec<ChunkKey>,         // 待补结块，按 (region, chunk_key) 全序
+    pub per_tick_groups: u32,           // 固定工作量配额（如 256 组/tick [设计]）
+    pub per_tick_us_cap: u32,           // 墙钟守卫（仅遥测/降级触发，非逻辑判据）
+}
+impl CatchUpBatcher {
+    /// 每 tick 在 INTEGRATE 相位调用；返回完成数；未完成项保持 CatchingUp 过渡态（不显示全精度）。
+    pub fn step(&mut self, world: &mut World, tick: Tick, quota: u32) -> CatchUpReport;
+}
+// 区域级预约事件分桶：按 (region_id, due_tick) 索引，避免每 tick 全扫时间轮。
+pub struct RegionEventBuckets { /* 4096-ring 的二级索引 */ }
+```
+
+- **预算规则**（配合 13 §4.7 降级顺序）：`CatchUpBatcher` 是“同线程跨 tick 分帧”的第 4 条的新增成员；未完成项写 `deferred_catchup` 计数（不静默丢）；若配额内无法在 N tick 内完成，允许把后续块降为摘要显示并记录。
+- **区域对账**：40 tick 周期（与 `INTEGRATE`/经济周期一致）对每个 `RegionSummary` 做 `sum(children) == parent` 与账本守恒检查；误差 > 阈值写 `Diagnostic` 事实（不入 `world_hash`）。
+- **不变量**：`catch_up` 结果只依赖 `(状态@t0, t0, t1, seed, data_hash)`；`CatchUpBatcher` 的调度顺序（按 `(region, chunk)` 全序）不得影响终态哈希（`lod_switch_order_invariance` 扩展为“批量顺序无关”）。
+
+### 7.6 与现有 crate/接口的映射
+
+| 建议接口 | 归属 crate（C-03） | 对应现有契约/文件 | 变更级别 | 备注 |
+|---|---|---|---|---|
+| `CellPos/ChunkKey/EcoKey/RegionKey/hash2` | `wb_api`（纯类型）+ `wb_world` 实现 | C-03/TYPE-*；C-02/HASH-01；03 §5 粗格 | 新增类型（R0 登记） | 不改 `TerrainBase`/`ChunkHot` 布局 |
+| `ZoomLadder/RenderBand/SampleMode` | `wb_render`（或 `wb_app`）；类型可入 `wb_api` | 10 §4.1–4.4；C-04/RENDER-05；T-21（Layer 暂留 wb_app/wb_render） | 新增（渲染侧唯一） | 阈值仍只此一处 |
+| `SummaryPyramid/LodSummary` | `wb_world::summary`（或 `wb_sim::summary`；派生只读） | 10 §4.3 `AggCell`；11 §4 图层；22 §4 ObserverView | 新增（派生层） | 不入档、不入 `world_hash` |
+| `DetailProvider/ChunkDelta/GenCtx` | `wb_world::gen` + `wb_save` | 03 §3/§6；12 段 18/18C；C-01/INV-09；T-12 `gen_meta` | 新增（P1，超大档必须） | 默认档可先只实现 `materialize` = 全量生成 |
+| `CatchUpBatcher/RegionEventBuckets` | `wb_sim::integrate` / `wb_sim::schedule` | 13 §4.3/§5.3；C-02/SYS-0018；C-03/SAVE-10 | 新增（P1，接口预留） | 默认档 `integrated=false` 时也可空转 |
+| `RegionSummary` 入档/哈希？ | `wb_save`/`wb_world` | 见 Q-MS-06 | 待裁决 | 建议：不入档、不入哈希（派生） |
+| 新 bench 指标 | `wb_headless` JSON | 13 §8.3 `BenchReport`；C-04 §4.7 可观测指标 | 扩展字段 | `catchup_pending`、`summary_dirty`、`render_band`、`tiles_uploaded`、`lod_atlas_pages`、`streamed_chunks_in/out`、`zoom_ppc`（仅遥测） |
+| `CosmosNode/PlanetId/SystemId` | `wb_api`（P2） | 无 | 仅 P2 草案 | 仅符号/摘要层，不做 3D 表面 |
+
+### 7.7 缓存失效矩阵（新增/扩展 10 §9.1）
+
+| 缓存 | 失效触发 | 粒度 | 重建成本（估算） | 是否入档/哈希 |
+|---|---|---|---|---|
+| 缩略图 S0（地形色） | 地形编辑（`edit` 提交）/ 生成后 / 可选 200 tick | 32×32 块 → 16×16 texel | 2.6 µs/块〔估算〕 | 否/否 |
+| 聚合块 `AggCell`（密度/成员） | 名册/实体写回（revision 变化） | 4×4 格/块级 | 增量 | 否/否 |
+| `LodSummary`/RegionSummary | 脏块（`DirtyBitset`） | chunk/4×4 块/region | 归并 O(子项) | 否/否 |
+| 远景烘焙纹理页（SVT 式） | 视口/缩放变化（换页）；脏块重烘 | 256×256 虚拟像素页 | 0.1–0.5 ms/页〔估算〕 | 否/否 |
+| 中/近景瓦片纹理与实例批次 | 脏块（地形 revision / 实体出现/消失） | 块 | 仅重传脏块 | 否/否 |
+| 物化块缓存 `ChunkView` | 编辑 delta 写入 / LRU 淘汰 / `gen_version` 变更 | 块 | 0.23 ms/块（8T）〔估算〕 | 缓存否；源数据是 |
+| `catch_up` 记录 | 切回 `Loaded` 完成 | 块/组 | — | 诊断（否/否） |
+| 相机/缩放派生（mip 级、band） | `ppc` 变化 | 即时 | O(1) | 否/否 |
+
+---
+
+## 8. 与 R0/各章接口及修改建议
+
+### 8.1 修改建议总表（MS-01…MS-37）
+
+> 说明：每行给出「编号 / 机制 / 落点章 / 阶段 / 优先级 / 风险 / 依据」。P0＝R2 文档对齐（不改 R0 数字）；P1＝R3 原型/实测/接入；P2＝预研/可选。优先级：高＝M-11 直接要求或阻塞后续；中＝显著收益但需实测/协调；低＝低成本补齐。
+
+| 编号 | 机制（建议） | 落点章 | 阶段 | 优先级 | 风险 | 依据 |
+|---|---|---|---|---|---|---|
+| MS-01 | 尺度层级与词表（Pixel/Cell/Chunk/Eco/Region/Map/Continent/Planet/Cosmos）+ 明确三轴解耦（显示/模拟/持久化生成） | 00 §2、02、10 §4、13 §4、R0 §1 术语 | P0 | 高 | 低 | §1.1；§0.1-1；S16/S19/S31 的比例先例 |
+| MS-02 | “多尺度真实性契约”三层：事实层 / 派生层 / 可重建层；把“无损”定义为“语义无损 + 可重建无损” | 02、12 §2、13 §4 | P0 | 高 | 低 | §0.1-2；§5.2；C-01/INV-09 |
+| MS-03 | `ZoomLadder`：连续缩放（log2 空间指数平滑）；新增 Overview 带（`ppc<1`，只画金字塔纹理）；渲染 LOD 三档阈值（4/16）不变 | 10 §4.1–4.4 | P0 | 高 | 中（需 10 章声明阈值唯一来源） | §2.2 Z-1/Z-2/Z-6；M-10-3 |
+| MS-04 | 缩放锚点保持 + 相机量化 + 测试：`anchor_drift ≤ 1 虚拟像素/轴、≤√2 欧氏`；`zoom_anchor_hold` 验收项 | 10 §4.1/§13 | P0 | 高 | 低 | render-ext `ext_selftest`（1.070 虚拟像素）；M-10-3 |
+| MS-05 | 像素采样切换规则：默认 Nearest；Linear 仅过渡/用户选项（`|ppc−round|>0.25` 且 zooming）；静止 150 ms 吸附；近景静止吸附 `{16,32,48}` | 10 §4.2（像素圣经 §7） | P0 | 高 | 中（观感/截图回归边界） | §2.2 Z-3；M-10-3；ART-24 |
+| MS-06 | 缩略图/摘要金字塔：S0（1 B/格 调色板索引，含 4/3 mip 链）、S1（4×4 聚合）；脏块重烘；明确“不逐帧逐格重烘” | 10 §4.3/§9.1、11 §4 | P0 | 高 | 低 | §2.3；§6.4 公式 8；10 章既有“200 tick/脏后重烘” |
+| MS-07 | 名牌/文字 LOD：同屏名牌上限按 `ppc` 分级（Overview/Far 只留选中+重要事件；Mid 城市/人名限量；Near 全显）；选中者恒显 | 10 §4、11 §4 | P0 | 中 | 低 | art-baseline §1.6（WorldBox 0.50.3）；S32；ART-15 |
+| MS-08 | 聚合可展开守恒：`AggCell`/`GroupAgent`/`LodSummary` 统一契约（`expand()` 到 `PersonId`，`sum(count)==roster`）；测试 `aggregate_conservation` | 10 §4.3、06 §4.4、13 §4.5 | P0 | 高 | 中（跨章契约） | 10 §4.3；铁律 2；§7.3 |
+| MS-09 | 三种驻留分离：渲染驻留（视口+1 块预取环，LRU 页缓存）≠ 模拟驻留（`SimMode`）≠ 生成驻留；预取/卸载/加载乱序规则 | 13 §4、10 §4、02 § | P0 | 中 | 低 | §3.1；S25（20 区块+3 区块预载）/S27（票据等级）/S28 |
+| MS-10 | 位置哈希统一 API：`hash2(world_seed, tag, x, y, salt)`；装饰/细节/POI/名称/派生 RNG 统一；禁止跨块副作用 | 02 §1、12 §2、03 §3 | P0 | 高 | 低 | §3.2；C-02/HASH-01；S26/S27 |
+| MS-11 | `gen_version` + `content_hash` + `gen_meta` 固化：重建校验（`GenHash` 抽样）、版本升级策略（迁移或携带旧生成参数） | 12 §2/§3、03 §6 | P0 | 高 | 中（旧档兼容） | T-12；S26/S27；§3.2 |
+| MS-12 | Region 定义（256×256 格 = 8×8 块 = 4×4 生态块）作为宏观统计/预算/事件分桶/摘要单位；`coord` 纯函数 | 06、08、13 §4.2、22 §9 | P1 | 中 | 中（需主进程确认口径） | §1.1；Q-MS-03 |
+| MS-13 | `LodSummary`/`RegionSummary`：24 B 内字段（population/named/group/biomass/owner/settlement/danger/event_heat/biome_dom/flags/rev）；`SummaryPyramid` 脏位图 + 预算重算；不入档/哈希 | 06 §4、08、11 §4、22 §4、13 | P1 | 高 | 中（与 22 章 `ObserverView` 字段对齐） | §7.3 |
+| MS-14 | `DetailProvider` 按需物化（先名后物/先事后因果）：纯函数、幂等、可缓存、可校验；`materialize_chunk/summarize_chunk/gen_hash` | 03 §3/§4、05 §、22 §7、12 | P1 | 高 | 中（确定性/内容校验） | §5.2–5.3；§7.4；S37/S13/S27 |
+| MS-15 | 稀疏 delta 存档：未修改块只存 `GenHash` 列表；修改块存 `ChunkDelta`（位图 + 字段全序）；读档“先生成后覆盖 delta”；规范化全序 | 12 §3.4、03 §6 | P1 | 中 | 中（与现有段 18 的兼容） | §3.4；C-01/INV-09；S27 |
+| MS-16 | 宏观账目节拍：区域摘要/对账/账本周期统一 40 tick（与 `INTEGRATE`/经济周期一致）；账本更新 O(1)/组 | 13 §4、06 §7、08 § | P1 | 中 | 低 | M-07-2；§4.1 |
+| MS-17 | `CatchUpBatcher` 批量分帧：按 `(region, chunk_key)` 全序取项，每 tick 固定工作量（如 ≤256 组或 ≤0.25 ms 墙钟守卫）；新增 `CatchingUp` 过渡态或 UI 占位；`deferred_catchup` 计数 | 13 §4.3/§4.7、06 §4.4 | P1 | 高 | 中（R0 `SimMode` 变更或旁路） | §4.3/§7.5；实测 1,000 组 0→400 tick 1.08 ms |
+| MS-18 | 分档折叠：Periphery 按 8 tick 积分点、Background 按 40 tick 折叠 `F_40`（误差界表；默认 `integrated=false` 不变） | 13 §4.3 | P1 | 中 | 中（等价门禁） | prototype-results-lod §7.3（4.6× 加速，food_rel max 0.106%@n=400） |
+| MS-19 | 区域级守恒对账（40 tick）：`sum(children)==parent`；人口/物品/生物量误差 > 阈值（如 0.1%）写 `Diagnostic` 事实（不入 `world_hash`） | 08、06 §7、13、22 | P1 | 中 | 中（阈值需实测定） | §4.1；§7.5；D-02 |
+| MS-20 | 哈希降频与分片：`world_hash` 400 tick + 存档/检查点；区域分片哈希 / `GenHash(chunk)` 供流式校验与失步诊断（Merkle 树可选，P2） | 12 §10、14 | P1/P2 | 中 | 中（不改变现有哈希口径） | M-08-2；§6.4 公式 4（4096²≈0.37 s） |
+| MS-21 | 观察者一致性扩展：缩放/平移 1000 次 `world_hash` 不变（已有 T-PF-04 扩展）；区域多次进出；流式加载乱序无关；`catch_up` 批量顺序无关 | 14、26 § | P1 | 高 | 低 | §4.2；13 §4.4；`lod_switch_order_invariance` |
+| MS-22 | 多尺度 Demo 用例（V 系列）：`V0/V1` 增加“全图概览(ppc≈0.04–1) → 连续放大到 48 px/格 看个体动画 → 缩回”脚本，记录帧时/锚点/一致性/截图 | 16 §1.6、26、14 | P1 | 中 | 低 | §0.2；M-10-4；V0–V4（M-08-1） |
+| MS-23 | 4096² 档位准入实测：`wb_headless bench` 3 次中位；门槛建议：8T 生成 ≤5 s、全图哈希 ≤0.5 s、稳态 RSS ≤1.5 GiB、渲染预算达标；未过则仅保留 2048² | 13 §1/§8、PERF_BUDGET、R0 §4.1 | P1 | 高 | 中（需实测） | M-10-2；§6.3/§6.5 |
+| MS-24 | 渲染预算补充：Overview 带 1 次烘焙纹理 draw（不画逐格瓦片）；可见精灵硬上限 50k（串行 P95 ≤3 ms）；>50k 必须聚合/降 LOD/烘焙；按块静态缓存仅重传脏块 | 10 §9.4、13 §7 | P1 | 高 | 中（与“可见实体≤5,000/20k”口径对齐） | render-ext 实测（§6.2c）；C-04/RENDER-04 |
+| MS-25 | 8192²+ 流式世界（P2）：按块生成/卸载可重建；模拟写回差异压 `SimDelta`；热层不常驻全图（分页） | 13、03、12 | P2 | 低 | 高（内存/确定性/测试） | §3.1/§3.4；§6.5 |
+| MS-26 | 星球/宇宙符号层（P2）：`PlanetId/SystemId/CosmosNode`；只存符号/摘要/发现标记；本地种子派生；不做连续 3D 表面 | 00、01 §、02、03、12 | P2 | 低 | 高（范围蔓延） | §1.1；§6.4 公式 10；S13/S22/S38 |
+| MS-27 | 多星球种子派生 `hash(world_seed, PLANET, system_id, planet_idx)`；`WorldHeader` 增加 `parent_system`（可选） | 03 §3、12 | P2 | 低 | 中 | §3.2；S13（2⁶⁴ 种子） |
+| MS-28 | 数据驱动 `zoom.ron`/`scale.ron`：缩放参数（平滑、阈值、吸附、预取、配额、预算、刷新周期）；进 `wb_data` schema 与校验 | 02 §7、10、13 | P0 | 中 | 低 | I-01/I-02/I-03 数据驱动裁决；§2.2/§7.2 |
+| MS-29 | 分块生成的规则：粗场（气候/水文/区域摘要）全局生成 + 块内细节按需；`rehydro` 现超预算 4–6×（244/232/374 ms vs ≤60 ms），先修预算再做分块 | 03 §4/§7、04、13 | P1 | 中 | 中 | prototype-worldgen 回执；§3.1 |
+| MS-30 | 降级顺序扩展（在 R0 §4.7 第 7 条“渲染侧独立降级”内细化）：视觉项 → 远景/摘要刷新率 → `CatchUpBatcher` 配额 → 既有分频；**任何情况下不动默认档 1024²/2048² 的模拟精度/活跃块/LOD 成员语义** | 13 §9、R0 §4.7 | P0 | 中 | 低 | §9；C-04/RENDER-06 |
+| MS-31 | 超大地图/多尺度存档的版本迁移与测试夹具：`gen_version` 变化重建校验、旧档迁移或拒绝加载；夹具含 512²/1024²/2048²（4096² 实测后加） | 12 §、14 § | P1 | 中 | 中 | T-23；§3.2 |
+| MS-32 | 宇宙层边界声明：单机可选的符号/摘要展示层；不承诺连续 3D 地表；不进默认档验收；需要时走 R0 变更 | 00、01 §1、16 | P0 | 中 | 低 | §9；M-10-2 精神 |
+| MS-33 | 交互跳转：书签/历史事件定位/小地图点击/区域跳转，跳转时保持缩放锚点语义并支持缩放动画 | 11 §7/§8 | P1 | 低 | 低 | M-10-3；§2.2 |
+| MS-34 | 摘要驱动的地图图层：归属/人口密度/危险/生物量/事件热度着色（读取 `SummaryPyramid`，不另建统计） | 11 §4、22 §4 | P1 | 中 | 低 | §7.3；11 章图层表 |
+| MS-35 | `event_heat`：近 N tick 重要事件/冲突计数（区域级），供地图着色与叙事引导；不进入 `world_hash`（派生） | 22 §4/§5、11 | P1 | 低 | 低 | §7.3；22 章 `ImportanceScore` |
+| MS-36 | 基准/遥测指标扩展：`catchup_pending`、`catchup_batched_per_tick`、`summary_dirty`、`summary_rebuild_us`、`tiles_uploaded`、`lod_atlas_pages`、`streamed_chunks_in/out`、`zoom_ppc`、`render_band`（仅遥测） | 13 §8.3 `BenchReport` | P1 | 中 | 低 | §7.6；C-04 §4.7 |
+| MS-37 | 口径消歧：Overview 带（`ppc<1`）为 10 章新增阈值并由 10 章唯一声明（不改 4/16）；`Region=256×256` 标 `[设计]` 待主进程裁决；统一“概览/远/中/近”命名，避免与“远景 <4”混淆 | 10 §4.3、13 §7、11 | P0 | 中 | 低 | Z-6；Q-MS-03 |
+
+### 8.2 按章修改要点（供 R2 直接落笔）
+
+- **00（总纲要）/01（需求与约束）**：§2 尺度表增加 Cell/Chunk/Eco/Region/Map/Continent/Planet/Cosmos 词表与“三轴解耦”一句；声明“宇宙层为可选符号层，不进默认验收”。（MS-01/02/32）
+- **02（技术栈与架构）**：登记 `CellPos/ChunkKey/EcoKey/RegionKey/hash2`（`wb_api`）；登记 `ZoomLadder/SummaryPyramid/DetailProvider/CatchUpBatcher` 的类型归属；`zoom.ron/scale.ron` 入数据 schema；明确“渲染/模拟/生成”三轴依赖方向（`wb_render` 不得写 `wb_sim`）。（MS-01/10/28/37）
+- **03（世界生成与地形）**：§3 生成管线增加“分块生成模式（P2）：粗场全局 + 块内细节按需”的接口与 `GenCtx/DetailProvider` 说明；§6 存档对齐补 `GenHash` 与 `ChunkDelta` 的落盘规则；§5 粗格气候作为分层粗场的先例；提醒 `rehydro` 预算先行修复。（MS-11/14/15/29）
+- **04（气候与生态）**：确认粗场 + 块细节的分界（气候/水文粗网格、`EcoDynamic` 懒分配已有）；生态慢变量继续由 `INT-01/02/04/05` 积分；不新增每格字段。（MS-02/14）
+- **05（生物与神话 AI）**：明确 `DetailProvider` 只生成“未物化个体/装饰/POI”，已进入模拟的实体仍按实体表；群代理 `GroupAgent` 的 `expand()` 与 `LodSummary.named_count/group_count` 对齐。（MS-08/13/14）
+- **06（人类个体与家庭）**：§1/§4.4 引用“三轴解耦”与 `RegionSummary`；`CatchingUp` 过渡态（或“补结中显示摘要”）写入 LOD 状态机；`LodSummary.named_count` 与名册一致；区域对账归 06/08 共管（阈值待实测）。（MS-08/12/13/17/19）
+- **08（文明经济与政权）**：Region 级账本汇总（人口/税基/粮食）与 40 tick 对账；`RegionSummary.owner/settlement` 只由 `TERRITORY`/`edit` 写；区域级预算上限。（MS-12/13/16/19）
+- **10（渲染与像素美术）**：**核心改动章**。§4.1 增 `ZoomLadder`（连续缩放、锚点、采样切换、吸附）；§4.3 保留三档阈值并新增 Overview 带说明（`ppc<1` 走金字塔，阈值 1.0/0.8 标 `[设计]`）；§4.3 聚合块改读 `SummaryPyramid`；§4.2 像素采样规则表（Z-3）；§9.1 缓存失效矩阵补 4 行（§7.7）；§9.4 渲染预算补 Overview 1 次 draw 与 50k 上限；新增名牌 LOD；改造 `AggCell::expand` 为统一 `expand()` 契约。（MS-03/04/05/06/07/08/24/37）
+- **11（UI 与图标）**：小地图/大地图/图层直接消费 `SummaryPyramid`（归属/人口/危险/事件热度/生物量）；地图交互（点击/书签/事件定位跳转）保持锚点语义；名牌上限与 10 章同表；200×200 小地图刷新沿用 5 s 节流/脏触发。（MS-06/07/33/34/35）
+- **12（确定性存档与重放）**：`gen_version/content_hash/gen_meta`、`GenHash(chunk)`、稀疏 delta（`ChunkDelta`）、重建校验、哈希分片（P2）、`world_hash` 范围声明（摘要/派生/物化缓存不进）；版本迁移策略。（MS-02/11/14/15/20/31）
+- **13（性能工程与基准）**：§4.1/§4.2 明确“三轴”；§4.3 补批量 `catch_up`、40 tick 折叠、`CatchingUp`；§4.7 降级顺序增补（MS-30）；§1/§8 增加 4096² 准入条件与档位表（§6.3）；§8.3 增遥测指标；§4.4 测试扩展；引用的外推数字标 `[估算]` 并只作预算规划。（MS-03/09/16/17/18/20/21/23/24/30/36）
+- **14（测试与验证）**：新增测试族：`zoom_anchor_hold`、`zoom_band_hysteresis`、`overview_pyramid_dirty_rebuild`、`summary_conservation`、`aggregate_expand_consistency`（已有则合并）、`chunk_stream_order_invariance`、`catchup_batch_order_invariance`、`detail_provider_deterministic/idempotent`、`sparse_save_roundtrip`、`gen_hash_sample_verify`、`observer_zoom_invariance`；多尺度 Demo 截图回归（避开滞回边界，ART-24）。（MS-21/22/31）
+- **16（里程碑）**：P0/P1/P2 与 M/C/A/V 映射；4096² 实测作为 P1 门槛（不阻塞 M1–M3）；宇宙层仅 P2 研究项。（MS-22/23/26/32）
+- **22（宏观历史与涌现叙事）**：§4 `ObserverView` 消费 `RegionSummary`；`event_heat` 定义（近 N tick 重要事件计数，派生）；区域级事件分桶（§2/§9）；“先名后物”与 22 章生成期历史兼容（历史事实已持久化者不重建）。（MS-12/13/14/35）
+- **25（美术素材规格）**：概览/远景观感由摘要金字塔色彩（调色板索引）保证；近景 LOD 动画规格不变；新增“远景聚合色/密度纹素”的配色约束（沿用 64 色板，不新增调色板）。（MS-06/24）
+- **26（Demo 与验证用例）**：新增多尺度 Demo 用例（全图概览→个体动画→回拉；区域进出；连续缩放截图）；与 `V0–V4` 编号映射（M-08-1）。（MS-22/21）
+- **CONTRACTS-R0.md**：§0/§1 术语表增尺度层级与三轴；§4.1 档位表加“4096² 评估（待实测）”行（M-10-2 已提及）；§4.7 第 7 条增补渲染侧细化；§3.2 登记新类型；`C-04/RENDER-05` 注记 Overview 带由 10 章声明；§3.4 段 18 注释“稀疏模式（P1 可选）”。（MS-01/02/23/30/37）
+
+### 8.3 开放问题（Q-MS-01…Q-MS-10）
+
+| 编号 | 问题 | 建议默认 | 需要谁裁决 |
+|---|---|---|---|
+| Q-MS-01 | 4096² 是否在 R3 实测通过后升为“正式支持档”？准入阈值（生成/hash/RSS/帧时）是否按 §6.5 建议？ | 实测通过才升；阈值按 §6.5 微调 | 主进程（R0 §4.1 / PB） |
+| Q-MS-02 | 连续缩放下是否允许过渡期线性过滤？阈值（`|ppc−round|>0.25`）与回落时间（150 ms）是否合适？ | 默认 Nearest；线性仅过渡/用户选项 | 10 章 owner + 美术/截图验收 |
+| Q-MS-03 | Region 是否定为 256×256（8×8 块）？还是 128×128？ | 256×256 | 主进程（06/08/13/22 一致） |
+| Q-MS-04 | 星球/宇宙层是“同一 World 的扩展坐标”还是“多 World 容器 + 符号索引”？ | 多 World 容器 + 符号索引（`CosmosNode` 指向 `WorldId`） | 主进程（P2 立项时） |
+| Q-MS-05 | `gen_version` 升级时旧档策略：携带旧生成参数重建（体积小、代码需保留旧版）还是迁移重生成（体积大、可能改变内容）？ | 携带 `gen_meta` 旧参数 + 迁移工具二选一按档位 | 12/03 owner + 主进程 |
+| Q-MS-06 | `RegionSummary`/`LodSummary` 确认“不入档、不入 `world_hash`”（纯派生，读档后重建）？读档重建耗时是否纳入读档预算？ | 不入档/不入哈希；读档后预算内重建（1024² 全量重算约数 ms〔估算〕） | 主进程（12/13） |
+| Q-MS-07 | 摘要金字塔底层分辨率：1 texel/格（S0，1 B/格）还是 1 texel/2×2 格？是否需要 4 B RGBA？ | 1 texel/格、1 B 调色板索引（可配置） | 10/11/13 |
+| Q-MS-08 | `DetailProvider` 物化缓存上限与淘汰策略（LRU 64–256 MiB？）以及是否允许跨会话缓存到磁盘？ | 内存 LRU；磁盘缓存仅 P2 评估 | 13/12 |
+| Q-MS-09 | 压力档（200k 抽象人口）是否继续只走 Background/rtsim 表，不进入 `RegionSummary` 具名口径？ | 是（摘要中单独 `abstract_pop` 字段，不混入 `named_count`） | 06/13 |
+| Q-MS-10 | 宇宙符号层放 P2 还是先做 Ideas Lab 小实验（如 1,000 节点的星图缩放 demo）？ | 列为 Ideas Lab I-04 可选实验，不进主线 | 主进程 |
+
+---
+
+## 9. 风险与平衡原则
+
+### 9.1 风险清单
+
+| 风险 | 触发条件 | 后果 | 缓解 |
+|---|---|---|---|
+| R-MS-1 无限/超大地图的存档与哈希失控 | 地图 ≥4096² 仍全量落盘/每 50 tick 全图哈希 | 存档膨胀、帧尖峰（4096² 全图哈希 ≈0.37 s〔估算〕） | 默认档不变；400 tick + 检查点哈希（M-08-2）；P1 稀疏 delta + `GenHash` 抽样；P2 分片哈希 |
+| R-MS-2 “无损”被误解为“所有尺度常驻” | 要求每个缩放级都保留全细节状态 | 内存/CPU 爆炸，违背 M-10-1 的平衡 | 三层真实性契约（事实/派生/可重建）；用“可重建 + 可校验”替代“常驻”；验收用不变量而非常驻 |
+| R-MS-3 连续缩放与像素完美冲突 | 非整数 `px_per_cell` 导致像素宽度不均、瓦片接缝闪烁、截图回归不稳 | 观感下降、ART-24 类回归 | 默认 Nearest + 相机量化 1/ppc + 近景静止吸附整数档；过渡期才允许 Linear；截图回归在静止吸附态取图（ART-24） |
+| R-MS-4 按需重建破坏确定性 | 重建读了相机/墙钟/线程数/HashMap 序，或依赖“先物化谁” | L1 门禁失败、回放/联机失步 | 纯函数约束；位置哈希统一 API；`detail_provider_deterministic/idempotent` 测试；抽样 `GenHash` 校验 |
+| R-MS-5 摘要层与事实层不一致 | 脏位图漏标、预算重算超时未完成、聚合口径混入“抽象人口” | UI 数字与名册/账本不符 | `summary_conservation` 测试；`rev` 单调；`run_telemetry` 统计未重建项；压力档抽象人口单独字段（Q-MS-09） |
+| R-MS-6 视野切回尖峰 | 一次进入大量块，`catch_up` 一次性结算（1,000 组 0→400 tick = 1.08 ms） | 帧尖峰/卡顿 | `CatchUpBatcher` 分帧配额；40 tick 折叠（4.6×）；`CatchingUp` 占位 |
+| R-MS-7 范围蔓延（宇宙层/无限世界） | 把 P2 研究项写进默认验收 | 阻塞主线、测试爆炸 | MS-32 边界声明；Q-MS-10（仅 Ideas Lab 实验）；不进 16 章默认里程碑 |
+| R-MS-8 渲染成本在远景回升 | 逐格瓦片/逐精灵在概览带或高密度地图 | 0.25× 已 19,472 瓦片（prototype 实测 1.27 ms）；1024² 远景更甚 | Overview 带走金字塔纹理（1 次 draw）；按块静态缓存；可见精灵硬上限 50k（§6.4 公式 5） |
+| R-MS-9 测试复杂度膨胀 | 每个尺度/每个地图档都全组合测试 | CI 时间与维护成本 | 固定核心矩阵：512²/1024²/2048² × 关键路径 + 4096² 仅基准；宇宙层仅单元/演示；属性测试替代穷举 |
+| R-MS-10 4096² 实测不过 | 生成/哈希/内存/帧时不达标 | 承诺落空 | 列入“评估档”；实测不过仅保留 2048²；把估算标 `[估算]` 不当承诺 |
+| R-MS-11 稀疏存档的兼容/迁移问题 | `ChunkDelta` 与现有段 18 冲突，或 `gen_version` 升级后旧档重生成不一致 | 丢档/读档失败 | 默认档先全量；delta 为新段/新模式（版本号门控）；旧档保留完整地形；迁移测试夹具（MS-31） |
+| R-MS-12 名牌/文字 LOD 误伤可读性 | 缩小时隐藏关键信息（选中/事件） | 玩家找不到目标 | 选中者恒显、重要事件恒显；名牌上限分级而非“全关”；可点击聚合块展开（10 章既有） |
+
+### 9.2 “性能与表现平衡”的十条原则（建议写入 13 §9 与 10 §4）
+
+1. **默认档优先**：1024²/2048² 的单步/帧预算与观感不被“更大尺度”稀释；一切新尺度以档位/选项启用，默认档行为不变。
+2. **三轴解耦**：显示尺度随镜头，模拟尺度随模拟状态，持久化/生成尺度随策略；任何“镜头→模拟”的捷径都禁止。
+3. **事实层唯一真源，摘要层一律派生**：任何 UI/地图/远景数字要么来自事实层，要么来自可重算的 `SummaryPyramid`；不得出现“第二套统计”。
+4. **“无损”= 语义无损 + 可重建无损**：允许丢的只有派生/可重建层；丢掉的必须能逐字节重建并可抽样校验；事实层永不丢。
+5. **先修尖峰，再谈更大档**：在 1024²/2048² 上把缩放、切回（`catch_up`）、远景像素化/金字塔写顺，再评估 4096²；4096² 必须过实测门槛。
+6. **每尺度只算该尺度必需的东西**：`ppc<1` 只画金字塔；`1≤ppc<16` 用聚合/紧凑表示；`ppc≥16` 才全细节；模拟侧只在需要时有热块。
+7. **降级顺序固定且只降视觉**（R0 §4.7）：视觉项 → 远景/摘要刷新率 → `catch_up` 配额 → 既有分频；绝不降模拟精度/活跃块/LOD 成员语义。
+8. **预取有界、换入有额**：预取环（1 块）、页缓存（按内存预算）、每帧换入页数（≤4–8）、每 tick 生成块数（≤1–4）全部固定工作量并写进预算表。
+9. **聚合必须可展开、守恒、可审计**：`sum(count)==roster`、`expand()` 到 `MemberId`、区域对账周期运行、差额记 `Diagnostic`。
+10. **所有“无限”都有硬边界与档位**：不写“数学无限”；边界由 `map_size` 配置、测试与预算表约束；宇宙层只做符号/摘要并声明非连续 3D 表面。
+
+### 9.3 对 M-11 的总体判断
+
+- **已经成立的部分**：模拟/渲染解耦、16 B 热层/32×32 块/64×64 生态块、LOD 四档 + 积分 + 预约事件 + 守恒账本、确定性位置哈希与 L1 门禁、48 B 实例与像素相机原型、连续缩放锚点原型（9/9 selftest）。M-11 不需要新模拟范式。
+- **必须补的部分**：① 连续缩放的正式规则（ZoomLadder：Overview 带、采样切换、近景吸附、锚点测试）；② 摘要金字塔（`LodSummary`/`RegionSummary`）作为 2D 的“几何 LOD 替代”，把远景成本与地图规模解耦；③ 第三轴“生成/持久化驻留”（`DetailProvider`/`ChunkDelta`/`GenHash`/预取卸载），为 4096²/8192²+ 与宇宙层铺路；④ `catch_up` 批量分帧与区域对账（把已有的正确性机制扩展到多尺度性能）；⑤ 4096² 准入实测与 8192²+/宇宙层的边界声明。
+- **最强的 5 条建议**：MS-01（三轴解耦 + 尺度词表）、MS-03/04/05（ZoomLadder 连续缩放 + 锚点 + 像素规则）、MS-06/08（摘要金字塔 + 聚合可展开守恒）、MS-14/15（`DetailProvider` 按需物化 + 稀疏 delta）、MS-17/23（批量分帧 `catch_up` + 4096² 准入实测）。
+
+---
+
+*本文正文完。来源台账见 `web_refs/ext-multiscale/SOURCES.md`；摘要见 `ext-research-multiscale-world-zoom-SUMMARY.md`；跨领域发现已追加至 `INBOX.md` 末尾。*
