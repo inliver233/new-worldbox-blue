@@ -688,7 +688,7 @@
       "id": "impl",
       "probe": "impl_i4_wbsave",
       "agent": "a327699d4be01f725",
-      "status": "review",
+      "status": "fix",
       "commit": "77c7fb7"
     },
     {
@@ -816,7 +816,8 @@
     {
       "id": "qa",
       "probe": "impl_review_i4_wbsave",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:05:53.575Z"
     },
     {
       "id": "impl",
