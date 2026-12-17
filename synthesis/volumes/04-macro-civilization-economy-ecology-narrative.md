@@ -249,7 +249,7 @@ fn territory_dijkstra(seeds: &[(SettlementId, Cell, u8 /*r0*/)], world: &World) 
 
 **内存与存储口径（重要，见 §10 O-04-01）**：热层 16 B 已含 `owner u32`；`TerritoryField` 是暖层 `TerritoryChunk`（按 32×32 块懒分配，`dist u8 + settlement_owner u32 = 5 B/格`）：1024² 若所有块都分配为 +5 MiB、2048² 为 +20 MiB，仍在 `PERF_BUDGET.md` §3.1 的 512 MiB/1 GiB 预算内，但该文件的内存列目前只列了 `grazed+recover` 2 B 与元素 4 B，未把 5 B 列进合计列（正文提及）。**建议**：`settlement_owner` 入档并进 `world_hash`，`dist` 作为派生缓存**不落盘、读档重算**（生成/读档一次全量 Dijkstra ≈ 百万格级，可接受 `[待验证]`）；由此哈希与存档体积只多 `settlement_owner` 的 4 B/占用格。主进程需在 `PERF_BUDGET.md` 与 D-01 中确认此口径（INBOX vol-04 条目）。
 
-**省份 / 文化 / 宗教 / 聚落选址的派生层**：用 `25-fantasy-map-generator` 的“统一 `FlatQueue` 最小堆 + 每格边际成本 + 总预算”`grow` 内核（专题 08 P2；`25-fantasy-map-generator:src/model/political/states-generator.ts:456-522`、`src/model/society/religions-generator.ts:1071-1080`），但**只作为低频派生层生成器**，不抢 `owner`/`settlement_owner` 语义：
+**省份 / 文化 / 宗教 / 聚落选址的派生层**：用 `25-fantasy-map-generator` 的“统一 `FlatQueue` 最小堆 + 每格边际成本 + 总预算”`grow` 内核（专题 08 P2；`25-fantasy-map-generator:src/model/political/states-generator.ts:456-522`、`25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080`），但**只作为低频派生层生成器**，不抢 `owner`/`settlement_owner` 语义：
 - 省份：在**聚落图**（节点=聚落，边=道路/邻接）上以省为单位划分，`Province` 只存 `settlements: BTreeSet` 与引用；省界由 `settlement_owner` + `Province.settlements` 派生；省形态自增强 +10；新省只能由议案/任命总督触发。
 - 文化覆盖层：由 `Person.culture` 按聚落成员众数（并列取 `CultureId` 最小）派生到格，只读、不入模拟；文化在个体层的传播见 §2.7。
 - 宗教：`Religion` 是独立对象；传播在聚落图/路线图上算（同文化成本 10、同国 10、道路 1、群系/3、水路 50、无海路 500；`25-fantasy-map-generator:src/model/society/religions-generator.ts:1215-1222`），结果只产生“哪些聚落可提出传教/改宗议案”。异端在“两个信仰聚落相邻”的边界聚落生成，每国宗教数上限 + 异端概率 + 冷却。
@@ -417,7 +417,7 @@ fn trade_diffusion(route: RouteId, at: SettlementId) {
 
 ### 2.8 命名：`Meaning → NameBase` 两步法（FMG 壳）
 
-**结论（C12）**：名字 = `Meaning{pattern, tokens, salt, gloss, owner}`（“这名字是什么意思”，可序列化、可解释、可级联改名）经 `NameBase`（词库 + 连写/音变规则）纯函数渲染（“用这种语言怎么说”）。冲突时先换盐重抽（0/1/2），再换义重抽（上限 `TRIES=12`/`LAND_TRIES=48`），最后加编号（`NUMBERED≈12%`）并保留“重名不崩”（`25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`src/model/society/names/toponyms-generator.ts:717-725`）。
+**结论（C12）**：名字 = `Meaning{pattern, tokens, salt, gloss, owner}`（“这名字是什么意思”，可序列化、可解释、可级联改名）经 `NameBase`（词库 + 连写/音变规则）纯函数渲染（“用这种语言怎么说”）。冲突时先换盐重抽（0/1/2），再换义重抽（上限 `TRIES=12`/`LAND_TRIES=48`），最后加编号（`NUMBERED≈12%`）并保留“重名不崩”（`25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`25-fantasy-map-generator:src/model/society/names/toponyms-generator.ts:717-725`）。
 
 ```text
 // 来源：FMG meanings.ts:163-196 / toponyms-generator.ts:717-725；随机改为本作 stream(seed, NAMING, ...)
@@ -724,7 +724,7 @@ pub struct ExternalEffect { pub variant: VariantId, pub region: RegionId, pub co
 
 ### 4.3 植被功能型、演替与 NPP 慢层
 
-**(a) PFT 不额外占每格字节**：用派生函数 `pft_mix(biome, veg, tree) -> [u8;4]`（草/灌木/针叶/阔叶权重，0–255 归一）供生态（食草食物、NPP）与渲染（色板）查询；参数在 `biomes.ron`（每群系 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。`04-songs-of-foss` 四功能型乘子模型与月度弛豫 `v += (ideal − v)×0.005`（e 折 ≈16.7 年，`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60`、`sote/game/entities/world.lua:412-415`）；本作 `veg` 再生按第 02 册的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生。**群系表**：`04-songs-of-foss` 的 42 个群系有序表实为“后匹配覆盖前者”（`rocky-wasteland` 必须首位；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`、`sote/game/ecology/recalculate-biomes.lua:18-109`）；自研按 D-07 改为**显式 `priority`（大者优先）+ 命中即 `break` + 必须有 fallback**，加载期断言 priority 唯一与覆盖可达性（专题 02 §1）。
+**(a) PFT 不额外占每格字节**：用派生函数 `pft_mix(biome, veg, tree) -> [u8;4]`（草/灌木/针叶/阔叶权重，0–255 归一）供生态（食草食物、NPP）与渲染（色板）查询；参数在 `biomes.ron`（每群系 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。`04-songs-of-foss` 四功能型乘子模型与月度弛豫 `v += (ideal − v)×0.005`（e 折 ≈16.7 年，`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60`、`04-songs-of-foss:sote/game/entities/world.lua:412-415`）；本作 `veg` 再生按第 02 册的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生。**群系表**：`04-songs-of-foss` 的 42 个群系有序表实为“后匹配覆盖前者”（`rocky-wasteland` 必须首位；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`、`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`）；自研按 D-07 改为**显式 `priority`（大者优先）+ 命中即 `break` + 必须有 fallback**，加载期断言 priority 唯一与覆盖可达性（专题 02 §1）。
 
 **(b) 演替状态机（融合 recover 规则 + 迟滞相变 + 顶极哈希思想）**：
 
@@ -780,7 +780,7 @@ pub fn habitat_score_q10(sp: &SpeciesDef, v: &CellView) -> u16 {
 
 **定位**：仅对**离屏/区域级**、每 1–5 游戏年（或玩家进入“纪元/编辑器/时间跳跃”）触发一次；后台 `EvolutionJob` 单步 5–20 ms、可取消、带进度条；默认 `auto_evo.enabled = false`（D-07）。启用时也不进每 tick 主循环。
 
-**(a) 生态位树（裁到 5–8 个压力）**：每区域一棵树，骨架 `Root(1) → 代谢稳定 → 抵御捕食 → 能量消耗 → 环境耐受 → 资源叶/温度叶 →（可选）捕食叶`；插入时任一节点 `Score <= 0` 立即裁掉整条分支；否则按相对分沿路径累加，累计 `> 0` 才替换叶占用者（`23-thrive:src/auto-evo/Miche.cs:213-309`、`src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`）。数据化映射：`Weight(1) / MetabolicStability(10) / GeneralAvoidPredation(1) / EnergyConsumption(0.4) / EnvironmentalTolerance(3) / 资源叶(0.03) / 捕食叶(8.0)`（`GenerateMiche.cs:43-73`、`AutoEvoGlobalCache.cs:48-109`），本作压到 `代谢稳定、环境耐受、能量消耗、资源叶×2–3、捕食/天敌×1–2`。
+**(a) 生态位树（裁到 5–8 个压力）**：每区域一棵树，骨架 `Root(1) → 代谢稳定 → 抵御捕食 → 能量消耗 → 环境耐受 → 资源叶/温度叶 →（可选）捕食叶`；插入时任一节点 `Score <= 0` 立即裁掉整条分支；否则按相对分沿路径累加，累计 `> 0` 才替换叶占用者（`23-thrive:src/auto-evo/Miche.cs:213-309`、`23-thrive:src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`）。数据化映射：`Weight(1) / MetabolicStability(10) / GeneralAvoidPredation(1) / EnergyConsumption(0.4) / EnvironmentalTolerance(3) / 资源叶(0.03) / 捕食叶(8.0)`（`GenerateMiche.cs:43-73`、`AutoEvoGlobalCache.cs:48-109`），本作压到 `代谢稳定、环境耐受、能量消耗、资源叶×2–3、捕食/天敌×1–2`。
 
 ```rust
 pub struct NicheNode { pub pressure: PressureKind, pub weight_q8: u16, pub children: Range<u16>,
@@ -798,9 +798,9 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 }
 ```
 
-- **突变预算**：`BASE_MUTATION_POINTS = 100 × AIMutationMultiplier`；`TotalMutationsToTry = 20`；递归上限 `3`；多细胞阈值（参考 `AUTO_EVO_CUTOFF_CELL_COUNT=25`，本作不启用多细胞）；常量来自 `23-thrive:simulation_parameters/Constants.cs:1331,1637,1661` 与 `src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`。
+- **突变预算**：`BASE_MUTATION_POINTS = 100 × AIMutationMultiplier`；`TotalMutationsToTry = 20`；递归上限 `3`；多细胞阈值（参考 `AUTO_EVO_CUTOFF_CELL_COUNT=25`，本作不启用多细胞）；常量来自 `23-thrive:simulation_parameters/Constants.cs:1331,1637,1661` 与 `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`。
 - **ExternalEffect 双账本**：局内击杀/繁殖/神力改种群只写 `ExternalEffect{coeff=1, constant=±N, reason}` 入队；下次 Auto-Evo 前按 `(variant,region)` 合并；应用后重建表现层（Thrive `ApplyResults` 最后 `DiscardGameplayPopulations`，`AutoEvoRun.cs:336-379`）；玩家物种可设保护系数（对应 Thrive `PlayerAutoEvoStrength`）。`ExternalEffect` 队列**入档**（否则读档丢失玩家造成的生态变化）。
-- **确定性修复 Thrive 的四处非确定点**（专题 10 冲突 5）：① 默认随机 `runSeed`（`AutoEvoRun.cs:53-60`）；② `CalculatePopulation` 未设种子（`src/auto-evo/steps/CalculatePopulation.cs:67-69`）；③ `FullSpeed` 并发完成顺序影响归约（`AutoEvoRun.cs:673`）；④ 动态字典迭代。本作：所有随机 `hash(worldSeed, Purpose::AutoEvo, generation, regionId, speciesId, step)`；并行只读、结果按 `(variantId)` 排序归约；每区域独立缓存与子种子；测试“固定种子跑 100 代 → 状态哈希金值”。
+- **确定性修复 Thrive 的四处非确定点**（专题 10 冲突 5）：① 默认随机 `runSeed`（`AutoEvoRun.cs:53-60`）；② `CalculatePopulation` 未设种子（`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`）；③ `FullSpeed` 并发完成顺序影响归约（`AutoEvoRun.cs:673`）；④ 动态字典迭代。本作：所有随机 `hash(worldSeed, Purpose::AutoEvo, generation, regionId, speciesId, step)`；并行只读、结果按 `(variantId)` 排序归约；每区域独立缓存与子种子；测试“固定种子跑 100 代 → 状态哈希金值”。
 - **默认关闭的验收**：`auto_evo.enabled=false` 时，`AutoEvo` 不产生任何随机调用、不写任何字段、`world_hash` 与关闭前一致；`ExternalEffect` 仍可记录但仅在启用时才被消费（或直接丢弃并记 `Fact::AutoEvoSkipped`）。
 
 ### 4.6 生态事件与文明/灾害的接口
@@ -972,7 +972,7 @@ pub struct LifeArchive { pub person: PersonId, pub born: Tick, pub died: Option<
 
 ### 5.6 观察者投影与 `Belief`：世界事实 ≠ 个人所知
 
-- **投影而非双写**（C16-08）：事件提交后，对**重大**事件向 1 跳亲密关系追加观察：父母/子女/道侣权重 90、义兄弟/师徒 70（`28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58`）；读取时按观察者重写文本（“你得知 X 被 Y 所杀”，`src/classes/event_renderer.py:10-42`）；查询 = `own events ∪ observations`（`28-cultivation-world-sim:src/classes/event_storage.py:91-150`）。多跳流言为 Nice（N2，按衰减队列异步，容量上限，`16-veloren:rtsim/src/data/report.rs:25-63` 的 TTL + 容量上限参考：NPC 128/阵营 1024）。
+- **投影而非双写**（C16-08）：事件提交后，对**重大**事件向 1 跳亲密关系追加观察：父母/子女/道侣权重 90、义兄弟/师徒 70（`28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58`）；读取时按观察者重写文本（“你得知 X 被 Y 所杀”，`28-cultivation-world-sim:src/classes/event_renderer.py:10-42`）；查询 = `own events ∪ observations`（`28-cultivation-world-sim:src/classes/event_storage.py:91-150`）。多跳流言为 Nice（N2，按衰减队列异步，容量上限，`16-veloren:rtsim/src/data/report.rs:25-63` 的 TTL + 容量上限参考：NPC 128/阵营 1024）。
 - **`Belief`（草案 06 §7.2）**：`{subject: Person/Place/Item/Town/Lineage, kind: Known|Rumor|Seen|Trust|Fear, confidence 0..100, learned_at, source: Seen|Heard|Told|Inferred, fact_id: Option<EventId>, expires: Option<Tick>}`；`BeliefStore` 每实体 `SmallVec<Belief, 16>`，超出按 `confidence` 淘汰；传闻到期删除。**硬约束：决策层只读 `belief`，禁止读 `history.events`**（`草案:06-人类个体与家庭.md:404-425`）——“世界只认事实，生物只认感知”。
 - **隐私/可见性**：`EventRecord.flags.visibility ∈ {fact, rumor}`；`Chronicle` 是上帝全知与玩家视图；角色侧只看到 own/observed；UI 提供“世界事实 / 他所知”双栏。
 
@@ -1018,7 +1018,7 @@ pub struct HistoryState {
 
 ### 6.1 为什么必须自建、以及“它不是谁”
 
-- **现状**：42 份项目材料里 **Story Sifting 零实现**——`27-neighborly` 明确没有模式/过滤器/重要性排序（`reports/27-neighborly/SUMMARY.md:13`）；`37-procgen-links` 对 Tarn Adams/Story Sifting 检索 0 命中（`reports/37-procgen-links/external/27-dwarf-fortress-tarn-adams-in-repo.md:5-21`）；`28-cultivation-world-sim` 的 `StoryEventService` 是“按概率触发扩写”，不是事后筛选（`src/classes/story_event_service.py:16-60`）；`29-phos` 的 `future_events` 是延迟后果（`PendingConsequence`），不是 sifting。
+- **现状**：42 份项目材料里 **Story Sifting 零实现**——`27-neighborly` 明确没有模式/过滤器/重要性排序（`reports/27-neighborly/SUMMARY.md:13`）；`37-procgen-links` 对 Tarn Adams/Story Sifting 检索 0 命中（`reports/37-procgen-links/external/27-dwarf-fortress-tarn-adams-in-repo.md:5-21`）；`28-cultivation-world-sim` 的 `StoryEventService` 是“按概率触发扩写”，不是事后筛选（`28-cultivation-world-sim:src/classes/story_event_service.py:16-60`）；`29-phos` 的 `future_events` 是延迟后果（`PendingConsequence`），不是 sifting。
 - **定义**：涌现叙事 = 事件史 + **事后筛选**。三层组成：① **模式 DSL**（角色绑定、时间窗、事件序列、因果链 `parent_seq`、聚合 `count>=n`/`distinct`）；② **重要性评分 `salience`**（稀有度/中心度/后果/波及数/时间跨度/永久加成）；③ **叙事化**：模板（`text_key + args`）或 LLM 只读 `thread + event IDs`，输出落 `NarrativeRecord`，**永不回写事件**。**LLM 叙事永远不是 sifting 的输入**（专题 16 C16-13；专题 17 避坑 20）。
 - **展开关系**：sifting 的输入是 `EventLedger`（`seq` 单调）；sifting 只读不写事实；结果 `StoryThread` 是派生表，可重建，不进 `world_hash`（但入档以便面板稳定）；`cursor` 入档以便增量续跑。
 

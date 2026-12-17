@@ -437,7 +437,7 @@
 8. **内容 lint 误报与作者接受度**：Q14 未测；`R-CR` §6.5 的平衡区间是 `[设计建议]`，DPS/TTK/体速/litter/gestation 阈值可能在真实内容上误报。风险：lint 过严会阻断作者；P2 默认 warning、CI 可升 error、按 `--severity-map` 调整。
 9. **与 I-02 的权重表资产边界**：I-02 未裁决（`INBOX.md` 2026-12-17T18:45 idea-02 条目建议“权重表作为内容资产”）；若 I-02 采纳，I-03 需增加 `weights/*.ron` 或 `behavior_params` 的 schema/校验/哈希，但当前不设计。风险：I-02 先落地时若字段命名与 `CreatureDef` 不一致，会返工。
 10. **与 I-01 的 `mod.ron` 合并清单**：I-01 C-lite deferred，`scripts` 段字段未定；P0/P1 的 `mod.ron` 解析需允许 `scripts` 作为“未知顶层段白名单”共存，但 strict 模式下其他未知顶层段应报错。风险：I-01 重访时若字段名变化，需同步 `wb_mod` 清单 schema（探索 Q15）。
-11. **本地化 Fluent 集成成本**：Q8 未测；`fluent-bundle 0.16` 在无头/BeVy 环境的加载/回退/伪本地化/占位符校验、CSV 导出工具是否自写未定。风险：Fluent 语法学习成本 vs Minecraft 式扁平 JSON 的简单性（探索 §6.2 子决策表）；P1 可先支持简单子集。
+11. **本地化 Fluent 集成成本**：Q8 未测；`fluent-bundle 0.16` 在无头/Bevy 环境的加载/回退/伪本地化/占位符校验、CSV 导出工具是否自写未定。风险：Fluent 语法学习成本 vs Minecraft 式扁平 JSON 的简单性（探索 §6.2 子决策表）；P1 可先支持简单子集。
 12. **生成物的 CI 成本与开发者体验**：`content gen --check` 在 schema 高频变动期可能频繁失败；生成物入库会增大 diff。风险：若 P1 触发时 schema 仍未稳定，应暂缓生成，回到手写字段表 + `validate --watch`（见 §5.3 降级条件）。
 13. **外部工具版本漂移**：LDtk JSON 1.5.3 有 planned deprecations（W-31）；Tiled 1.12.2、Aseprite CLI 版本随上游变化；导入适配归 18/25 章，需锁定版本并在 CI 做 fixture 往返测试。风险：外部格式升级导致地图/美术导入失败，不影响内容主格式（RON）。
 14. **规则求值/内容加载与 4 ms 预算的分账**：`prototype-results.md:20` 显示 1024² 全量 CA 1.79 ms/tick 已占 4 ms 的 45%；`R-CR` §7.2 规则求值 0.35–0.7 ms/tick 为 `[设计估算]`；内容规模档 C0/C1/C2 的预算需 13 章统一（`INBOX.md` 2026-12-17T22:05 perf-budget 条目亦提醒 PathQueue 1.0 ms 与 planning 0.80 ms 的冲突）。风险：内容 API 的索引/校验/热重载若进入 tick 路径（不应进入），会挤占预算；本文硬约束已限定校验/编译只在加载期，运行期只读 `ContentDb`。

@@ -406,13 +406,13 @@ impl Dice {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum AttackEffect {
     ApplyEffect(String, Q12, u32),
     Knockdown(u8),
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AttackDef {
     pub id: String,
@@ -454,7 +454,7 @@ pub struct Reproduce {
     pub mode: ReproMode,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Diet {
     Plant(String),
     Seeds,
@@ -590,7 +590,7 @@ pub struct Tame {
     pub rideable: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Variant {
     pub name: String,
@@ -603,7 +603,7 @@ pub struct Variant {
     pub patch: Vec<PatchOp>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stage {
     pub id: String,
@@ -613,7 +613,7 @@ pub struct Stage {
     pub patch: Vec<PatchOp>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum PatchOp {
     ReplaceNum { path: String, value: i64 },
     ReplaceStr { path: String, value: String },

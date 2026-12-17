@@ -1,0 +1,114 @@
+=== script-bench: Rhai 1.27 vs wasmi 2.0.6 vs wasmtime 51.0.1 | 同一生物决策逻辑 | 2026-12-17 ===
+HW CPU=12th Gen Intel(R) Core(TM) i7-12700H | Cores=14 | Logical=20 | L3=24576 | RAM_GiB=15.8 | OS=Microsoft Windows 11 ��ͥ�� ���İ� 10.0.26100
+ENV available_parallelism=20
+INPUTS n=131072 gen_ms=22.4 reference_checksum=1857497
+--- ENGINE rhai ---
+LOAD rhai engine_new_us=179.50
+LOAD rhai compile_us=74.20 src_bytes=2378
+LOAD rhai scope4_new_ns=200.0
+MEM rhai scope4_private_bytes=512 (10k scopes, 4 i64 vars)
+CHECK rhai think_vs_reference mismatches=0 inputs=131072
+STATE rhai scope_vars_persist_pass=true a_out=[10,20,30,35] a_mem=35 a_calls=4 b_out=[7] b_mem=7 b_calls=1
+LIMIT rhai think_max_ops=743 (min max_operations where all inputs pass; fails@exact=1 fails@exact-1=2)
+LIMIT rhai spin max_operations=10000 err={"ErrorTooManyOperations"} median_us=323.4 iters=20
+LIMIT rhai spin max_operations=50000 err={"ErrorTooManyOperations"} median_us=1484.0 iters=20
+LIMIT rhai think max_operations=10000 errors=0 inputs=131072
+LIMIT rhai think max_operations=50000 errors=0 inputs=131072
+CALL rhai mode=think(ops=0) n=100 mean_ns=15781.0 reps=20
+CALL rhai mode=think(ops=0) n=1000 mean_ns=16166.0 reps=10
+CALL rhai mode=think(ops=0) n=10000 mean_ns=18810.2 reps=5
+CALL rhai mode=think(ops=0) n=100000 mean_ns=17070.0 reps=3
+DIST rhai mode=think(ops=0) samples=10000 min_ns=12600 median_ns=14600 p95_ns=16200 p99_ns=21000 max_ns=237600
+CALL rhai mode=think(ops=50000) n=100 mean_ns=15962.5 reps=20
+CALL rhai mode=think(ops=50000) n=1000 mean_ns=15398.6 reps=10
+CALL rhai mode=think(ops=50000) n=10000 mean_ns=15208.0 reps=5
+CALL rhai mode=think(ops=50000) n=100000 mean_ns=16252.1 reps=3
+DIST rhai mode=think(ops=50000) samples=10000 min_ns=14600 median_ns=16900 p95_ns=26500 p99_ns=43400 max_ns=382900
+CALL rhai mode=nop n=100 mean_ns=104.0 reps=20
+CALL rhai mode=nop n=1000 mean_ns=104.2 reps=10
+CALL rhai mode=nop n=10000 mean_ns=103.5 reps=5
+CALL rhai mode=nop n=100000 mean_ns=109.4 reps=3
+DIST rhai mode=nop samples=10000 min_ns=100 median_ns=100 p95_ns=200 p99_ns=200 max_ns=17100
+BATCH rhai mode=think(ops=0) n_per_tick=100 ticks=1000 median_ms=1.5649 p95_ms=1.8093 p99_ms=2.1328 pct_of_4ms=39.12
+BATCH rhai mode=think(ops=0) n_per_tick=1000 ticks=300 median_ms=16.7794 p95_ms=24.8280 p99_ms=26.4524 pct_of_4ms=419.49
+BATCH rhai mode=think(ops=0) n_per_tick=4000 ticks=100 median_ms=75.6093 p95_ms=97.2725 p99_ms=101.3839 pct_of_4ms=1890.23
+BATCH rhai mode=think(ops=50000) n_per_tick=100 ticks=1000 median_ms=1.5925 p95_ms=2.3902 p99_ms=2.7355 pct_of_4ms=39.81
+BATCH rhai mode=think(ops=50000) n_per_tick=1000 ticks=300 median_ms=16.3305 p95_ms=21.2071 p99_ms=24.3980 pct_of_4ms=408.26
+BATCH rhai mode=think(ops=50000) n_per_tick=4000 ticks=100 median_ms=70.2101 p95_ms=97.4133 p99_ms=100.6012 pct_of_4ms=1755.25
+--- ENGINE wasmi ---
+LOAD wasmi wasm_bytes=703
+LOAD wasmi engine_new_us=0.10
+LOAD wasmi module_compile_us_median=6.25 first=207.00
+LOAD wasmi instance_create_us_median=43.95 p95=75.00 (Store+Instance, 1000x)
+MEM wasmi per_instance_private_bytes=69587 (1000 live instances, 1-page memory = 65536 B min)
+CHECK wasmi think_vs_reference mismatches=0 inputs=131072 rerun_state_mismatches=1
+LIMIT wasmi think_fuel_per_call min=745 max=3699 avg=823.46 (consume_fuel=true, floats=false)
+LIMIT wasmi spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=4.6 iters=20
+LIMIT wasmi spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=23.7 iters=20
+LIMIT wasmi think fuel=10000 errors=0 out_of_fuel=0 inputs=131072
+LIMIT wasmi think fuel=50000 errors=0 out_of_fuel=0 inputs=131072
+CALL wasmi mode=think(nofuel) n=100 mean_ns=384.0 reps=20
+CALL wasmi mode=think(nofuel) n=1000 mean_ns=400.0 reps=10
+CALL wasmi mode=think(nofuel) n=10000 mean_ns=383.8 reps=5
+CALL wasmi mode=think(nofuel) n=100000 mean_ns=448.0 reps=3
+DIST wasmi mode=think(nofuel) samples=10000 min_ns=300 median_ns=500 p95_ns=700 p99_ns=900 max_ns=290200
+CALL wasmi mode=think(fuel,fixed) n=100 mean_ns=402.0 reps=20
+CALL wasmi mode=think(fuel,fixed) n=1000 mean_ns=419.5 reps=10
+CALL wasmi mode=think(fuel,fixed) n=10000 mean_ns=451.4 reps=5
+CALL wasmi mode=think(fuel,fixed) n=100000 mean_ns=463.7 reps=3
+DIST wasmi mode=think(fuel,fixed) samples=10000 min_ns=300 median_ns=400 p95_ns=600 p99_ns=1200 max_ns=58200
+CALL wasmi mode=think(fuel,reset20k) n=100 mean_ns=431.0 reps=20
+CALL wasmi mode=think(fuel,reset20k) n=1000 mean_ns=417.8 reps=10
+CALL wasmi mode=think(fuel,reset20k) n=10000 mean_ns=480.8 reps=5
+CALL wasmi mode=think(fuel,reset20k) n=100000 mean_ns=409.1 reps=3
+DIST wasmi mode=think(fuel,reset20k) samples=10000 min_ns=300 median_ns=400 p95_ns=400 p99_ns=500 max_ns=6600
+CALL wasmi mode=nop(nofuel) n=100 mean_ns=50.0 reps=20
+CALL wasmi mode=nop(nofuel) n=1000 mean_ns=50.0 reps=10
+CALL wasmi mode=nop(nofuel) n=10000 mean_ns=52.3 reps=5
+CALL wasmi mode=nop(nofuel) n=100000 mean_ns=68.4 reps=3
+DIST wasmi mode=nop(nofuel) samples=10000 min_ns=0 median_ns=100 p95_ns=200 p99_ns=200 max_ns=17000
+BATCH wasmi mode=think(fuel,reset20k) n_per_tick=100 ticks=1000 median_ms=0.0351 p95_ms=0.0720 p99_ms=0.0933 pct_of_4ms=0.88
+BATCH wasmi mode=think(fuel,reset20k) n_per_tick=1000 ticks=300 median_ms=0.3563 p95_ms=0.6670 p99_ms=0.7783 pct_of_4ms=8.91
+BATCH wasmi mode=think(fuel,reset20k) n_per_tick=4000 ticks=100 median_ms=1.4742 p95_ms=2.3455 p99_ms=2.5298 pct_of_4ms=36.86
+BATCH wasmi mode=think(nofuel) n_per_tick=100 ticks=1000 median_ms=0.0325 p95_ms=0.0427 p99_ms=0.0584 pct_of_4ms=0.81
+BATCH wasmi mode=think(nofuel) n_per_tick=1000 ticks=300 median_ms=0.3238 p95_ms=0.4484 p99_ms=0.4759 pct_of_4ms=8.09
+BATCH wasmi mode=think(nofuel) n_per_tick=4000 ticks=100 median_ms=1.7851 p95_ms=1.9665 p99_ms=2.1235 pct_of_4ms=44.63
+--- ENGINE wasmtime ---
+LOAD wasmtime wasm_bytes=703
+LOAD wasmtime engine_new_us=4.40
+LOAD wasmtime module_compile_ms_median=2.552 first=5.935
+LOAD wasmtime instance_create_us_median=10.30 p95=25.20 (Store+Instance, 500x)
+MEM wasmtime per_instance_private_bytes=79380 (500 live instances, 1-page memory = 65536 B min)
+CHECK wasmtime think_vs_reference mismatches=0 inputs=131072 rerun_state_mismatches=0
+LIMIT wasmtime think_fuel_per_call min=658 max=784 avg=722.83 (consume_fuel=true)
+LIMIT wasmtime spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=3.4 iters=20
+LIMIT wasmtime spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=11.1 iters=20
+LIMIT wasmtime think fuel=10000 errors=0 out_of_fuel=0 inputs=131072
+LIMIT wasmtime think fuel=50000 errors=0 out_of_fuel=0 inputs=131072
+CALL wasmtime mode=think(nofuel) n=100 mean_ns=125.5 reps=20
+CALL wasmtime mode=think(nofuel) n=1000 mean_ns=133.9 reps=10
+CALL wasmtime mode=think(nofuel) n=10000 mean_ns=130.1 reps=5
+CALL wasmtime mode=think(nofuel) n=100000 mean_ns=127.8 reps=3
+DIST wasmtime mode=think(nofuel) samples=10000 min_ns=0 median_ns=200 p95_ns=200 p99_ns=300 max_ns=5800
+CALL wasmtime mode=think(fuel,fixed) n=100 mean_ns=175.5 reps=20
+CALL wasmtime mode=think(fuel,fixed) n=1000 mean_ns=162.9 reps=10
+CALL wasmtime mode=think(fuel,fixed) n=10000 mean_ns=159.1 reps=5
+CALL wasmtime mode=think(fuel,fixed) n=100000 mean_ns=123.1 reps=3
+DIST wasmtime mode=think(fuel,fixed) samples=10000 min_ns=0 median_ns=100 p95_ns=200 p99_ns=200 max_ns=13700
+CALL wasmtime mode=think(fuel,reset20k) n=100 mean_ns=113.0 reps=20
+CALL wasmtime mode=think(fuel,reset20k) n=1000 mean_ns=110.0 reps=10
+CALL wasmtime mode=think(fuel,reset20k) n=10000 mean_ns=112.2 reps=5
+CALL wasmtime mode=think(fuel,reset20k) n=100000 mean_ns=114.7 reps=3
+DIST wasmtime mode=think(fuel,reset20k) samples=10000 min_ns=0 median_ns=100 p95_ns=200 p99_ns=200 max_ns=4900
+CALL wasmtime mode=nop(nofuel) n=100 mean_ns=14.0 reps=20
+CALL wasmtime mode=nop(nofuel) n=1000 mean_ns=13.8 reps=10
+CALL wasmtime mode=nop(nofuel) n=10000 mean_ns=13.7 reps=5
+CALL wasmtime mode=nop(nofuel) n=100000 mean_ns=13.9 reps=3
+DIST wasmtime mode=nop(nofuel) samples=10000 min_ns=0 median_ns=0 p95_ns=100 p99_ns=100 max_ns=1000
+BATCH wasmtime mode=think(fuel,reset20k) n_per_tick=100 ticks=1000 median_ms=0.0112 p95_ms=0.0142 p99_ms=0.0185 pct_of_4ms=0.28
+BATCH wasmtime mode=think(fuel,reset20k) n_per_tick=1000 ticks=300 median_ms=0.1126 p95_ms=0.1277 p99_ms=0.1549 pct_of_4ms=2.81
+BATCH wasmtime mode=think(fuel,reset20k) n_per_tick=4000 ticks=100 median_ms=0.4520 p95_ms=0.6074 p99_ms=0.6678 pct_of_4ms=11.30
+BATCH wasmtime mode=think(nofuel) n_per_tick=100 ticks=1000 median_ms=0.0106 p95_ms=0.0151 p99_ms=0.0206 pct_of_4ms=0.27
+BATCH wasmtime mode=think(nofuel) n_per_tick=1000 ticks=300 median_ms=0.1065 p95_ms=0.1509 p99_ms=0.1586 pct_of_4ms=2.66
+BATCH wasmtime mode=think(nofuel) n_per_tick=4000 ticks=100 median_ms=0.4284 p95_ms=0.6104 p99_ms=0.6252 pct_of_4ms=10.71
+=== done ===

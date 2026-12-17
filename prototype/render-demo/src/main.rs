@@ -348,7 +348,7 @@ fn cmd_bench(flag: &dyn Fn(&str) -> Option<String>, has: &dyn Fn(&str) -> bool) 
     let out_path = PathBuf::from(flag("--out").unwrap_or_else(|| "results/bench.json".into()));
     let quick = has("--quick");
     let frames: usize = flag("--frames").and_then(|s| s.parse().ok()).unwrap_or(if quick { 60 } else { 200 });
-    let warmup = 20usize;
+    let warmup = 60usize;
     let gpu = init_gpu()?;
     let host = host_info(&gpu);
     let build = build_info();

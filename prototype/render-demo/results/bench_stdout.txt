@@ -1,0 +1,48 @@
+=== render-demo 基准（wgpu 31.0.1）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H cores=14 logical=20 RAM=15.8GiB OS=Microsoft Windows 11 家庭版 中文版 10.0.26100
+gpu: NVIDIA GeForce RTX 3060 Laptop GPU | backend=Vulkan type=DiscreteGpu | TIMESTAMP_QUERY=true
+driver: NVIDIA GeForce RTX 3060 Laptop GPU (driver 560.94)
+frames=200 warmup=20 (串行每帧 submit+poll；GPU 时间为批量提交时间戳查询)
+
+[rt640-instanced-merged-ysort          ] N= 1000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.004/ 0.069/ 0.013/ 0.167 ms | 串行 P50= 0.417 P95= 0.677 P99= 1.887 ms 1%low=530.0 FPS | GPU P95= 0.276 ms (scene 0.172 light 0.000 up 0.167) | pipe= 0.249 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-unsorted       ] N= 1000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.003/ 0.000/ 0.007/ 0.120 ms | 串行 P50= 0.357 P95= 0.609 P99= 1.807 ms 1%low=553.3 FPS | GPU P95= 0.289 ms (scene 0.142 light 0.000 up 0.160) | pipe= 0.201 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-ysort           ] N= 1000 draws=  736 | CPU(upd/sort/build/sub) P95= 0.003/ 0.047/ 0.011/ 0.173 ms | 串行 P50= 0.407 P95= 0.708 P99= 0.812 ms 1%low=1231.2 FPS | GPU P95= 0.260 ms (scene 0.142 light 0.000 up 0.144) | pipe= 0.194 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-bucketed        ] N= 1000 draws=    8 | CPU(upd/sort/build/sub) P95= 0.003/ 0.061/ 0.008/ 0.147 ms | 串行 P50= 0.324 P95= 0.756 P99= 1.303 ms 1%low=767.5 FPS | GPU P95= 0.243 ms (scene 0.112 light 0.000 up 0.070) | pipe= 0.165 ms | 60fps(serial/gpu)=true/true
+[rt640-per-sprite-draw                 ] N= 1000 draws= 1004 | CPU(upd/sort/build/sub) P95= 0.004/ 0.082/ 0.014/ 0.336 ms | 串行 P50= 0.460 P95= 0.829 P99= 2.219 ms 1%low=450.6 FPS | GPU P95= 0.225 ms (scene 0.134 light 0.000 up 0.150) | pipe= 0.174 ms | 60fps(serial/gpu)=true/true
+[native1280-instanced-merged-ysort     ] N= 1000 draws=    4 | CPU(upd/sort/build/sub) P95= 0.004/ 0.075/ 0.014/ 0.136 ms | 串行 P50= 0.335 P95= 0.477 P99= 0.539 ms 1%low=1856.7 FPS | GPU P95= 0.196 ms (scene 0.196 light 0.000 up 0.000) | pipe= 0.139 ms | 60fps(serial/gpu)=true/true
+[rt480x270-instanced-merged-ysort      ] N= 1000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.004/ 0.073/ 0.013/ 0.184 ms | 串行 P50= 0.306 P95= 0.510 P99= 1.389 ms 1%low=720.0 FPS | GPU P95= 0.068 ms (scene 0.040 light 0.000 up 0.028) | pipe= 0.138 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort-L64      ] N= 1000 draws=    6 | CPU(upd/sort/build/sub) P95= 0.004/ 0.060/ 0.011/ 0.162 ms | 串行 P50= 0.681 P95= 0.926 P99= 1.661 ms 1%low=602.1 FPS | GPU P95= 0.248 ms (scene 0.024 light 0.205 up 0.020) | pipe= 0.304 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort          ] N= 5000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.012/ 0.068/ 0.041/ 0.144 ms | 串行 P50= 0.369 P95= 0.434 P99= 0.604 ms 1%low=1656.2 FPS | GPU P95= 0.081 ms (scene 0.060 light 0.000 up 0.020) | pipe= 0.134 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-unsorted       ] N= 5000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.012/ 0.001/ 0.040/ 0.135 ms | 串行 P50= 0.260 P95= 0.354 P99= 0.407 ms 1%low=2457.0 FPS | GPU P95= 0.058 ms (scene 0.043 light 0.000 up 0.015) | pipe= 0.099 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-ysort           ] N= 5000 draws= 3721 | CPU(upd/sort/build/sub) P95= 0.013/ 0.069/ 0.064/ 0.437 ms | 串行 P50= 0.577 P95= 0.772 P99= 0.927 ms 1%low=1078.5 FPS | GPU P95= 0.075 ms (scene 0.060 light 0.000 up 0.015) | pipe= 0.266 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-bucketed        ] N= 5000 draws=    8 | CPU(upd/sort/build/sub) P95= 0.012/ 0.067/ 0.041/ 0.135 ms | 串行 P50= 0.333 P95= 0.399 P99= 0.523 ms 1%low=1911.7 FPS | GPU P95= 0.059 ms (scene 0.044 light 0.000 up 0.015) | pipe= 0.101 ms | 60fps(serial/gpu)=true/true
+[rt640-per-sprite-draw                 ] N= 5000 draws= 5004 | CPU(upd/sort/build/sub) P95= 0.013/ 0.076/ 0.053/ 0.491 ms | 串行 P50= 0.636 P95= 0.963 P99= 1.116 ms 1%low=895.7 FPS | GPU P95= 0.080 ms (scene 0.065 light 0.000 up 0.015) | pipe= 0.316 ms | 60fps(serial/gpu)=true/true
+[native1280-instanced-merged-ysort     ] N= 5000 draws=    4 | CPU(upd/sort/build/sub) P95= 0.013/ 0.072/ 0.049/ 0.130 ms | 串行 P50= 0.394 P95= 0.507 P99= 0.603 ms 1%low=1657.3 FPS | GPU P95= 0.131 ms (scene 0.131 light 0.000 up 0.000) | pipe= 0.155 ms | 60fps(serial/gpu)=true/true
+[rt480x270-instanced-merged-ysort      ] N= 5000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.012/ 0.063/ 0.046/ 0.141 ms | 串行 P50= 0.327 P95= 0.422 P99= 0.477 ms 1%low=2095.1 FPS | GPU P95= 0.055 ms (scene 0.041 light 0.000 up 0.014) | pipe= 0.096 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort-L64      ] N= 5000 draws=    6 | CPU(upd/sort/build/sub) P95= 0.021/ 0.069/ 0.046/ 0.158 ms | 串行 P50= 0.482 P95= 0.624 P99= 0.787 ms 1%low=1271.0 FPS | GPU P95= 0.188 ms (scene 0.041 light 0.135 up 0.013) | pipe= 0.228 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort          ] N=20000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.061/ 0.126/ 0.189/ 0.282 ms | 串行 P50= 0.727 P95= 0.976 P99= 1.467 ms 1%low=681.8 FPS | GPU P95= 0.150 ms (scene 0.137 light 0.000 up 0.013) | pipe= 0.189 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-unsorted       ] N=20000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.063/ 0.003/ 0.208/ 0.289 ms | 串行 P50= 0.603 P95= 0.838 P99= 1.037 ms 1%low=964.8 FPS | GPU P95= 0.151 ms (scene 0.137 light 0.000 up 0.013) | pipe= 0.189 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-ysort           ] N=20000 draws=14990 | CPU(upd/sort/build/sub) P95= 0.068/ 0.138/ 0.229/ 1.188 ms | 串行 P50= 1.651 P95= 1.961 P99= 2.227 ms 1%low=449.0 FPS | GPU P95= 0.191 ms (scene 0.178 light 0.000 up 0.013) | pipe= 0.866 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-4page-bucketed        ] N=20000 draws=    8 | CPU(upd/sort/build/sub) P95= 0.079/ 0.234/ 0.333/ 0.365 ms | 串行 P50= 0.809 P95= 1.270 P99= 1.568 ms 1%low=637.8 FPS | GPU P95= 0.156 ms (scene 0.142 light 0.000 up 0.013) | pipe= 0.194 ms | 60fps(serial/gpu)=true/true
+[rt640-per-sprite-draw                 ] N=20000 draws=20004 | CPU(upd/sort/build/sub) P95= 0.076/ 0.159/ 0.218/ 2.318 ms | 串行 P50= 2.318 P95= 3.041 P99= 3.776 ms 1%low=264.8 FPS | GPU P95= 0.206 ms (scene 0.194 light 0.000 up 0.013) | pipe= 1.515 ms | 60fps(serial/gpu)=true/true
+[native1280-instanced-merged-ysort     ] N=20000 draws=    4 | CPU(upd/sort/build/sub) P95= 0.063/ 0.130/ 0.184/ 0.229 ms | 串行 P50= 0.994 P95= 1.115 P99= 1.362 ms 1%low=734.3 FPS | GPU P95= 0.420 ms (scene 0.420 light 0.000 up 0.000) | pipe= 0.440 ms | 60fps(serial/gpu)=true/true
+[rt480x270-instanced-merged-ysort      ] N=20000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.064/ 0.159/ 0.242/ 0.305 ms | 串行 P50= 0.741 P95= 1.006 P99= 1.182 ms 1%low=845.7 FPS | GPU P95= 0.158 ms (scene 0.145 light 0.000 up 0.013) | pipe= 0.200 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort-L64      ] N=20000 draws=    6 | CPU(upd/sort/build/sub) P95= 0.071/ 0.151/ 0.199/ 0.328 ms | 串行 P50= 0.900 P95= 1.096 P99= 1.330 ms 1%low=752.1 FPS | GPU P95= 0.280 ms (scene 0.145 light 0.126 up 0.013) | pipe= 0.325 ms | 60fps(serial/gpu)=true/true
+[rt640-instanced-merged-ysort-L128     ] N=20000 draws=    6 | CPU(upd/sort/build/sub) P95= 0.058/ 0.139/ 0.190/ 0.295 ms | 串行 P50= 1.045 P95= 1.312 P99= 1.481 ms 1%low=675.2 FPS | GPU P95= 0.411 ms (scene 0.150 light 0.265 up 0.013) | pipe= 0.442 ms | 60fps(serial/gpu)=true/true
+[native1280-instanced-merged-ysort-L64 ] N=20000 draws=    5 | CPU(upd/sort/build/sub) P95= 0.078/ 0.209/ 0.284/ 0.350 ms | 串行 P50= 1.752 P95= 2.099 P99= 2.586 ms 1%low=386.7 FPS | GPU P95= 1.161 ms (scene 0.506 light 0.654 up 0.000) | pipe= 1.197 ms | 60fps(serial/gpu)=true/true
+[rt640-tiles-only-N0                   ] N=    0 draws=    4 | CPU(upd/sort/build/sub) P95= 0.000/ 0.000/ 0.000/ 0.086 ms | 串行 P50= 0.116 P95= 0.163 P99= 0.201 ms 1%low=4962.8 FPS | GPU P95= 0.023 ms (scene 0.009 light 0.000 up 0.013) | pipe= 0.059 ms | 60fps(serial/gpu)=true/true
+
+## 排序/实例构建微基准（200 次均值）
+N= 1000 | fill_keys=0.0013 ms | 16-bit 基数排序=0.0434 ms | std sort_unstable=0.0085 ms | 构建 48B 实例=0.0075 ms
+N= 5000 | fill_keys=0.0063 ms | 16-bit 基数排序=0.0503 ms | std sort_unstable=0.0577 ms | 构建 48B 实例=0.0381 ms
+N=20000 | fill_keys=0.0253 ms | 16-bit 基数排序=0.1252 ms | std sort_unstable=0.3932 ms | 构建 48B 实例=0.1570 ms
+
+## CPU 软渲染填充率基准（单线程 RGBA8）
+N= 1000  640x 360 x1 | scene P50=   1.67 P95=   1.78 ms | upscale= 0.00 ms | total P50=   1.67 ms (600.0 FPS) | 混合   0.4 Mpix/帧 ( 1.9x 屏) | 0.257 Gpix/s
+N= 5000  640x 360 x1 | scene P50=   4.93 P95=   5.04 ms | upscale= 0.00 ms | total P50=   4.93 ms (202.8 FPS) | 混合   1.1 Mpix/帧 ( 5.0x 屏) | 0.233 Gpix/s
+N=20000  640x 360 x1 | scene P50=  18.84 P95=  27.78 ms | upscale= 0.00 ms | total P50=  18.84 ms ( 53.1 FPS) | 混合   3.8 Mpix/帧 (16.7x 屏) | 0.204 Gpix/s
+N= 1000 1280x 720 x2 | scene P50=   9.47 P95=  10.86 ms | upscale= 1.27 ms | total P50=  10.76 ms ( 93.0 FPS) | 混合   1.7 Mpix/帧 ( 1.9x 屏) | 0.159 Gpix/s
+N= 5000 1280x 720 x2 | scene P50=  23.54 P95=  32.46 ms | upscale= 1.17 ms | total P50=  24.91 ms ( 40.1 FPS) | 混合   4.6 Mpix/帧 ( 5.0x 屏) | 0.184 Gpix/s
+N=20000 1280x 720 x2 | scene P50=  83.21 P95= 101.48 ms | upscale= 0.92 ms | total P50=  84.34 ms ( 11.9 FPS) | 混合  15.4 Mpix/帧 (16.7x 屏) | 0.183 Gpix/s
+
+已写出 results/bench.json

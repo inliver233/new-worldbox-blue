@@ -150,44 +150,45 @@ pub fn generate(reg: &Registry, n_creatures: usize, n_rules: usize, seed: u64) -
 
     let mut creature_files: Vec<(String, String)> = Vec::with_capacity(n_creatures);
     let mut tpl_ids: Vec<String> = Vec::new();
+    let mut tpl_defs: Vec<CreatureDef> = Vec::new();
 
-    // 2) 模板：每个原型取一个 seed 生成完整定义后标 abstract
+    // 2) 模板：每个原型取一个独立 seed 生成完整定义后标 abstract（保存下来供子定义 strip 相同字段）
     for (ti, arch) in ARCHS.iter().take(n_templates).enumerate() {
         let tpl_id = format!("gen_tpl_{ti:02}_{}", arch.name());
-        let mut def = make_creature(arch, &tpl_id, &mut rng, &prey_ids, &state_tables, &items, &biomes, &forage, &extra_tags);
+        let mut trng = Rng::new(seed ^ ((ti as u64 + 1).wrapping_mul(0x9E37_79B9)));
+        let mut def = make_creature(arch, &tpl_id, &mut trng, &prey_ids, &state_tables, &items, &biomes, &forage, &extra_tags);
         def.is_abstract = true;
         def.variants = None;
         def.stages = None;
         def.extends.clear();
-        tpl_ids.push(tpl_id.clone());
+        tpl_ids.push(tpl_id);
         creature_files.push((format!("c{:04}.ron", ti), ser(&def)));
+        tpl_defs.push(def);
     }
 
     // 3) 具体生物
     for i in 0..n_concrete {
         let arch = concrete_arch[i];
         let id = concrete_ids[i].clone();
-        let mut def = make_creature(arch, &id, &mut rng, &prey_ids, &state_tables, &items, &biomes, &forage, &extra_tags);
-        let tpl_idx = ARCHS.iter().position(|a| std::mem::discriminant(a) == std::mem::discriminant(&arch)).unwrap_or(0) % n_templates;
-        let use_tpl = n_templates > 0 && (i % 5) != 0;
+        let mut def = make_creature(&arch, &id, &mut rng, &prey_ids, &state_tables, &items, &biomes, &forage, &extra_tags);
+        let arch_idx = ARCHS.iter().position(|a| std::mem::discriminant(a) == std::mem::discriminant(&arch)).unwrap_or(0);
+        let tpl_idx = arch_idx % n_templates.max(1);
+        let use_tpl = !tpl_defs.is_empty() && (i % 5) != 0;
         if use_tpl {
-            let tpl_id = tpl_ids[tpl_idx].clone();
-            let mut tpl = make_creature(&ARCHS[tpl_idx], &tpl_id, &mut Rng::new(seed ^ (tpl_idx as u64 + 1) * 0xABCD), &prey_ids, &state_tables, &items, &biomes, &forage, &extra_tags);
-            tpl.is_abstract = true;
-            tpl.variants = None;
-            tpl.stages = None;
-            def.extends = vec![tpl_id];
-            def.tags = def.tags.iter().filter(|t| !tpl.tags.contains(t)).cloned().collect();
+            let tpl = &tpl_defs[tpl_idx];
+            def.extends = vec![tpl_ids[tpl_idx].clone()];
+            // 子定义 tags 只写增量（继承时与父并集）
+            let own_tags: Vec<String> = def.tags.iter().filter(|t| !tpl.tags.contains(t)).cloned().collect();
+            def.tags = own_tags;
             // 与模板相同的字段不重复写出（子定义只写差异）
-            strip_same(&mut def, &tpl);
-            // 子定义至少要保留差异化字段；若几乎全同，补一个 hp 覆盖
-            if def.taxonomy.is_none() {
-                def.hp = Some(200 + rng.below(400));
+            strip_same(&mut def, tpl);
+            // 子定义至少要保留差异化字段；若几乎全同，补一个 hp 覆盖并加一个随机标签
+            if def.hp.is_none() && def.taxonomy.is_none() {
+                def.hp = Some(120 + rng.below(400));
             }
-            // 继承后 tags = 父 ∪ 子；随机附加标签放在子
             if !extra_tags.is_empty() && rng.chance(3, 10) {
                 let t = extra_tags[rng.below(extra_tags.len() as u32) as usize].to_string();
-                if !def.tags.contains(&t) {
+                if !def.tags.contains(&t) && !tpl.tags.contains(&t) {
                     def.tags.push(t);
                 }
             }
@@ -393,7 +394,6 @@ fn make_creature(
     let fly = if layers.contains(&Layer::Air) { qr(rng, 2000, 3200) } else { q(0.0) };
     let walk = qr(rng, 900, 1400);
     let run = qr(rng, 2000, 3200);
-    let walk = if run < walk { walk } else { walk };
 
     let attack_dmg = match arch {
         Arch::Myth => Dice(4, 10, 14),
@@ -729,36 +729,28 @@ fn pick_species(rng: &mut Rng, any_ids: &[String], prey_ids: &[String], prey: bo
     }
 }
 
+fn pick_dmg(rng: &mut Rng) -> DmgType {
+    match rng.below(6) {
+        0 => DmgType::Fire,
+        1 => DmgType::Ice,
+        2 => DmgType::Poison,
+        3 => DmgType::Magic,
+        4 => DmgType::Holy,
+        _ => DmgType::Bash,
+    }
+}
+
 fn mk_effect(rng: &mut Rng, reg: &Registry, any_ids: &[String], prey_ids: &[String], depth: u8) -> Effect {
-    let status = || reg.status_effects[0].clone();
-    let pick_status = |rng: &mut Rng| reg.status_effects[rng.below(reg.status_effects.len() as u32) as usize].clone();
-    let pick_trait = |rng: &mut Rng| reg.traits[rng.below(reg.traits.len() as u32) as usize].clone();
-    let pick_intent = |rng: &mut Rng| reg.intents[rng.below(reg.intents.len() as u32) as usize].clone();
-    let pick_event = |rng: &mut Rng| reg.events[rng.below(reg.events.len() as u32) as usize].clone();
-    let pick_biome = |rng: &mut Rng| reg.biomes[rng.below(reg.biomes.len() as u32) as usize].clone();
-    let pick_item = |rng: &mut Rng| reg.items[rng.below(reg.items.len() as u32) as usize].clone();
-    let pick_tag = |rng: &mut Rng| reg.tags[rng.below(reg.tags.len() as u32) as usize].clone();
-    let _ = status;
-    match rng.below(if depth >= 1 { 18 } else { 24 }) {
-        0 => Effect::PushIntent(pick_intent(rng), Role::Other, rng.range(20, 300) as u32),
-        1 => Effect::ApplyEffect(pick_status(rng), qr(rng, 100, 1000), rng.range(10, 600) as u32),
-        2 => Effect::ApplyEffectTo(Role::Other, pick_status(rng), qr(rng, 100, 1000), rng.range(10, 600) as u32),
-        3 => Effect::Damage(
-            match rng.below(6) {
-                0 => DmgType::Fire,
-                1 => DmgType::Ice,
-                2 => DmgType::Poison,
-                3 => DmgType::Magic,
-                4 => DmgType::Holy,
-                _ => DmgType::Bash,
-            },
-            rng.range(1, 40) as i32,
-        ),
+    let leaf = match rng.below(24) {
+        0 => Effect::PushIntent(reg.intents[rng.below(reg.intents.len() as u32) as usize].clone(), Role::Other, rng.range(20, 300) as u32),
+        1 => Effect::ApplyEffect(reg.status_effects[rng.below(reg.status_effects.len() as u32) as usize].clone(), qr(rng, 100, 1000), rng.range(10, 600) as u32),
+        2 => Effect::ApplyEffectTo(Role::Other, reg.status_effects[rng.below(reg.status_effects.len() as u32) as usize].clone(), qr(rng, 100, 1000), rng.range(10, 600) as u32),
+        3 => Effect::Damage(pick_dmg(rng), rng.range(1, 40) as i32),
         4 => Effect::Heal(Role::SelfRole, rng.range(1, 30) as i32),
         5 => Effect::ScaleDamage(qr(rng, 500, 2000)),
-        6 => Effect::AddTrait(pick_trait(rng)),
-        7 => Effect::RemoveTrait(pick_trait(rng)),
-        8 => Effect::Emit(pick_event(rng)),
+        6 => Effect::AddTrait(reg.traits[rng.below(reg.traits.len() as u32) as usize].clone()),
+        7 => Effect::RemoveTrait(reg.traits[rng.below(reg.traits.len() as u32) as usize].clone()),
+        8 => Effect::Emit(reg.events[rng.below(reg.events.len() as u32) as usize].clone()),
         9 => Effect::Log("rule".into(), format!("gen.rule.{}", rng.below(1000))),
         10 => Effect::Ignite(Role::Other, qr(rng, 100, 900)),
         11 => Effect::Spawn(pick_species(rng, any_ids, prey_ids, true), rng.range(1, 5) as u8, 1),
@@ -768,66 +760,33 @@ fn mk_effect(rng: &mut Rng, reg: &Registry, any_ids: &[String], prey_ids: &[Stri
         15 => Effect::GiveBelief(Role::Other, Role::SelfRole, rng.range(60, 900) as u32),
         16 => Effect::SetFlag(format!("gen_flag_{}", rng.below(50))),
         17 => Effect::ClearFlag(format!("gen_flag_{}", rng.below(50))),
-        18 => Effect::SetIntent(pick_intent(rng)),
-        19 => Effect::Consume(pick_item(rng), rng.range(1, 3) as u16),
-        20 => Effect::Produce(pick_item(rng), rng.range(1, 3) as u16),
+        18 => Effect::SetIntent(reg.intents[rng.below(reg.intents.len() as u32) as usize].clone()),
+        19 => Effect::Consume(reg.items[rng.below(reg.items.len() as u32) as usize].clone(), rng.range(1, 3) as u16),
+        20 => Effect::Produce(reg.items[rng.below(reg.items.len() as u32) as usize].clone(), rng.range(1, 3) as u16),
         21 => Effect::Flee(Role::Other, rng.range(20, 120) as u32),
-        22 => Effect::SetGoal(pick_intent(rng), pick_biome(rng)),
+        22 => Effect::SetGoal(reg.intents[rng.below(reg.intents.len() as u32) as usize].clone(), reg.biomes[rng.below(reg.biomes.len() as u32) as usize].clone()),
         _ => Effect::SetState(reg.states[rng.below(reg.states.len() as u32) as usize].clone()),
-    }
-    .tap_if_leaf(rng, reg, any_ids, prey_ids, depth, pick_status, pick_tag)
-}
-
-trait TapIfLeaf {
-    fn tap_if_leaf(
-        self,
-        rng: &mut Rng,
-        reg: &Registry,
-        any_ids: &[String],
-        prey_ids: &[String],
-        depth: u8,
-        pick_status: impl Fn(&mut Rng) -> String,
-        pick_tag: impl Fn(&mut Rng) -> String,
-    ) -> Effect;
-}
-
-impl TapIfLeaf for Effect {
-    fn tap_if_leaf(
-        self,
-        rng: &mut Rng,
-        reg: &Registry,
-        any_ids: &[String],
-        prey_ids: &[String],
-        depth: u8,
-        pick_status: impl Fn(&mut Rng) -> String,
-        pick_tag: impl Fn(&mut Rng) -> String,
-    ) -> Effect {
-        if depth < 1 && rng.chance(1, 5) {
-            // 在叶子外包一层组合子（If / Chain / ForEach / Chance），增加条件树/效果树的真实嵌套
-            match rng.below(4) {
-                0 => {
-                    let cond = mk_simple_condition(rng, reg);
-                    let b = mk_effect(rng, reg, any_ids, prey_ids, depth + 1);
-                    Effect::If(Box::new(cond), Box::new(self), Box::new(b))
-                }
-                1 => {
-                    let b = mk_effect(rng, reg, any_ids, prey_ids, depth + 1);
-                    Effect::Chain(vec![self, b])
-                }
-                2 => {
-                    let tag = pick_tag(rng);
-                    let inner = Effect::PushIntent(reg.intents[rng.below(reg.intents.len() as u32) as usize].clone(), Role::SelfRole, 120);
-                    let _ = (tag, inner);
-                    Effect::ForEach(Selector::AllIn(rng.range(2, 10) as u8, Box::new(Condition::Tag(pick_tag(rng)))), Box::new(self))
-                }
-                _ => {
-                    let _ = pick_status;
-                    Effect::Chance(qr(rng, 200, 800), Box::new(self))
-                }
+    };
+    if depth < 1 && rng.chance(1, 5) {
+        // 在叶子外包一层组合子（If / Chain / ForEach / Chance），让效果树有真实嵌套
+        match rng.below(4) {
+            0 => {
+                let cond = mk_simple_condition(rng, reg);
+                let b = mk_effect(rng, reg, any_ids, prey_ids, depth + 1);
+                Effect::If(Box::new(cond), Box::new(leaf), Box::new(b))
             }
-        } else {
-            self
+            1 => {
+                let b = mk_effect(rng, reg, any_ids, prey_ids, depth + 1);
+                Effect::Chain(vec![leaf, b])
+            }
+            2 => {
+                let tag = reg.tags[rng.below(reg.tags.len() as u32) as usize].clone();
+                Effect::ForEach(Selector::AllIn(rng.range(2, 10) as u8, Box::new(Condition::Tag(tag))), Box::new(leaf))
+            }
+            _ => Effect::Chance(qr(rng, 200, 800), Box::new(leaf)),
         }
+    } else {
+        leaf
     }
 }
 
