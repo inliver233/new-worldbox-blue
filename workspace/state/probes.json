@@ -287,7 +287,8 @@
       "id": "prototype",
       "probe": "prototype_script_bench",
       "agent": "acbddea60d0df5290",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54.410Z"
     },
     {
       "id": "blueprint",
@@ -341,13 +342,15 @@
       "id": "qa",
       "probe": "decisions_redteam_review",
       "agent": "af60be2140f86efe4",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54.410Z"
     },
     {
       "id": "qa",
       "probe": "theme_review_round2",
       "agent": "aac37e4906b4f6030",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54.410Z"
     },
     {
       "id": "impl-I0",

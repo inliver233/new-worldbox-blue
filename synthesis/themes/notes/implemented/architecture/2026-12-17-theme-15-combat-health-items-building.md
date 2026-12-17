@@ -19,10 +19,10 @@ Status: implemented
 **采用“LOD 分层健康 + 四段伤害管线 + 个体/军团双轨战斗 + 资源账本/实体物品双轨 + 数据化配方与三档建造”，所有子系统以稳定字符串 ID、RON 原型、加载期校验和确定性随机为共同底座。** 具体如下：
 
 1. **伤害管线（四段、定点、批处理）**：`DamageEvent { source, target, amounts: [i32; 8] (Q12), flags, cause, tick }` 依次经过 `Pre`（可取消：免疫/闪避/护盾/剧情保护）→ `Modifier`（目标装备槽 → 状态效果 → 地形/天气；`Flat` 先减不低于 0 再乘 `Coeff`，负值治疗原样保留）→ `Apply`（按部位/容器白名单过滤、clamp、写 health/hediff）→ `Post`（只把 `DamageOutcome` 写入 `EffectQueue`：出血、疼痛、仇恨、死亡、士气、事件史）。派生系统只订阅 `Post`，不直接改伤害。依据：`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`（Before/Modify/Dealt/Changed 四段）、`Content.Shared/Damage/DamageSpecifier.cs:126`（Flat→Coeff 顺序）、`06-rim-rs:crates/rimworld_sim/src/health.rs:773`（部位/过杀分支）。不采用 SS14 的字符串键 `Dictionary<ProtoId, FixedPoint2>` 与动态事件对象，改用 8 通道枚举数组 + `SmallVec`。
-2. **健康 LOD 三档**：
-   - LOD0/1（聚落/军团/群）：单标量 `health` + 伤亡比例，不建部位。
-   - LOD2（可见普通个体/士兵）：`health + max_health` + 4 区段（头/躯干/四肢/要害，各“完好/受伤/残缺”三态或小整数 HP）+ 最多 4–6 个 `StatusEffect` 槽；不做器官。
-   - LOD3（英雄/首领/巨兽/被玩家点开的个体）：6–8 部位树 + 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎/医疗长动作。
+2. **健康 LOD 三档（按持久模拟分区，C-03/D-02）**：LOD 档位由持久模拟状态分区 `SimZone { Loaded, Settled, Periphery, Background }` 按逻辑规则判定并随存档保存；**镜头只影响渲染 LOD，不参与模拟档位**；回放/联机锁定同一档位（`synthesis/blueprint/SHARED_CONTEXT.md` §7 C-03、`synthesis/CONFLICT_ADJUDICATION.md` §C-03/§D-02）。
+   - LOD0/1（`Background`/`Periphery` 分区的聚落/军团/群）：单标量 `health` + 伤亡比例，不建部位。
+   - LOD2（`Settled`/`Loaded` 分区的普通个体/士兵）：`health + max_health` + 4 区段（头/躯干/四肢/要害，各“完好/受伤/残缺”三态或小整数 HP）+ 最多 4–6 个 `StatusEffect` 槽；不做器官。
+   - LOD3（`Loaded` 分区中带持久标记的英雄/首领/巨兽/被选中/被编队/重点标记者）：6–8 部位树 + 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎/医疗长动作。
    依据：`06-rim-rs:crates/rimworld_sim/src/health.rs:193`（`part_health`）、`:571`（`capacity`）、`:620-646`（死亡判定）；`18-cataclysm-dda:src/bodypart.h:198`（数据驱动部位）；`36-df-structures:df.unit.xml:1853`（位域状态）；`01-ashfolk:src/simulation/society/needs.ts:22`（标量闭环）。
 3. **需求与生理快慢分层**：`hunger/thirst/sleep/warmth/health` 用 Q12 0–1 标量 + 进入/退出迟滞阈值；快变量（体温/湿润/能量）一阶收敛，慢变量（健康均值/生活方式/疾病概率）按日累计；更新用 `hash_offset(id, period)` 错峰：出血/温度伤 60 tick、需求/心情 150 tick、comp 200 tick、腐坏 250 tick、愈合 600 tick、房间温度 120 tick。依据：`18-cataclysm-dda:src/character_body.cpp:418`、`src/character_health.cpp:1849`、`:1422`；`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`。
 4. **状态效果数据化**：`StatusEffectDef { id, category, stacking, conflicts_with, suppressed_by, resist_channel, contagion, on_apply, tick_effect, on_expire, special_flag, visual }`；原语闭集（`StatMod`、`DamageOverTime`、`Heal`、`MoveSpeed`、`ForbidAction`、`Taunt/Feared`、`ConvertOnExpire`）；加载期校验 `on_apply/on_expire` 可逆配对；特殊逻辑（如 `RAGE` 改敌我判定）用 `special_flag` 枚举。依据：`07-keeperrl:data_free/game_config/buffs.txt:1`、`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28`、`06-rim-rs:crates/rimworld_sim/src/health.rs:571`。

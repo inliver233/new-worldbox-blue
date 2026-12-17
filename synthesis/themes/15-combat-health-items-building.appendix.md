@@ -156,14 +156,16 @@ BodyPlanDef(
 
 - 对照：`06-rim-rs:crates/rimworld_sim/src/health.rs:193,571,620-646`（部位/能力/死亡判定）；`18-cataclysm-dda:src/bodypart.h:198-397`（亚部位/连接/命中难度/命中效果）；`36-df-structures:df.unit.xml:1853`（位域状态）。**LOD2 简化**：不建 6 部位，用 `[i16; 4]`（头/躯干/四肢/要害）或直接标量 + `StatusEffect` 槽；LOD3 才挂 `BodyPlanDef`。
 
-## B. LOD 预算表（[设计估算]，待 `wb_headless --bench` 校准）
+## B. LOD 预算表（持久模拟分区；[设计估算]，待 `wb_headless --bench` 校准）
 
-| 层级 | 代表对象 | 数量预算（1024² 世界） | 每实体状态 | 更新频率 | 战斗/健康成本上限 |
-|---|---|---|---|---|---|
-| LOD0 | 王国/聚落/军团账本 | 王国 20–60、聚落 200–2,000、军团 50–500 | `Stock` + 人口/士气/疾病统计 | 每日/每季/每年 | 年度战争分数 O(1)/国；瘟疫每季 O(#聚落) |
-| LOD1 | 军团/营/群代理 | 军团 50–500（每团 50–2,000 兵） | 兵种构成、兵力、士气、装备等级、位置/目标 | 每 `round_ticks`（60–600 tick）或每 tick | 每回合 ≤2 ms；每 tick 营级 ≤0.2 ms |
-| LOD2 | 可见个体（士兵/居民/动物） | 200–2,500（与 `research-content-creature-rules.md` 一致） | 位置/血量/4 区段/需求 5 项/4–6 状态槽/装备槽 | 每 1–2 tick（战斗）/60–150 tick（需求/健康） | 近战 ≤1 ms/tick；弹道 ≤0.5 ms/tick；单实体 ≤20 µs |
-| LOD3 | 英雄/首领/巨兽/被点开个体 | 8–24（同屏） | 完整部位树（6–8）+ Hediff 列表 + 记忆/意图 | 每 tick | 单实体 ≤200 µs；单独配额 |
+> 分区与档位口径见主报告 §裁决前置 与 `synthesis/CONFLICT_ADJUDICATION.md` §C-03/§D-02（`SHARED_CONTEXT.md` §7 C-03）：`SimZone { Loaded, Settled, Periphery, Background }` 由逻辑规则判定、随存档保存；**镜头只影响渲染 LOD，不参与模拟档位判定**；回放/联机锁定同一档位。
+
+| 层级（域内子档） | 持久模拟分区（入档） | 代表对象 | 数量预算（1024² 世界） | 每实体状态 | 更新频率 | 战斗/健康成本上限 |
+|---|---|---|---|---|---|---|
+| LOD0 | `Background` | 王国/聚落/军团账本 | 王国 20–60、聚落 200–2,000、军团 50–500 | `Stock` + 人口/士气/疾病统计 | 每日/每季/每年 | 年度战争分数 O(1)/国；瘟疫每季 O(#聚落) |
+| LOD1 | `Periphery` | 军团/营/群代理 | 军团 50–500（每团 50–2,000 兵） | 兵种构成、兵力、士气、装备等级、位置/目标 | 每 `round_ticks`（60–600 tick）或每 tick | 每回合 ≤2 ms；每 tick 营级 ≤0.2 ms |
+| LOD2 | `Settled` / `Loaded` | 普通个体（士兵/居民/动物） | 200–2,500（与 `research-content-creature-rules.md` 一致） | 位置/血量/4 区段/需求 5 项/4–6 状态槽/装备槽 | 每 1–2 tick（战斗）/60–150 tick（需求/健康） | 近战 ≤1 ms/tick；弹道 ≤0.5 ms/tick；单实体 ≤20 µs |
+| LOD3 | `Loaded` + 持久标记（`FocusMark`/英雄标记） | 英雄/首领/巨兽/被选中/被编队/重点标记个体 | 8–24（`Loaded` 分区内） | 完整部位树（6–8）+ Hediff 列表 + 记忆/意图 | 每 tick | 单实体 ≤200 µs；单独配额 |
 
 守恒闸门：
 - LOD1→LOD2 物化：`Σ units == regiment.count`；`unit.equipment_tier == regiment.equipment_tier`；`Σ unit.hp ≈ regiment.hp_pool`（允许 ±1 舍入误差）。

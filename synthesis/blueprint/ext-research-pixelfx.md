@@ -130,7 +130,7 @@
 | `tools/new.mjs` | 生成 `src/fx/<cat>/<name>.js` 模板（`--loop` 出循环版），默认 48×48、origin [24,32]、0.7 s/1.2 s | `new.mjs:9-61` |
 | `tools/render.mjs` | 渲染 `records/<id>/contact.png`；`--gif/--mp4/--sheet/--all/--max/--zoom/--scale/--bg/--seed/--fps/--opts/--out/--no-actor/--loops` | `render.mjs:19-59` |
 | `tools/act.mjs` | 以 12 fps 连续步输出动作条 PNG（默认 8 列）；`--mp4`；`--sheet` 导出整段表演精灵表 | `act.mjs:20-58` |
-| `tools/sheets.mjs` | 全库或指定分类导出 `sheets/<cat>/<name>.png|json` 与 `index.json` | `sheets.mjs:12-24` |
+| `tools/sheets.mjs` | 全库或指定分类导出 `sheets/<cat>/<name>.{png,json}` 与 `index.json` | `sheets.mjs:12-24` |
 | `tools/index.mjs` | 重新生成 `src/fx/index.js`、`docs/CATALOG.md`、README 计数与分类表 | `index.mjs:11-68` |
 | `tools/compare.mjs` | 多个草稿/候选并排同一时刻对比成一张图 | `compare.mjs:12-32` |
 | `tools/check.mjs` | 质量门禁（详见 §2.3） | `check.mjs:1-216` |

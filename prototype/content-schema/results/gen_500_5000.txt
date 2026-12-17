@@ -1,0 +1,3 @@
+== content-schema gen: creatures=500 rules=5000 seed=20261217 → data/generated/gen_500_5000 ==
+generate+write: 232.5ms | disk bytes=2926830 (2.79 MiB)
+validate(generated): defs=500 concrete=671 rules=5000 errors=0 warnings=0

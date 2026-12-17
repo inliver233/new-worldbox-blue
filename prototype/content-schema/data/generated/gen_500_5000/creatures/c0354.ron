@@ -1,0 +1,90 @@
+#![enable(implicit_some)]
+(
+    id: "gen_undead_0342",
+    extends: ["gen_tpl_06_undead"],
+    tags: ["flammable"],
+    variants: [(
+        name: "giant",
+        weight: 0.1069,
+        biome: "swamp",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 37,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "pale",
+        weight: 0.054,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 18,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    )],
+    loc: "creature.gen_undead_0342",
+    hp: 89,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7329,
+        effects: [],
+)],
+    xp: 18,
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["taiga", "highland", "tundra"],
+    brain: (
+        model: Utility,
+        think_period: 10,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9719,
+        run: 2.8069,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 10,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 47,
+        morale: 35,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 3,
+        rare: [("imp_horn", 0.575)],
+    ),
+    source: "generated",
+)

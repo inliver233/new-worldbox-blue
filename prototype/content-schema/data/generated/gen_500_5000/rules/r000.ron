@@ -1,0 +1,36 @@
+#![enable(implicit_some)]
+(
+    rules: [(
+        id: "tpl_gen_predation",
+        on: Contact,
+        when: All([Season([Spring, Autumn])]),
+        then: [If(Hunger(Eq(0.834)), Spread("fire", 5, 0.345), ApplyEffect("intimidated", 0.5579, 436)), SetIntent("migrate"), If(DamageType(Magic), ClearFlag("gen_flag_33"), Damage(Magic, 16))],
+        priority: 503,
+        weight: 0.4509,
+        cooldown: 545,
+        tags: ["gen", "template"],
+        source: Template,
+    ), (
+        id: "tpl_gen_fear",
+        on: Tick(
+            every: 2,
+        ),
+        when: All([Season([Spring, Autumn]), Season([Spring, Autumn])]),
+        then: [If(Tag("fish"), ScaleDamage(0.8479), AddTrait("blessed_mark")), Chance(0.7258, RemoveTrait("regeneration")), ForEach(AllIn(2, Tag("young")), Heal(Self, 1))],
+        priority: 345,
+        weight: 0.1389,
+        cooldown: 337,
+        tags: ["gen", "template"],
+        source: Template,
+    ), (
+        id: "tpl_gen_contagion",
+        on: Event("built"),
+        when: All([HealthPct(Le(0.4858)), TagOf(Other, "air"), Hunger(Lt(0.573))]),
+        then: [Spawn("gen_giant_0092", 3, 1)],
+        priority: 471,
+        weight: 0.3818,
+        cooldown: 128,
+        tags: ["gen", "template"],
+        source: Template,
+    )],
+)

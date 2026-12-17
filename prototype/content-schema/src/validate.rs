@@ -113,11 +113,49 @@ impl<'a> CheckCtx<'a> {
     }
 }
 
+fn default_hint(code: &str, path: &str) -> &'static str {
+    if code == "E-RANGE" {
+        if path.starts_with("attack") {
+            return "attack: reach ∈ 1..=10、cooldown ≥ 1、accuracy ∈ [0,1]、Dice(n 1..=20, sides 1..=100, bonus -50..=200)";
+        }
+        if path.starts_with("thermo") {
+            return "thermo 需满足 min_c ≤ comfort.0 ≤ comfort.1 ≤ max_c（°C）";
+        }
+        if path.starts_with("reproduce") {
+            return "reproduce 需满足 gestation ≥ 1、1 ≤ litter.0 ≤ litter.1 ≤ 20、density_cap ≥ 1";
+        }
+        if path.starts_with("stages") {
+            return "stages 必须无重叠、连续覆盖 [0,1]，scale ∈ [0.1, 3.0]";
+        }
+        if path.starts_with("locomotion") {
+            return "速度 ∈ [0, 10] 格/tick，max_turn_deg ∈ 1..=360";
+        }
+        if path.starts_with("social") {
+            return "group_size 满足 1 ≤ min ≤ max ≤ 64；cohesion/separation/alignment ∈ [0,1]；fear_range ≤ 64";
+        }
+        if path.starts_with("perception") {
+            return "sight_cells/hearing_cells ∈ 1..=64；night_sight/smell/stealth ∈ [0,1]；eye_height ∈ [0,4]";
+        }
+        if path.starts_with("myth") {
+            return "myth: altitude 下限 ≤ 上限、phases ∈ 1..=5、wound_rest < wound_death";
+        }
+        if path.starts_with("migration") {
+            return "migration.radius ∈ 1..=256，target_biome 必须存在";
+        }
+        if path.starts_with("capacity") {
+            return "capacity: per_cell ∈ [0,1]，global_cap ≥ 1";
+        }
+        return "对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围";
+    }
+    "检查该字段取值是否合法；字段表见 model.rs 与 research-content-creature-rules.md §2.2/§3.2"
+}
+
 fn err(diags: &mut Vec<Diag>, code: &'static str, f: &str, e: &str, p: &str, msg: impl Into<String>, hint: Option<&str>) -> bool {
     let mut d = Diag::error(code, f, Some(e), p, msg);
-    if let Some(h) = hint {
-        d = d.with_suggestion(h);
-    }
+    d.suggestion = Some(match hint {
+        Some(h) => h.to_string(),
+        None => default_hint(code, p).to_string(),
+    });
     diags.push(d);
     false
 }

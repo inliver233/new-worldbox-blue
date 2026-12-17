@@ -11,7 +11,7 @@
 
 ### 0.1 一句话结论
 
-默认世界「**初火界**」是一个**没有法力条、没有黑箱魔法**的沙盒：超凡只以「**神祇（Deity）— 信仰（Faith）— 神恩（Favor）— 神力（PowerOp）**」四件事存在；文明由 12 个可玩/可出现的智慧种族（文化原型）× 7 个时代 × 26 个群系 × 11 个信仰 × 14 位神祇驱动；历史由 `EventRecord → ChronicleEntry → StoryThread` 三层数据沉淀，命名由 `Meaning → NameBase` 两步纯函数生成。所有内容写入 `wb_data` 的 RON 原型库（`lore.ron / races.ron / faiths.ron / deities.ron / eras.ron / calendar.ron / name_bases.ron / story_patterns.ron / chronicles.ron / dooms.ron / origin_myths.ron`），启动期 `validate()` 校验，模拟代码中不得出现 `if faith == "…"` 式分支。
+默认世界「**初火界**」是一个**没有法力条、没有黑箱魔法**的沙盒：超凡只以「**神祇（Deity）— 信仰（Faith）— 神恩（Favor）— 神力（PowerOp）**」四件事存在；文明由 12 个可玩/可出现的智慧种族（文化原型）× 7 个时代 × 26 个群系 × 12 个信仰 × 14 位神祇驱动；历史由 `EventRecord → ChronicleEntry → StoryThread` 三层数据沉淀，命名由 `Meaning → NameBase` 两步纯函数生成。所有内容写入 `wb_data` 的 RON 原型库（`lore.ron / races.ron / faiths.ron / deities.ron / eras.ron / calendar.ron / name_bases.ron / story_patterns.ron / chronicles.ron / dooms.ron / origin_myths.ron`），启动期 `validate()` 校验，模拟代码中不得出现 `if faith == "…"` 式分支。
 
 ### 0.2 与已裁决口径的一致性清单（本文不得越过）
 
@@ -329,7 +329,7 @@
 - **兵种**：`militia 民兵`（短矛+皮盾，低费）、`spearman 长矛兵`、`archer 猎弓手`（时代升级→重步兵/骑士）。
 - **特产**：`Grain`、`Bread`、`Cloth`、`Pottery`（以 `Luxury` 记）；副产 `Wood`。
 - **文化价值与禁忌**：`collectivism +60, tradition +40, piety +30, industry +30, martial +10, openness 0, hierarchy 0, wanderlust −40`；禁忌 `taboo_kinslaying`、`taboo_arson`（毁灶/烧粮）、`taboo_oathbreak`。
-- **与他族关系**：矮人 +1（铁器贸易）、精灵 +1（林缘共处）、逐水民 0（边贸）、沙商民 0、海民 0、半人马 0、兽人 −1、哥布林 −1、巨民 −1、龙裔 −1、蜥蜴人 −1。
+- **与他族关系**：矮人 +1（铁器贸易）、精灵 +1（林缘共处）、逐水民 0（边贸）、沙商民 0、海民 0、半人马 0、兽人 −2、哥布林 −1、巨民 −1、龙裔 −1、蜥蜴人 −1。
 - **命名**：`nb_hearth_zh`；人名 `[姓]+[字辈]+[名]`（如 林承安、陈守拙）；地名 `[概念]+[通名]`（青溪渡、鹿鸣原、石堡）；国名 `大+[族根]` 或 `[都名]+国/朝`（大晏、青溪朝）；神名 `[属性]+[亲称]`（灶母、稷母）。神名模板与 §4 神祇一致。
 
 ### 3.2 `human_nomad` 逐水民（人类·游牧）
@@ -413,7 +413,7 @@
 - **兵种**：`slinger 投石手`、`stalker 潜行者`（夜行/偷袭）、`trapper 陷阱兵`（放置减速陷阱）。
 - **特产**：`Tool`、`Ore`（拾荒回收）、`Weapon`（粗劣）。
 - **文化价值与禁忌**：`collectivism +30, openness +30, tradition −30, martial +30, piety 0, industry +20, hierarchy −20, wanderlust +40`；禁忌少（仅 `taboo_cannibalism`）；对「偷窃」无禁忌（`no_taboo_theft` 标签）。
-- **与他族关系**：鼠民 +1（衍生）、兽人 0、沉眠者秘教 0；对其余 −1（被歧视/互掠）。
+- **与他族关系**：鼠民 +1（衍生）、兽人 0、蜥蜴人 0、沉眠者秘教 0；对其余 −1（被歧视/互掠）。
 - **命名**：`nb_wild_tongue` 变体（短音+叠音：Snik, Nik, Grib, Yaz）；氏族 `[词根]+-warren/-pit/-snag`；地名 `-pit/-warren/-mire`；国名 `[族根]+Warren/Swarm`。
 
 ### 3.8 `merfolk` 海民（鱼人/潮裔；`species.ron` id `merfolk`）
@@ -510,7 +510,7 @@
 
 ## 4. 宗教与神话（`faiths.ron` / `deities.ron` / `blessings.ron` / `dooms.ron`）
 
-### 4.1 十一个信仰体系（`faiths.ron`；≥8 达标）
+### 4.1 十二个信仰体系（`faiths.ron`；≥8 达标）
 
 设计口径：`Faith.kind ∈ {Folk, Organized, Cult, Heresy}` 是**状态**而非固定身份（FSM 见 §4.3）；下表「类型」列写典型路径。`shrine` 必须是 07 章建筑表 id；`deity` 必须存在于 §4.2 的 14 位神祇；`conversion/decline/ritual` 字段默认值取自研究稿样例（`research-weather-disaster-powers.md:1060-1078`），每教可覆盖。`holy_sites` 为 `Cell` 列表，由 `PowerOp::Consecrate` 或建筑落成写入。
 
@@ -871,7 +871,339 @@ name_object(kind, object_id, base_id, ctx):
 
 ---
 
-<!-- LORE-PART-5 -->
+## 7. 神明 / 神力叙事表（与 41 项 PowerOp 一一对应）
+
+### 7.1 口径：41 项 = A 组 6 + B 组 10 + C 组 13 + D 组 12
+
+计数口径对齐 25 章神力图标表「约 51 项、其中必装 41 项」[依据: `ART_CONTENT_PIPELINE_PLAN.md:393`] 与研究稿 §4.2 的 A–E 清单 [依据: `research-weather-disaster-powers.md:826-903`]：**必装 41 项 = A 地形画笔 6 + B 天气与水气 10 + C 灾变 13（不含可选 `nuclear` 与组合糖 `combo`）+ D 生物/文明 12**；E 组（信仰/神话/时间 10+ 项）与 `nuclear`、`combo` 不计入 41，列于 §7.3 作 21 章扩展。每项的 `cooldown_ticks` 为研究稿 `[设计]` 默认值；「亲善/厌恶」列取 §4.2 神祇表反查（`favored_powers/hated_powers` 必须与本节互为子集，`validate()` 双向校验）；「神迹/灾异模板」的 `text_key` 由 `Fact::PowerUsed / MiracleWitnessed / CurseSent` 触发写编年史（`tier = Important`，仅当 `affected > 0`）；「代价」列：默认 **0**（保持 WorldBox 式无成本自由），可选的 `charges`（次数）与 `faith_cost`（消耗某信仰 `favor`）由 `world_rule.power_cost_mode ∈ {free, favor, charges}` 开启，默认 `free`，开启时属于 `data_hash` 开关语义 [依据: `research-weather-disaster-powers.md:903-926`]。
+
+- **神恩变化（目睹判定）**：`PowerSystem::resolve` 查询 `radius` 内信徒所属信仰：若 `power ∈ deity.favored_powers` → `favor +2..+10`（按 `strength/1000` 插值），写 `Fact::MiracleWitnessed`；若 `power ∈ deity.hated_powers` → `favor −同值`，写 `Fact::CurseSent`；无信徒则无变化（神力仍成功）。
+- **「代价/反噬」叙事**：不做隐藏惩罚；所有反噬都通过既有系统显形——`favor` 下降 → `neglect_curse` 阈值 → 自动天谴 `PowerOp`（同通道，面板可见「下季可能天谴」）；`charges` 耗尽 → `Receipt::Refused(NoCharges)`；`faith_cost` 不足 → `Refused(FaithTooLow)`；冷却按 `tick` 计、入 `PowerState.last_used` 与 `world_hash`，不因暂停/读档走掉。
+
+### 7.2 必装 41 项叙事表
+
+**A. 地形画笔（6 项；经 `WorldMap::edit`；撤销 = 回滚到命令前快照）**
+
+| # | id | 中文 | 冷却 | 亲善神祇 | 厌恶神祇 | 神迹/灾异模板（`text_key`） | 代价 / 反噬（叙事） |
+|---:|---|---|---:|---|---|---|---|
+| 1 | `raise` | 抬升 | 0（拖动） | `forge_lord, mountain_father` | `the_sleeper` | `miracle.raise`：「{deity} 隆起山丘于 {place}」 | 无；触发 `rehydro` 分帧；恰在圣地/河道上则改道并写 `Fact::TerrainEdited` |
+| 2 | `lower` | 下沉 | 0 | `abyss_lord, tempest` | `mountain_father, forge_lord` | `curse.lower`：「{deity} 陷地成渊于 {place}」 | 无；不得低于 `sea_level_dm − 255`；旱湖底沙→土 |
+| 3 | `flatten` | 平整 | 0 | `grain_mother, hearth_mother` | — | `miracle.flatten`：「{deity} 平地为田于 {place}」 | 无；向落笔点插值并衰减 |
+| 4 | `smooth` | 平滑 | 0 | `river_lord, grain_mother` | — | `miracle.smooth`：「{deity} 抚平丘壑于 {place}」 | 无；8 邻平均 ×cosine 衰减 |
+| 5 | `paint_ground` | 铺地 | 0 | `grain_mother, mother_forest, forge_lord` | — | `miracle.paint_ground`：「{deity} 易土为 {material} 于 {place}」 | 无；8 种材质；写 `biome/state.snow/ground_mod` |
+| 6 | `forest` | 育林 | 0 | `mother_forest, grain_mother` | `void_devourer` | `miracle.forest`：「{deity} 令 {place} 再生林木」 | 无；受 `TREE_SPACING` 约束；走 `released` 账本（非 `births`） |
+
+**B. 天气与水气（10 项；生成/修改 `WeatherCell` 或改 `WeatherState.manual`；只改 `moist`/雪位，不改 `shadow`/基温）**
+
+| # | id | 中文 | 冷却 | 亲善神祇 | 厌恶神祇 | 神迹/灾异模板（`text_key`） | 代价 / 反噬（叙事） |
+|---:|---|---|---:|---|---|---|---|
+| 7 | `rain` | 降雨 | 8 | `tempest, moon_mother, abyss_lord, grain_mother, river_lord` | — | `miracle.rain`：「{deity} 降甘霖于 {place}」 | 每 40 tick `moist += 18×w`；火被浇灭；旱区民心 `Thought: 甘霖` |
+| 8 | `snow` | 降雪 | 8 | `mountain_father, moon_mother` | `solar_father` | `miracle.snow`：「{deity} 降瑞雪于 {place}」 | 水格跳过；雪位上升；`coldwave` 联动 |
+| 9 | `fog` | 起雾 | 20 | `moon_mother, the_sleeper, plague_bringer` | `solar_father` | `miracle.fog`：「{deity} 布雾于 {place}」 | `sight_mult 0.45`；瘟疫传播 +（若 `fog` + `plague`） |
+| 10 | `lightning` | 落雷 | 4 | `tempest, solar_father, dragon_ancestor` | `mother_forest` | `miracle.lightning`：「{deity} 以雷击 {place}」 | 点燃概率；`discovery: pyromancy`（半径 75 格内聚落习得 `fire` 知识）；伤个体/建筑 |
+| 11 | `lightning_storm` | 雷暴 | 40 | `tempest` | `mother_forest` | `miracle.lightning_storm`：「{deity} 降雷暴于 {place}」 | 连续落雷（间隔 4.2 tick 环形）；可引发野火 |
+| 12 | `heatwave` | 热浪 | 40 | `solar_father, dragon_ancestor` | `moon_mother` | `miracle.heatwave` / `curse.heatwave`：「{deity} 降热浪于 {place}」 | `moist` 下降；火险 +；仁慈神目睹 −favor |
+| 13 | `coldwave` | 寒潮 | 40 | `the_sleeper, moon_mother` | `solar_father, forge_lord, dragon_ancestor` | `miracle.coldwave` / `curse.coldwave` | 作物减产；河面结冰；`favor` 按气质判定 |
+| 14 | `drought` | 干旱 | 80 | —（`plague_bringer` 非亲善） | `tempest, moon_mother, abyss_lord, grain_mother, river_lord` | `curse.drought`：「{deity} 收云止雨于 {place}」 | 生成 `Hazard(Drought)`；`fire_mult 2.2`；饥荒链 `short` |
+| 15 | `sandstorm` | 沙暴 | 40 | — | `moon_mother` | `curse.sandstorm`：「{deity} 起沙暴于 {place}」 | 能见度 0.35；`moist −10/40t`；火险 ×1.2 |
+| 16 | `set_weather` | 改天 | 0 | —（全局） | — | `miracle.set_weather`：「天色忽变，四境为 {weather}」 | 写 `WeatherState.manual`；不产生目睹 `favor`；`automatic` 恢复抽签 |
+
+**C. 灾变（13 项；生成 `Hazard` / 触发环境事件；撤销 = 回到命令前快照并清掉衍生 `Hazard/ScheduledOp`）**
+
+| # | id | 中文 | 冷却 | 亲善神祇 | 厌恶神祇 | 神迹/灾异模板（`text_key`） | 代价 / 反噬（叙事） |
+|---:|---|---|---:|---|---|---|---|
+| 17 | `fire` | 引火 | 0（拖动） | `forge_lord, solar_father` | `mother_forest, grain_mother, moon_mother` | `miracle.fire` / `curse.fire`：「{deity} 纵火于 {place}」 | 区内 `ignite`；`fire_known` 聚落习得控火；烧圣林 → `favor` 剧降 |
+| 18 | `quake` | 地震 | 60 | `the_sleeper, mountain_father` | `hearth_mother, forge_lord` | `curse.quake`：「{deity} 震地于 {place}」 | 倒树/毁墙/伤人；余震 ≤3 次（10/30/60 s 后）；可唤醒 `colossus` |
+| 19 | `volcano` | 火山 | 120 | `forge_lord, the_sleeper` | `abyss_lord, mother_forest` | `curse.volcano`：「{deity} 开火山于 {place}」 | 需旱地且不拥挤；落灰两季后转沃土；`Refused` 非旱地/重叠 |
+| 20 | `tsunami` | 海啸 | 120 | `tempest, abyss_lord` | `moon_mother` | `curse.tsunami`：「{deity} 掀海啸于 {place}」 | 选海域/海岸；波前 BFS + 上岸洪水 |
+| 21 | `flood` | 洪水 | 40 | `river_lord` | `mountain_father, forge_lord, dragon_ancestor` | `miracle.flood` / `curse.flood`：「{deity} 溢河于 {place}」 | `depth 1–32 dm`、`ttl 40–400`；可覆盖已有洪水取 max |
+| 22 | `meteor` | 陨石 | 60 | `void_devourer` | 所有正教（`solar_father, grain_mother, hearth_mother…`） | `curse.meteor`：「星坠于 {place}，是为天问」 | 撞击坑 + 火 + `discovery: curiosity`；解锁 `origin_starfall` |
+| 23 | `meteor_shower` | 流星雨 | 120 | `void_devourer` | 所有正教 | `curse.meteor_shower`：「流星如雨，夜如昼」 | 每 55 tick 一枚小弹坑；末日阶段引用 |
+| 24 | `tornado` | 龙卷 | 60 | `tempest` | — | `curse.tornado`：「{deity} 卷风于 {place}」 | 需岛上；`lifetime 50–600 tick`、`radius 11–35` 格；掀屋拔树 |
+| 25 | `tornado_swarm` | 龙卷群 | 120 | `tempest` | — | `curse.tornado_swarm`：「群龙卷并起于 {place}」 | 1–5 个漏斗；上限 `MAX_HAZARDS` |
+| 26 | `hurricane` | 飓风 | 200 | `tempest, abyss_lord` | — | `curse.hurricane`：「{deity} 起飓风于 {place}」 | 选海面；组合灾害（风+雨+风暴潮） |
+| 27 | `plague` | 瘟疫 | 200 | `plague_bringer, void_devourer` | `solar_father, grain_mother, hearth_mother, abyss_lord, moon_mother` | `curse.plague`：「{deity} 降疫于 {place}」 | `strain` 默认 `lethality 0.5, infectivity 0.4`；走贸易回执/难民传播；`heal` 可治 |
+| 28 | `locust` | 蝗灾 | 120 | `plague_bringer, void_devourer` | `grain_mother, mother_forest` | `curse.locust`：「{deity} 遣蝗于 {place}」 | 吃 `veg`（−40/4t）、毁作物；`ttl 600–1200`；鸟群可克 |
+| 29 | `avalanche` | 雪崩 | 80 | `mountain_father, the_sleeper` | — | `curse.avalanche`：「{deity} 崩雪于 {place}」 | 需雪山格；连锁自地震；滑坡共用规则 |
+
+**D. 生物 / 文明投放与干预（12 项；全部走 `custody::transfer`/账本/`buildings` 既有校验，不绕过守恒）**
+
+| # | id | 中文 | 冷却 | 亲善神祇 | 厌恶神祇 | 神迹/灾异模板（`text_key`） | 代价 / 反噬（叙事） |
+|---:|---|---|---:|---|---|---|---|
+| 30 | `spawn_person` | 降生 | 0 | `hearth_mother, grain_mother` | — | `miracle.spawn_person`：「{deity} 遣 {n} 人至于 {place}」 | 计入 04 账本 `released`；初始 `hunger=0.25`；无信仰者默认无 faith |
+| 31 | `spawn_tribe` | 立部 | 0 | `hearth_mother` | — | `miracle.spawn_tribe`：「{deity} 立 {n} 人一部于 {place}」 | 需平坦旱地且离火；否则 `Refused`；新部族携带其文化/信仰/NameBase |
+| 32 | `spawn_herd` | 放牧群 | 0 | `mother_forest, grain_mother` | — | `miracle.spawn_herd`：「{deity} 聚 {species} 群于 {place}」 | `herdSize 2–12`；地形检查按物种 |
+| 33 | `spawn_tree` | 植树 | 0 | `mother_forest` | — | `miracle.spawn_tree`：「{deity} 植 {species} 于 {place}」 | 9 树种；`TREE_SPACING`；`released` 账本 |
+| 34 | `spawn_building` | 立建筑 | 0 | `forge_lord, hearth_mother` | — | `miracle.spawn_building`：「{deity} 赐 {building} 于 {place}」 | 走 07 章放置校验；**不绕过 `custody` 材料**（材料从 `released` 外部池出） |
+| 35 | `summon_myth` | 召神话生物 | 200（同类） | `dragon_ancestor, tempest, abyss_lord, mother_forest, solar_father, grain_mother, mountain_father, river_lord, plague_bringer` | — | `miracle.summon_myth`：「{deity} 遣 {myth} 现于 {place}」 | 按 `species.myth.max_active` 限数；`hunger=0.45`；`Leave` 后 400 tick 才可再召；有对应圣地冷却 ×0.5 |
+| 36 | `inspire` | 启智 | 60 | `solar_father, hearth_mother, dragon_ancestor, forge_lord, mountain_father` | `the_sleeper, void_devourer` | `miracle.inspire`：「{deity} 启 {settlement} 之智」 | `knowledge += upcoming.cost × strength`；写 `Fact::Inspired` |
+| 37 | `abundance` | 丰饶 | 40 | `grain_mother, mother_forest, hearth_mother, moon_mother, abyss_lord` | `plague_bringer, the_sleeper, void_devourer` | `miracle.abundance`：「{deity} 赐丰饶于 {place}」 | 灌木结果、聚落 `Grain/berries += 15×s`、`favor +8`；可作饥荒救济退出条件 |
+| 38 | `heal` | 治愈 | 40 | `hearth_mother, solar_father, moon_mother, grain_mother, mother_forest, river_lord` | `plague_bringer, the_sleeper, void_devourer` | `miracle.heal`：「{deity} 施愈于 {place}」 | `health=1, hunger≤0.2, warmth=1`；对瘟疫聚落 = 治愈（结束 `Hazard::Plague`）；解 `curse` 见 `cures` |
+| 39 | `harm` | 伤害 | 0 | — | `dragon_ancestor`（伤龙裔） | `curse.harm`：「{deity} 降罚于 {place}」 | 扣血（`DeathCause::Accident`）；对龙裔/神裔伤害写 `Fact::GodslayAttempt` |
+| 40 | `fund` | 资助 | 0 | `grain_mother, hearth_mother` | — | `miracle.fund`：「{deity} 赐资于 {target}」 | 向库存/国库注入（记 `released` 外部注入，不破坏守恒账本） |
+| 41 | `mediate` | 调停 | 120 | `solar_father, hearth_mother, mountain_father` | — | `miracle.mediate`：「{deity} 调停 {a} 与 {b} 之争」 | 临时降 `grievance`/停战 N tick；写 `Fact::Mediated`；不作永久条约 |
+
+### 7.3 E 组：信仰 / 神话 / 时间（扩展 10 项，不计入 41；与 21 章 §4 一致）
+
+| id | 中文 | 冷却 | 说明与叙事模板（`text_key`） | 代价/约束 |
+|---|---|---:|---|---|
+| `bless` | 祝福 | 40 | 给目标/范围加 `Blessing{kind: Bless}`；`miracle.bless`：「{deity} 赐福于 {target}」 | Modifier 独立表、按 `source` 撤销；`max_stack` |
+| `curse` | 诅咒 | 40 | 加 `Blessing{kind: Curse}`；`curse.curse`：「{deity} 降诅于 {target}」 | `cures` 可解；持续 `duration_ticks` |
+| `consecrate` | 祝圣 | 100 | 生成/升级圣地，改该聚落 `favor` 与传教权重；`miracle.consecrate` | 改 `Faith.holy_sites`；异教圣地 → `HolyWar` 证据 |
+| `relic_grant` | 赐神器 | 0 | 发放 `RelicInstance`；`miracle.relic_grant` | 走 `custody` 持有；`curse_if_unfaithful` 生效 |
+| `ruin_relic` | 毁神器 | 0 | 使遗迹/神器 `Rubble`/`Consumed`；`curse.ruin_relic` | 释放/销毁入 `Fact::RelicLost` |
+| `doom_start` | 启末日 | 0 | 启动 `DoomRun`；`chron.doom_started` | **不可撤销**；同时至多 1 个；`Refused(NotAllowedInState)` |
+| `pause`/`step`/`speed` | 时控 | 0 | 控制面，不进世界哈希与回放随机 | 与 12 章 `CommandKind::{Pause, Step, Speed}` 一致 |
+| `undo` | 撤销 | 0 | `undo(n)` 回滚命令前快照（末日进行中除外） | `n ≤ 64`；`History` 页上限 4096 |
+| `combo` | 组合 | 0 | `combos.ron` 的糖（如 `wrath = quake→tsunami→storm`、`plague_war = plague+locust`）；不新增模拟语义 | 依序调度多个 `PowerOp`，各自冷却独立 |
+| `nuclear` | 核爆（彩蛋） | 300 | 复用陨石 + 焦土 + 长期 `ground_mod=2`；`curse.nuclear` | `powers.ron` 标 `enabled=false`，默认不启用 |
+
+### 7.4 神恩 → 自动奇迹 / 天谴（与 `faiths.ron` 阈值字段对应示例）
+
+| 信仰（示例） | `miracle_threshold`（favor ≥ → power） | `neglect_curse`（favor < → power, ttl） | 说明 |
+|---|---|---|---|
+| `storm_cult` 雷祀 | `(60,"rain"), (85,"heal_city")` | `(70,"lightning",1), (40,"drought",400)` | 季末结算；发出后 `favor −= 阈值/2`；同一季不重复 [依据: `research-weather-disaster-powers.md:1060-1078`] |
+| `hearth_ancestors` 炉火先祖教 | `(55,"abundance"), (80,"heal")` | `(45,"coldwave",400), (25,"fire",1)` | 忽视灶火 → 寒夜与失火 |
+| `solar_order` 曦阳正教 | `(60,"heatwave"), (85,"heal")` | `(40,"fog",1200), (25,"plague",1)` | 日落无祭 → 长雾与疫 |
+| `forest_breath` 林息自然教 | `(60,"forest"), (85,"abundance")` | `(45,"drought",1200), (25,"locust",600)` | 伐圣林 → 旱与蝗 |
+| `forge_flame` 炉心火教 | `(60,"inspire"), (85,"volcano")` | `(45,"coldwave",400), (25,"quake",1)` | 封炉 → 寒与塌 |
+| `void_chaos` 虚渊教 | （无祝福；`favor ≥ 90` 仅触发 `meteor`） | —（无天谴，只有末日） | 以 `doom` 为终局 |
+
+> 触发判定的随机流：`stream(seed, SystemId::FAITH, faith_id, season_tick, 0)`（同季同信仰只耗一个随机数，决定坐标与强度）；`origin = Faith{faith}`；面板可预览「下季可能天谴/神迹」。
+
+---
+
+## 8. 结构化数据与 Schema（`data/lore.sample.ron`）
+
+### 8.1 `lore.sample.ron` 组织（单文件、总览式样例；正式内容按节拆分 RON）
+
+`LorePack` 顶层包含以下列表（条目数 ≥ 90，远超「≥30 条」要求）：`calendar(1)`、`eras(7)`、`races(12)`、`faiths(12)`、`deities(14)`、`blessings(10)`、`origin_myths(6)`、`festivals(8)`、`myth_creatures(8)`、`dooms(5)`、`story_patterns(10)`、`chronicle_templates(8)`、`name_bases(8)`、`power_narratives(12)`、`lore_constants(1)`。**每条都带 `id`，所有引用用 `id` 字符串**（加载期映射为索引；存档中持久化为 `Id`，迁移链见 12 章）。样例文件路径：`synthesis/blueprint/data/lore.sample.ron`。
+
+**RON 顶层骨架**：
+
+```ron
+LorePack(
+    schema_version: 1,
+    pack_id: "core_default",
+    world_name: "初火界",
+    lore_constants: lore_constants(),
+    calendar: calendar(),
+    eras: [ /* Era × 7 */ ],
+    races: [ /* RaceDef × 12 */ ],
+    faiths: [ /* FaithDef × 11 */ ],
+    deities: [ /* DeityDef × 14 */ ],
+    blessings: [ /* BlessingDef × 10 */ ],
+    origin_myths: [ /* OriginMyth × 6 */ ],
+    festivals: [ /* FestivalDef × 8 */ ],
+    myth_creatures: [ /* MythDef × 8 */ ],
+    dooms: [ /* DoomDef × 5 */ ],
+    story_patterns: [ /* StoryPatternDef × 10 */ ],
+    chronicle_templates: [ /* ChronTemplate × 8 */ ],
+    name_bases: [ /* NameBaseDef × 8 */ ],
+    power_narratives: [ /* PowerNarrativeDef × 12 */ ],
+)
+```
+
+### 8.2 Schema 字段表（每个原型给字段/类型/语义/约束；`validate()` 见 §8.3）
+
+**`EraDef`（`eras.ron`）**
+
+| 字段 | 类型 | 语义 | 约束 |
+|---|---|---|---|
+| `id` | `EraId`（字符串 id） | `stone_age` … `mythic_age` | 唯一；0..6 顺序由 `index` 字段给出 |
+| `index` | `u8` | 时代序号 0–6 | 唯一、连续 |
+| `name_zh` | `String` | 中文名 | 非空 |
+| `requires` | `EraReq` | `{pop_min, tech_min, buildings[], goods_lifetime: [(GoodId,u32)], faith_favor_min, faith_kind_min, realm_rank_min, era_min, rule_flag: Option<StrId>}` | 全部整数；`rule_flag` 只能引用 `world_rules` 里的开关 |
+| `tech_showcase` | `[TechId]` | 代表科技（UI 展示 + 解锁校验） | 均存在 `tech.ron` |
+| `world_rule` | `Option<StrId>` | 可选时代开关（`era_steam` / `era_mythic`） | 默认 `None`；非空时须在 `world_rules` 注册 |
+| `events` | `[EventKindId]` | 该时代可触发的时代事件 | 均存在 `era_events.ron` |
+| `look` | `EraLook` | `{icon, ui_color, deco_set, ramp_add[], buildings_add[], parts_add[]}` | 图标/资产 id 须过 25 章注册表校验 |
+
+**`RaceDef`（`races.ron`）**
+
+| 字段 | 类型 | 语义 | 约束 |
+|---|---|---|---|
+| `id` | `RaceId` | `human_hearth` … `dragonkin` | 唯一；snake_case |
+| `name_zh` / `name_en` | `String` | 名称 | 非空 |
+| `kind` | `enum { Human, Dwarf, Elf, Orc, Goblin, Merfolk, Lizardfolk, Centaur, Giantborn, Dragonkin, Variant }` | 仅作默认档案/图鉴分类，**不用于代码分支** | — |
+| `origin_myth` | `[OriginMythId; 2]` | 主/次起源传说 | 均存在 `origin_myths` |
+| `biome_pref` | `[(BiomeId, u8)]` | 群系偏好权重（0–255） | `BiomeId` ∈ 26 群系；至少 1 个 |
+| `culture` | `CultureDef` | `{prefs: [i16; 8], taboos: [TagId], values_note}` | `prefs` 每项 −100..100；`taboos` ∈ 禁忌标签表 |
+| `art` | `RaceArt` | `{template, palette_series, parts[(slot,id)], scale, anims, hit_body}` | 五轴必填；`validate()` 查 `palette.ron`/`species_art.ron` |
+| `society` | `SocietyDef` | `{ranks_flow: [Rank], default_rank, default_gov, succession: [InheritanceRule], pop_cap}` | `Rank ∈ {Band, Chiefdom, Kingdom, Empire, League}` |
+| `jobs` | `[JobKind]` | 特色职业 | 均存在 `jobs.ron` |
+| `buildings` | `[BuildingKind]` | 特色建筑（3–4 个） | 均存在 `buildings.ron`；首个可为 `shrine` 对应 |
+| `units` | `[UnitKind]` | 特色兵种（1–3） | 均存在 `units.ron` |
+| `goods` | `[{GoodId, role: enum {Primary, Secondary, Trade}}]` | 特产（须为 16 商品） | `GoodId ∈ GOOD_SET(16)` |
+| `relations` | `[(RaceId, i8)]` | 初始 `opinion`（−2..+2） | 对称、对角 0、无重复、0 省略可 |
+| `name_base` | `NameBaseId` | 默认命名套件 | 存在 `name_bases.ron` |
+| `myth_tier_max` | `u8` | 该族可出现的最高 `myth_tier`（领袖 3；龙裔 4） | 0..4 |
+
+**`FaithDef`（`faiths.ron`）**
+
+| 字段 | 类型 | 语义 | 约束 |
+|---|---|---|---|
+| `id` | `FaithId` | `hearth_ancestors` … `void_chaos` | 唯一 |
+| `name_zh` | `String` | 名称 | 非空 |
+| `kind` | `enum { Folk, Organized, Cult, Heresy }` | 初始类型（典型路径起点） | `Heresy` 必有 `parent`；`Folk` 不得有 `parent` |
+| `parent` | `Option<FaithId>` | 母教 | 无环 |
+| `deity` | `DeityId` | 主神 | 存在 `deities.ron` |
+| `culture` | `Option<CultureId>` | 主文化 | 存在 `cultures`（可空=跨文化） |
+| `shrine` | `BuildingKind` | 圣地建筑 | 存在 `buildings.ron` |
+| `conversion` | `{contact_permille, miracle_permille, trade_permille, witness_radius}` | 传播（千分比/格） | 0..1000；`witness_radius` 4..64 格 |
+| `decline` | `{no_shrine_seasons, favor_decay_per_season, heretic_permille}` | 衰落与异端 | 整数；`heretic_permille` ≤ 100 |
+| `ritual` | `{period_seasons, at: enum{Shrine, Any}, needs: Option<GoodId>, favor_gain, piety_gain}` | 季祭 | `period_seasons` ∈ {1,2,4}；`favor_gain` 1..10 |
+| `miracle_threshold` | `[(u8, PowerId)]` | `favor ≥ 阈值 → 自动 PowerOp` | 阈值升序 ≤ 100；`PowerId` ∈ 41+E |
+| `neglect_curse` | `[(u8, PowerId, u32 /*ttl*/)]` | 忽视天谴 | 阈值降序；`PowerId` 存在且非控制类 |
+| `expansion` | `enum { Global, State, Culture }` | 传教可达范围 | FMG 三值 |
+| `doctrine_tags` | `[TagId]` | 教义标签（供外交/议案读取） | 均在标签表 |
+| `banned` | `bool` | 是否常被禁 | 默认 false（`void_chaos`/`sleepers_whisper` true） |
+| `icon` / `color` | `StrId` / `String` | 图标与地图色 | 图标存在 `icon_registry` |
+
+**`DeityDef`（`deities.ron`）**
+
+| 字段 | 类型 | 语义 | 约束 |
+|---|---|---|---|
+| `id` | `DeityId` | `hearth_mother` … `void_devourer` | 唯一 |
+| `name_zh` / `epithet` | `String` | 名号/尊称 | 非空 |
+| `domains` | `[Domain]` | 领域（枚举：Hearth, Sun, Moon, Storm, Sea, Forge, Forest, Dragon, Harvest, Mountain, River, Plague, Sleep, Void, Law, Dreams, Depths, Beasts, Oath, Ancestors…） | 2–3 个 |
+| `temperament` | `i16` | −100 暴戾 .. +100 仁慈 | clamp |
+| `symbol` | `String` | 象征（文本） | — |
+| `favored_powers` / `hated_powers` | `[PowerId]` | 亲善/厌恶神力 | 均 ∈ PowerId 全集；与 41 项表双向一致 |
+| `blessing_pool` / `curse_pool` | `[BlessingId]` | 祝福/诅咒池 | kind 必须匹配（Bless/Curse） |
+| `avatar_species` | `Option<SpeciesId>` | 神使/化身（`myth_tier 4`） | 存在 `species.ron` 且 `myth_tier == 4` |
+| `origin` | `StrId` | 起源（sky / deep / sea / hearth / void / mire…） | 枚举 |
+| `icon` | `StrId` | 图标 | 存在 `icon_registry`（神祇专用 `icon_deity_<id>`） |
+
+**`BlessingDef`（`blessings.ron`）**
+
+| 字段 | 类型 | 语义 | 约束 |
+|---|---|---|---|
+| `id` / `name_zh` | `StrId`/`String` | 唯一 | — |
+| `kind` | `enum { Bless, Curse }` | 祝福/诅咒 | — |
+| `scope` | `enum { Person, Household, Settlement, Cell, Realm }` | 作用域 | — |
+| `duration_ticks` | `u32` | 持续 | 0 = 永久（慎用，须 `cures` 或事件解除） |
+| `max_stack` | `u8` | 最大叠层 | 1..8 |
+| `modifiers` | `[ModifierOp]` | `FireResist(300) / SightMult(1150) / SailSpeed(1100) / DiseaseResist / GrowthMult / FertilityMult / DefenseMult / LuckPermille / BirthPermille / LearningPermille` | 整数千分比；乘法在读取点生效、不写回字段 |
+| `spread` | `Option<SpreadDef>` | `Contact{permille,hops} \| Ground{radius,permille} \| Water{speed}` | `hops ≤ 4`；随机键取 `min(src,dst)` |
+| `cures` | `[BlessingId]` | 可解除的诅咒 | 必须存在且 `kind == Curse`；反向对称校验 |
+| `icon` | `StrId` | 图标 | — |
+
+**`FestivalDef`（`festivals.ron`）**：`{id, name_zh, season: u8(0..3), ke: u8(0..9), faith: Option<FaithId>, culture: Option<CultureId>, favor: i8, thought: Option<ThoughtId>, market_demand: [(GoodId, u16 /*permille*/)], life_event: Option<LifeEventId>, chronicle_tier: Tier}`；约束：`season*100 + ke*10 < 400`；`faith` 存在；`market_demand` 只引用 16 商品。
+
+**`OriginMythDef`（`origin_myths.ron`）**：`{id, title, deity: Option<DeityId>, races: [RaceId], summary_zh (≤80 字), fact_core: StrId, unlock: UnlockCond}`；`fact_core` 必须引用已登记事件/科技/神力 id；只读文本。
+
+**`MythDef`（`myth_creatures.ron`，扩展 `species.ron` 的 `myth` 段）**：`{id, name_zh, myth_tier: u8(2..4), legend_zh (≤80 字), habitat: [BiomeId], summon_req: [StrId], deity: Option<DeityId>, state_table: StateMachineId, max_active: u8, cooldown_ticks: u32, first_wave: bool, icon}`；约束：`myth_tier 3–4` 必须 `max_active ≥ 1`、有 `state_table`、`cooldown ≥ 200`；不繁殖（无 `reproduce` 字段）。
+
+**`DoomDef`（`dooms.ron`）**：`{id, name_zh, requires: [Predicate], auto: bool, stages: [Stage{after_ticks: u32, ops: [PowerOpSpec]}], end_after_last: bool, chronicle: StrId, omen_text_zh: String, counterplay: [TagId]}`；约束：`ops` 中的 power 存在且**不是** `undo/pause/step/speed/doom_start`（防递归）；`stages` 非空；`after_ticks` 之和 ≤ 12000（30 年）。
+
+**`StoryPatternDef`（`story_patterns.ron`）**：`{id, name_zh, window_ticks: u32, cooldown_ticks: u32, match: [MatchClause], aggregate: Option<Aggregate>, salience: Salience{base_q12: u16, type_bonus_q12: u16, rarity_q12: u16, permanent_bonus_q12: Option<u16>}, text_key, variants: u8}`；`MatchClause = Event{kind, bind: [(var, role)], where: Option<Expr>, repeat: Option<Range>, optional: bool}`；约束：`window_ticks > 0`；绑定变量首现必为 `bind`；`kind` ∈ `EventKind` 枚举；`salience` 各项 Q12 ≤ 4096。
+
+**`ChronicleTemplateDef`（`chronicles.ron`）**：`{key: StrId, tier: Tier, kind: ChronKind, args: [(name, ArgType)], text_zh: String, text_en: Option<String>}`；约束：`key` 唯一、占位与 `args` 一一对应、`kind` ∈ `ChronKind`、不含数字字面量（数字一律占位）。
+
+**`NameBaseDef`（`name_bases.ron`）**：`{id, name_zh, extends: Option<NameBaseId>, length_min: u8, length_max: u8, syllables: {onsets: [Str], nuclei: [Str], codas: [Str], whole: [Str]}, lexicon: [(ConceptId, [(Str, u16)])], patterns: [(PatternId, u16)], join_rules: [JoinRule], sound_rules: [SoundRule], kinds: {person, place, realm, deity, creature: KindTemplate}, fallback: StrId, numbered_suffix: [Str]}`；约束：`extends` 无环；`kinds` 五类齐全；模板引用的 `ConceptId` 均在 `lexicon`（≥24 个）；`length_min ≥ 3`。
+
+**`PowerNarrativeDef`（并入 `powers.ron` 的叙事段）**：`{power: PowerId, group: enum{A,B,C,D,E}, name_zh, cooldown_ticks, icon, miracle_key: Option<StrId>, curse_key: Option<StrId>, favor_on_witness: (i8, i8), recharge: Option<{max: u8, ticks: u32}>, faith_cost: Option<FaithCost>, undoable: bool, enabled: bool}`；约束：`group D` 的 `undoable=false` 者需说明；`enabled=false` 的（如 `nuclear`）不进 41 必装计数。
+
+**灾厄/历法常量**：`lore_constants` 记录本文口径：`{year_ticks: 400, season_ticks: 100, month_ticks: 40, ke_ticks: 10, day_ticks: 240, cell_m: 4, tick_hz: 10, p_scale_divisor: 40}`，与 DR-05、A-03 一致，`validate()` 断言与 `wb_core` 常量相等（防止内容层私改）。
+
+### 8.3 `validate()` 内容校验（LORE-V01 … LORE-V14；启动期失败即 `DataError`，报 `file:line:col + path + did_you_mean`）
+
+| 编号 | 规则 |
+|---|---|
+| LORE-V01 | 所有 id 全局唯一（`RaceId/FaithId/DeityId/EraId/...` 各命名空间内），snake_case；`extends` 无环 |
+| LORE-V02 | 外键存在：`race.biome_pref ⊆ 26 biomes`、`race.name_base ∈ name_bases`、`race.goods ⊆ 16 goods`、`race.buildings/jobs/units ∈ 对应表` |
+| LORE-V03 | `faith.deity ∈ deities`；`faith.shrine ∈ buildings`；`faith.miracle_threshold/neglect_curse` 的 `PowerId ∈ powers` 且非控制类；阈值升序/降序且 ≤100 |
+| LORE-V04 | `faith.parent` 无环；`Heresy ⇒ parent.is_some()`；`Folk ⇒ parent.is_none()` |
+| LORE-V05 | `deity.favored_powers ∪ deity.hated_powers ⊆ PowerId`；与 §7 叙事表双向一致（每个 power 至少被 1 个 deity 亲善或厌恶，或显式标 `neutral: true`）；`favored ∩ hated = ∅` |
+| LORE-V06 | `blessing.cures` 引用的 curse 存在且 `kind == Curse`；反向对称检查（curse 被至少 1 个 bless 解除）；`spread.hops ≤ 4` |
+| LORE-V07 | `doom.stages[].ops` 的 power 存在且**不是** `undo/pause/step/speed/doom_start`；至少 1 个阶段；`after_ticks` 之和 ≤ 12000 |
+| LORE-V08 | `story_pattern.kind ∈ EventKind`；绑定变量首现必 `bind`；`window_ticks > 0`；`salience ≤ 4096`；同一 `(rule, subject)` 冷却 > 0 |
+| LORE-V09 | `chronicle.key` 唯一；`{arg}` 占位与 `args` 名完全一致；`tier` 合法；`kind ∈ ChronKind` |
+| LORE-V10 | `name_base.kinds` 五类齐全；模板引用的 `ConceptId` ⊆ `lexicon`；`lexicon.len() ≥ 24`；`length_min ≥ 3`；`length_min ≤ length_max` |
+| LORE-V11 | `festival`: `season ∈ 0..3`、`ke ∈ 0..9`；`market_demand.good ∈ 16 goods`；`faith` 存在；至少 1 个通用节日（`faith=None && culture=None` 仅 `fest_longnight`） |
+| LORE-V12 | `race.relations` 对称、对角为 0、值域 −2..+2；`dragonkin/giantborn` 等 `pop_cap` 不得为 0 |
+| LORE-V13 | `origin_myth.fact_core` 引用已登记的事件/科技/神力 id；`myth.legend_zh ≤ 80 字`；`myth_tier 3–4 ⇒ max_active ≥ 1 ∧ cooldown ≥ 200` |
+| LORE-V14 | `lore_constants` 与 `wb_core` 常量相等（`400/100/40/10/240/4/10/40`）；任何不一致启动即报错并提示走 DR-05 重裁 |
+
+### 8.4 新增/修改内容的最小改动路径（给 20 章「≤3 文件、无代码改动」验收）
+
+| 想加什么 | 改哪些数据（≤3 文件） | 需要代码吗 | 需要美术吗 |
+|---|---|---|---|
+| 一位神祇 | `deities.ron`（+ 其 `favored/hated` 引用已有 `powers`）+ 可选 `blessings.ron` | 否 | `icon_deity_<id>` 1 个 32×32 |
+| 一个信仰 | `faiths.ron` + 引用已有 `deity/shrine/building/name_base` | 否 | `icon_faith_<id>` 1 个 |
+| 一个种族（变体） | `races.ron`（复用 148 候选 `species.ron` 的 `CreatureDef`（`extends`）+ `name_bases.ron`） | 否 | 复用模板 + 部件/ramp（T2 级） |
+| 一个节日 | `festivals.ron` + `chronicles.ron`（如新增 Minor 模板） | 否 | 无（复用既有 fx） |
+| 一个故事模式 | `story_patterns.ron`（+ `chronicles.ron` 文本） | 否（sifting 读 DSL） | 无 |
+| 一个神话生物 | `species.ron`（`extends: dragon_base`/`undead_base`/… + `myth` 段）+ `myth_creatures.ron` + `icon_registry` | 否 | 25 章 T0/T1 规格（独立图标 + 分段） |
+| 一个末日 | `dooms.ron`（引用已有 `PowerOp`） | 否 | 复用灾害 fx |
+| 一套命名 | `name_bases.ron` | 否 | 无 |
+
+---
+
+## 9. 落地映射、验收与开放问题
+
+### 9.1 章节 / 数据文件 / 测试 映射
+
+| 本文节 | 主要章节 | 数据文件（`wb_data`） | 验收（登记到 26 章用例集） |
+|---|---|---|---|
+| §0 总则 | 21/22/20 章 §0 | — | 文档 lint：每条设定五元组齐全 |
+| §1.2 群系表 | 02/20 章 | `biomes.ron` | `T-WG-07`（26 条、每群系可达）；LORE-V02 |
+| §1.3 超凡体系 | 21 章 §1/§5、08 章 §4 | `deities/faiths/blessings/dooms.ron` | T-MY-01…13（研究稿 §5.8）；LORE-V03…V07 |
+| §2 时代 | 08 章 §3、22 章 | `eras.ron`、`era_events.ron`、`tech.ron` | 新时代：条件边界/不凭空生成/`EraAdvanced` 仅写一次；40 年长跑脚本 |
+| §3 种族 | 20 章 §6/§7、25 章 §3 | `races.ron`、`name_bases.ron` | 12 种族卡齐全；关系矩阵对称；`art` 五轴过 `ART-T06/T18` |
+| §4 宗教/神祇 | 21 章 §5、08 章 §4 | `faiths/deities/blessings.ron` | 信仰 FSM 转换、分裂、天谴、改信传播（T-MY-01…13） |
+| §4.4 神话生物 | 20 章 §6、05 章 §6 | `species.ron`（`myth` 段） | 召唤准入/上限/冷却/不繁殖；`Cue::Hazard` |
+| §4.5 末日 | 21 章 §5.7 | `dooms.ron` | T-MY-11/12：阶段产出、不可撤销、`world_hash` 重放一致 |
+| §5 历法/编年史/故事筛选 | 22 章 §1–§6 | `calendar.ron`、`festivals.ron`、`chronicles.ron`、`story_patterns.ron` | 模板零成本可读、`cited ⊆ events`、压缩后查询等价、12 条模式正/反/边界夹具 |
+| §6 命名 | 22 章 / 08 章 §2.8 / 25 章 | `name_bases.ron` | 同种子同名、三级避重、改名不扰动模拟流 |
+| §7 神力叙事 | 21 章 §4 | `powers.ron` | 41 项完整（冷却/粒度/撤销）、`resolve` 预览=执行、`favor` 目睹判定 |
+| §8 Schema/RON | 20/21/22 章 | `lore.sample.ron` | `validate()` 全过；LORE-V01…V14 |
+
+### 9.2 内容验收清单（本文新增，MUST）
+
+1. `lore.sample.ron` 可被 RON 解析，`validate()` 零错误；条目数 ≥ 30（实际 ≥ 90）。
+2. §3 的 12 个种族均有 `template/palette_series/parts/scale/anims` 五轴字段且模板 ∈ 9 类；无新全身模板。
+3. §4.1 信仰 ≥ 8（12）、§4.2 神祇 ≥ 12（14）、§4.4 神话生物 ≥ 6（列出 24，首版 6+4）、§4.5 末日 ≥ 3（5）、§5.4 故事模式 ≥ 10（12）、§6 命名套件 ≥ 6（12）、§7 神力 = 41（+E 组 10）。
+4. 所有文本为「模板 key + args」，无硬编码句子进入模拟表；所有概率为千分比整数，所有 `salience` 为 Q12 整数。
+5. 时间：`lore_constants` 与 DR-05 一致；`calendar.ron` 断言 400/100/40/10/240。
+6. 未新增每格字节、未新增周期（40/100/120/400/4000 之外）、未引入浮点裁决、未把 LLM 写入事实层。
+
+### 9.3 开放问题（`[待裁决]`，建议写入 INBOX）
+
+| 编号 | 议题 | 本文默认 | 需谁裁决 |
+|---|---|---|---|
+| O-LORE-01 | 「月=40 tick」是否接受为**账期月**（与 100 tick 季不嵌套，仅显示/经济分组） | 接受（§5.1） | 主进程 / 22 章 / UI 规范 |
+| O-LORE-02 | 「日（`DAY_TICKS=240`）」仅作昼夜相位、不进历法日期 | 接受；若未来要历法日须改 DR-05 | 主进程 |
+| O-LORE-03 | 蒸汽/灵能两个可选时代是否进首版 | 默认关，仅数据开关 | 主进程 / 16 章 |
+| O-LORE-04 | `dragonkin`（第 12 种族）与 `colossus`（巨像）为 148 候选外扩展 id | 建议登记进 20 章候选清单「扩展 12–20 种」 | 20 章 owner |
+| O-LORE-05 | Q-ART-03 首版 6 神话 + 4 神使的具体 6+4 名单（§4.4 已给建议） | 赤龙/海怪/鹏/独眼巨人/凤凰/树精 + 太阳/雷/森林之母/瘟疫使者 | 主进程 / 25 章 |
+| O-LORE-06 | `faith_cost` 与 `charges` 默认开关（`power_cost_mode`） | 默认 `free` | 主进程 / 21 章 |
+
+---
+
+## 附录 A：证据锚点索引（本文件引用）
+
+| # | 锚点 | 用于本文 | 说明 |
+|---:|---|---|---|
+| 1 | `synthesis/CONFLICT_ADJUDICATION.md:8,22,45,52,59-65` | §0.2、§1.4、§5.1 | A-01/A-03、DR-05、C-01、D-01/D-02/D-05/D-07 |
+| 2 | `synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md:45,143-208,261-320,388-441,553,956-1095` | §0.2、§3、§4.3、§5.3–5.4、§6 | 年/季/日口径、Realm/Settlement/Religion/Culture、命名两步法、编年史与 sifting |
+| 3 | `synthesis/blueprint/research-humans-labor-civ-economy.md:63-80,571,575-717,793-819` | §2、§3、§4.5、§5.3 | 周期注册表、文化/宗教/语言/命名、编年史、D-08-11 |
+| 4 | `synthesis/blueprint/research-weather-disaster-powers.md:149-160,428-440,776-903,1046-1200` | §1.3、§4、§7 | 13 天气、HazardKind、PowerOp、41 项神力、神祇/信仰 Schema、Favor、末日 |
+| 5 | `synthesis/blueprint/research-worldgen-climate-gridphysics.md:405-420,841-874` | §1.2 | 26 条群系规则、气候/生态参数 |
+| 6 | `synthesis/volumes/02-world-grid-physics-climate.md:500-540` | §1.2 | D-07 群系显式 priority 口径、26 条规则集、退化链 |
+| 7 | `synthesis/blueprint/research-content-creature-rules.md:24-90,832-1045` | §1.3、§3、§4.4 | 六轴、LOD、148 候选（K 类 11 智慧种族、H/I 类神话与神使） |
+| 8 | `synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md:71-88,223-280,332,389-403,532-544` | §1.2、§2.4、§3、§4.4、§7 | 五轴复用、Mythic 规格、581 帧、41 项神力图标、ART-T06/T18 |
+| 9 | `synthesis/TERMINOLOGY_GLOSSARY.md` T02/T25/T102/T103/T113/T116/T134/T139/T147/T155 | 全文 | 统一用词 |
+| 10 | `reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_SUMMARY.md` 发现 4–9 | §5.1、§6 | 命名两步法、盐值重抽/编号、宗教类型与异端 |
+| 11 | `从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:135-150`；`04-气候与生态.md:533` | §2.1、§1.2 | `tech.ron` 结构、`degrade_to` 链 |
+| 12 | `synthesis/blueprint/research-humans-labor-civ-economy.md:585`（聚落间距 ≥24 格） | §1.4、§2.6 | `colony_score` 门槛 |
+
+## 附录 B：修订与待办
+
+- v1.0（2026-12-17）：首版；建立默认世界「初火界」总纲、26 群系内容表、超凡四层模型、7 时代、12 种族、12 信仰、14 神祇、24 神话生物条目、5 末日、历法口径、27 编年史模板、12 故事模式、12 命名套件、41 项神力叙事表、Schema 与 RON 样例。
+- 待办：① 20 章 owner 确认 `dragonkin`/`colossus` 扩展 id 登记；② 25 章确认首版 6+4 神话名单与图标分配；③ 22 章确认 `ChronicleEntry` 新增 4 字段（`calendar/faith/deity/era`）与 `DoomOmen` 事件 kind；④ 主进程裁决 O-LORE-01/O-LORE-02 后同步 `calendar.ron` 与 UI 规范；⑤ 内容生产阶段按 §8.4 最小改动路径扩写各 `*.ron` 正式表（目标：12 种族 × 3 变体、14 神祇 × 祝福/诅咒池全量、≥ 40 故事模式）。
+
 
 
 

@@ -5,7 +5,9 @@
       "doc": "01",
       "slug": "requirements",
       "agent": "ade5009c081d2289c",
-      "status": "dispatched"
+      "status": "done",
+      "words": 11293,
+      "finished_at": "2026-12-17T11:02:54.405Z"
     },
     {
       "doc": "02",
@@ -27,7 +29,9 @@
       "doc": "13",
       "slug": "performance-bench",
       "agent": "a256fed6e1216ae5f",
-      "status": "dispatched"
+      "status": "done",
+      "words": 19095,
+      "finished_at": "2026-12-17T11:03:59.739Z"
     },
     {
       "doc": "15",
@@ -39,7 +43,9 @@
       "doc": "17",
       "slug": "references",
       "agent": "a89a56535c90ee857",
-      "status": "dispatched"
+      "status": "done",
+      "words": 13366,
+      "finished_at": "2026-12-17T11:02:54.406Z"
     }
   ],
   "wave2": [
@@ -59,7 +65,9 @@
       "doc": "05",
       "slug": "creatures-ai",
       "agent": "a50a9adc89301d123",
-      "status": "dispatched"
+      "status": "done",
+      "words": 16421,
+      "finished_at": "2026-12-17T11:02:54.406Z"
     },
     {
       "doc": "06",
@@ -99,6 +107,32 @@
       "doc": "11",
       "slug": "ui-icon",
       "agent": "a57f16a0e4ebf0f38",
+      "status": "dispatched"
+    }
+  ],
+  "wave3": [
+    {
+      "doc": "14",
+      "slug": "testing-validation",
+      "agent": "ac2322c6db9d244f7",
+      "status": "dispatched"
+    },
+    {
+      "doc": "16",
+      "slug": "milestones",
+      "agent": "ab32f0ea8fae88257",
+      "status": "dispatched"
+    },
+    {
+      "doc": "20",
+      "slug": "content-compendium",
+      "agent": "a75adedd77793fbc1",
+      "status": "dispatched"
+    },
+    {
+      "doc": "25",
+      "slug": "art-asset-pipeline",
+      "agent": "ae28d35f6a701cffb",
       "status": "dispatched"
     }
   ]

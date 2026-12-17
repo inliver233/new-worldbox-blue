@@ -10,7 +10,7 @@
 
 **共识**：① 伤害应把“造成”（抗性/护甲/可拦截）与“意味着”（出血、疼痛、死亡、仇恨、事件史）分开，SS14 的 `BeforeDamageChanged → DamageModify → DamageDealt → Changed` 四段管线是最完整范式（`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`）；② 健康不是单一血条：rim-rs 的部位树 + 覆盖率 + 能力聚合 + 过杀保护、CDDA 的 12 部位 + 体温/湿润/疾病、DF 的 `body_part_status` 位域证明“部位 + 状态效果（StatusEffect）”比纯 HP 更有叙事密度（`06-rim-rs:crates/rimworld_sim/src/health.rs:773`、`18-cataclysm-dda:src/bodypart.h:54`、`36-df-structures:df.unit.xml:1853`）；③ 需求与生理必须快慢分层：CDDA 逐回合一阶收敛体温、5 分钟需求、日级健康均值（`18-cataclysm-dda:src/character_body.cpp:418`），rim-rs 用 60/150/200/250/600 刻哈希错峰（`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`）；④ 物品与建造应数据驱动、加载期校验、稳定 ID、预留先行（`14-space-station-14:Content.Shared/Chemistry/Components/Solution.cs:28`、`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`、`09-goblin-camp:Source/Entity/NPC.cpp:2260`）。
 
-**最大分歧**：健康/战斗粒度（单血条 vs 部位/器官；个体实时逐刻 vs 回合/军团结算）与物品粒度（资源计数 vs 实体物品+递归容器）。**裁决**：按 LOD 分层——LOD0/1 用聚落/军团统计量与单标量健康；LOD2 可见个体用 4 区段身体 + 标量健康 + 4–6 个状态效果槽；LOD3 英雄/首领才启用部位级伤口与医疗；物品用“聚落资源账本 + 少量实体物品（装备/掉落/神器）”双轨，不做递归容器；建造用“资源账本即时扣费（远景）+ 3–4 阶段工地（近景/玩家指令）”。
+**最大分歧**：健康/战斗粒度（单血条 vs 部位/器官；个体实时逐刻 vs 回合/军团结算）与物品粒度（资源计数 vs 实体物品+递归容器）。**裁决**：按持久模拟状态分区（`Loaded/Settled/Periphery/Background`，逻辑规则判定并随存档保存，非镜头；C-03/D-02）映射 LOD 子档——LOD0/1 用聚落/军团统计量与单标量健康；LOD2 普通个体（Settled/Loaded 分区）用 4 区段身体 + 标量健康 + 4–6 个状态效果槽；LOD3 英雄/首领/被选中/被编队/重点标记者才启用部位级伤口与医疗；物品用“聚落资源账本 + 少量实体物品（装备/掉落/神器）”双轨，不做递归容器；建造用“资源账本即时扣费（远景）+ 3–4 阶段工地（近景/玩家指令）”。
 
 **首要行动**：先写 `DamageEvent` 定点管线与 `StatusEffectDef`/`ItemDef`/`RecipeDef`/`BuildingDef` 四张 RON 原型表及校验器；再实现 LOD1 军团结算与 LOD2 个体近战的守恒闸门；最后补电力/载具等可选子系统（P2）。
 
@@ -51,7 +51,7 @@
 
 ### 2. 健康不是单一血条：部位树/覆盖率 + 能力聚合 + 过杀保护
 
-- **结论**：对可见个体，用“少量身体区段 + 每段生命 + 伤情（Hediff/状态效果）”替代纯 HP；用“部位效率 → 能力（意识/移动/操作/呼吸/视觉）→ 倒地/死亡阈值”的聚合链，让断肢、疼痛、失血自然影响行为，而不是写一堆 `if hp<30%`。
+- **结论**：对 Settled/Loaded 分区的普通个体（按持久模拟状态分区，非镜头），用“少量身体区段 + 每段生命 + 伤情（Hediff/状态效果）”替代纯 HP；用“部位效率 → 能力（意识/移动/操作/呼吸/视觉）→ 倒地/死亡阈值”的聚合链，让断肢、疼痛、失血自然影响行为，而不是写一堆 `if hp<30%`。
 - **机制/做法**：rim-rs `Health { hediffs: Vec<Hediff>, downed, dead }`，`Hediff { def, part: Option<usize>, severity, age_ticks, comps }`；`BodyPartDef` 有 `parent/coverage_abs/depth/groups/hit_points`；`apply_damage` 按 `coverage_abs` 加权选部位（`random_not_missing_part`），非核心外部位做“过杀保护”随机（`dmg>=hp` 时按 `(dmg-hp)/maxHealth` 在 `overkill_pct_to_destroy_part` 区间插值，未命中则压到 `hp-1`）；`part_health = max_health - Σ injury.severity`（不可摧毁部件至少 1），`part_efficiency` 对“外层且有父”的部件用 `inverse_lerp(0.1,1.0,frac)` 放大损失；`capacity(cap)` 叠加每条 hediff 当前 stage 的 `offset/post_factor/set_max`；`should_be_downed` = 疼痛 ≥ 阈值或不能醒或不能移动，`can_be_awake` 要求 `Consciousness >= 0.3`，`should_be_dead` 检查致命 severity、核心部位效率 ≤0.0001、或总伤 ≥ `150 × health_scale`（`06-rim-rs:crates/rimworld_sim/src/health.rs:773`、`:571`、`:193`）。
 - **为什么**：SS14 把身体做成容器、器官做成实体（`BodyComponent`/`OrganComponent`，`BodySystem` 用四个插入/移除事件维护并中继事件），证明“部位/器官可掉落、可移植、可各自挂系统”的表达力（`14-space-station-14:Content.Server/Body/Components/RespiratorComponent.cs:17`、`Content.Shared/Body/Components/BloodstreamComponent.cs:23`）；CDDA 的数据驱动 `body_part_type`（亚部位、主部位/连接/对侧、命中难度、伤口、命中效果、附魔/温度/保护）与运行时 `bodypart{hp,wetness,temp_cur,temp_conv,frostbite_timer,encumbrance,wounds}` 是 12 部位高保真代表（`18-cataclysm-dda:src/bodypart.h:54`、`:198`）；DF 用 32 位 `body_part_status` 位域压缩 `on_fire/missing/organ_loss/organ_damage/muscle_loss/bone_loss/skin_damage/motor_nerve_severed/sensory_nerve_severed` 等状态（`36-df-structures:df.unit.xml:1853`）。
 - **代价**：部位树 + 覆盖率的选部位/效率聚合是 O(部位数)；全器官容器（SS14）每实体多个器官 + 每个器官带系统，且 `BodySystem.RelayEvent` 每次事件遍历器官（深挖建议缓存器官列表到 `BodyComponent`）；CDDA 的伤口/体温/湿润字段众多，调试黑箱，需要数据视图。
@@ -99,7 +99,7 @@
 
 ### 8. 军团与战争：将领回合决策 + 营级 tick + 年度战争分数（LOD1）
 
-- **结论**：对玩家看不清的大规模战争，用“将领（每回合一次全局评估与选战术）→ 营/团（每 tick 或每回合执行）→ 战役结果（伤亡、占领、赔款、历史事件）”的 LOD1 结算；战争合法性/分数用纯函数，便于测试与 UI 解释。
+- **结论**：对无法逐个体追踪的大规模战争（`Periphery`/`Background` 分区），用“将领（每回合一次全局评估与选战术）→ 营/团（每 tick 或每回合执行）→ 战役结果（伤亡、占领、赔款、历史事件）”的 LOD1 结算；战争合法性/分数用纯函数，便于测试与 UI 解释。
 - **机制/做法**：FMG 战斗模拟：`TICK_SECONDS = 8`、`ROUND_TICKS = 6`（48 秒一回合），最长 600 回合（8 小时）兜底；将军每回合读全局一次，评估 odds/fire/grip/wings/trend，从 17 种战术（Frontal/Oblique/Envelopment/Wedge/Harassing/Flying wedge/Feigned retreat/Defensive line/Refused flanks/Crossing/Wagenburg/Strategic retreat/Ambush/Siege/Ring/Landing）选一，排阵后给每条营下 `Order`；营每 tick 按“溃逃/撤→近战→工事→自保→按 mission 执行→选目标”顺序行动；开局双方一颗“骰子” `castDice`，乘 `1 + (die-3.5) × fortune`（默认 0.2 → ×0.5..1.5）；开战前将军在副本上把候选战术完整跑一遍（≤360 tick）选最优，总预算 1.5 s 规划、每回合指挥 100 ms；场地固定 100×60 节点，含崖壁/墙/门/工事、昼夜视野、天气/泥泞/结冰/酷热、体力、士气、侧翼/背后加成、冲锋动量；自述性能：规划 ≤331 ms、6 tick ≤64 ms、单 tick ≤51 ms（`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`docs/domain/battles.md:10,38-40,96,179,266`）。Widelands 用 `MilitaryInfluence` 离散场：建筑内第一个士兵进入时向 `conquer` 半径内节点加影响、最后一个离开时减，节点归属由影响值决定（`13-widelands:src/logic/player.h:222-233`）。Zhulu 的 `WarScoreRules` 纯函数：`CityWeight=15`、`CapitalSwing=20`、`AnnualTimePenalty=-1`，`CitiesGained/CitiesLost` 等输入输出战争分数与和谈结果；`WarGateway` 白名单战争类型（宣称/附庸/独立/全面/夺天命）；全面战争五重门槛（国力点 ≥ 守方×1.5、宣称 ≥2、厌战 <30、近 50 年交战 ≥2 次等）（`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`、`Scripts/Domain/WarGateway.cs`、`Scripts/Domain/ZhuluWarService.cs:958-1129`）。Ashfolk 袭击是“个体级小战役”：`urgency = clamp((grievance-18)/40,0,1)+clamp((-60-standing)/80,0,0.5)` 乘 `(1-weariness/70)`，日概率 `1-exp(-2.2×urgency×规则×days)`，条件含双方人口/粮食/季节/距离，分“整队/进军/劫掠/焚屋/撤退”阶段，结束按战利品、烧毁建筑、阵亡数给关系加 grievance/weariness 并让近处成员戴孝（`01-ashfolk:src/simulation/society/rivalry/raid-campaigns.ts:273-359`）。
 - **为什么**：逐个体模拟 10⁴ 级军队不可行；将领回合 + 营 tick 把决策次数降到“回合数 × 将领数 + tick 数 × 营数”，同时保留战术选择与地形/士气影响；纯函数战争分数让 UI 能给出 `MainReason/DetailedFormula`。
 - **代价**：FMG 战斗核心 `general.ts` 3118 行、`battlefield.ts` 1824 行，未逐行核对（依赖官方文档）；排练（rehearsal）在副本上跑 360 tick 成本不低，只适合“玩家观战”的战役；Widelands 的 `MilitaryInfluence` 是简化势能场，无法表达复杂阵线。
@@ -135,7 +135,7 @@
 - **机制/做法**：KeeperRL `Collective::addFurniture` 先 `canAddFurniture`（位置合法、未被占、成本可负担），创建 `Construction` 任务并 `addTaskCost(task, cost)` **预扣资源**，任务完成 `onConstructed` 消费记录，取消 `freeFromTask/removeTask` 退回；`onConstructed` 写入家具、`claimSquare`、砍树生成 `FETCH_ITEMS` 回收木材、应用 `onConstructedEffect`；`destroy` 6 种动作（BOULDER/BASH/CUT/DIG/HOSTILE_DIG/FILL），拆墙寻路成本 `1 + strength/10`（`07-keeperrl:collective.cpp:1196-1343`、`position.cpp:1158-1172`）。Ashfolk `planConstruction` 每 3 秒且“当前没有在建工地”时执行：按 `PLANNERS` 顺序（campfire→shelter→storehouse→kiln→granary→mine→smelter→totem→upgrade→workshop→forge→enclosure）出计划，同时算 `savingGoals`（前 3 个未停滞计划总成本），选第一个付得起的；卡同一目标超 2.5 天则 `stalled[kind]=day+1.5` 让位；选址在环带内最多 36 次随机采样（可走/非水池/坡度 ≤ 建筑 `steepestSlope`/未占用/距其他建筑 ≥ footprint+3m/干路/整平高差）；`startBuilding` 一次性扣全部成本、清植物、`levelPad` 整平、写槽位；`BuildJob` 累计进度后 `completeConstruction` 写编年史、移除旧建筑、重分配床位、加知识（`01-ashfolk:src/simulation/society/construction.ts:36`）。rim-rs 把“蓝图/框架成本、在途资源、建造 giver”分开，`EnrouteManager` 协调交付（`06-rim-rs:crates/rimworld_sim/src/construct.rs:35-104`）。Widelands `ConstructionSite::get_building_work` 每步 `kConstructionsiteStepTime=30000 ms`，工人需从旗上取材料；`ConstructionSite` 有 `work_steps_`（`13-widelands:src/logic/map_objects/tribes/constructionsite.cc:602,679`）。SS14 的建造状态图最通用：节点=实体当前状态（可指定原型、到达时执行 `IGraphAction` 列表），边含 `completed` 动作、`conditions`（`ComponentInTile/ContainerEmpty/EntityAnchored/WirePanel`）与 `steps`（`material+amount+store`、`tool+doAfter`、`component`、`prototype`、`tag`、`allTags/anyTags` 组合）；节点指定不同原型时旧实体被删除、新实体原地生成、旧实体容器转移；初始建造只找从起始节点到目标节点的路径，**不允许 tool 步骤、不检查边条件**，`completed` 动作成功时一次性执行（`15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23`）。Citybound 把用户 `Gesture` 经纯函数推导为 `PlanResult`，用内容哈希 `PrototypeID` 做 diff，输出 `[Destruct, Morph, Construct]` 动作组，`Construction` 每 tick 只领一组，`pending_constructables` 为空时才取下一组（`19-citybound:cb_planning/src/construction/mod.rs:136`、`cb_planning/src/lib.rs:489-568`）。
 - **为什么**：预扣/退款防止多个工地同时花同一笔资源；工地/材料运输让“搬运工/商队”有活干并形成可观察的建设过程；状态图让“先搭框架、再装线路、最后封板”等复杂建造数据化；声明式计划+diff 让预览、撤销、施工共享同一语义。
 - **代价**：状态图/程序化建筑规则复杂度高，小建筑不值得；Ashfolk 的“无在建工地才规划”串行化限制了并发；KeeperRL `numResource` 每次扫描所有仓库物品，库存大时慢；Citybound 施工依赖单线程 Actor。
-- **适用条件**：LOD1 聚落用“规划器 + 预扣/成本 + 进度”的简化工地；玩家可见的重点建筑用 3–4 阶段工地（地基→框架→封顶→启用）；状态图/程序化建筑列为 Should/Nice（奇观、船只、机器）。
+- **适用条件**：LOD1 聚落用“规划器 + 预扣/成本 + 进度”的简化工地；玩家关注（持久 `Pinned` 标记）的重点建筑用 3–4 阶段工地（地基→框架→封顶→启用）；状态图/程序化建筑列为 Should/Nice（奇观、船只、机器）。
 
 ### 13. 电力/设备网络：只在需要时引入的“连通分量 + 周期求解”
 
@@ -171,21 +171,36 @@
 
 ## 分歧、冲突与裁决建议
 
-> 本节回应 `CONFLICT_PRESCAN.md` 中与本专题相关的议题：**G10**（个体代理 vs 格级聚合/混合 LOD）、**G14**（降频/预算策略）、**G07**（AI 范式，限战斗决策）、**G21**（数据驱动校验）、**G17**（经济/生产链）以及 Top30 坑 #2/#3/#11/#24/#30；并补充 10 组新冲突。
+> 本节回应 `CONFLICT_PRESCAN.md` 中与本专题相关的议题：**G10**（个体代理 vs 格级聚合/混合 LOD）、**G14**（降频/预算策略）、**G07**（AI 范式，限战斗决策）、**G21**（数据驱动校验）、**G17**（经济/生产链）以及 Top30 坑 #2/#3/#11/#24/#30；并补充 10 组新冲突。同时遵循 `SHARED_CONTEXT.md` §7（C-03）与 `CONFLICT_ADJUDICATION.md` §C-03/§D-02 的裁决：**LOD 档位由持久模拟状态分区决定，不得由渲染相机决定**。
+
+### 裁决前置：模拟分区（持久状态，入档）与域内 LOD 子档（R2-08 / C-03 / D-02）
+
+> 依据：`synthesis/blueprint/SHARED_CONTEXT.md` §7（C-03：“update_rate/离屏档位由逻辑固定或存档保存，不得由渲染相机决定；派生种子 + 累计 dt 概率门”）、`synthesis/CONFLICT_ADJUDICATION.md` §C-03（同文）与 §D-02（“LOD 档位由持久模拟状态分区 `Loaded/Settled/Periphery/Background` 决定，不由镜头决定”）；回应 `synthesis/CONFLICT_PRESCAN.md` G10（个体代理 vs 格级聚合 vs 混合 LOD）与 G14（降频/预算）。**镜头只影响渲染 LOD，不参与任何模拟档位判定。**
+
+| 持久模拟分区（`SimZone`，随存档保存） | 判定规则（逻辑，非镜头） | 健康/战斗域内子档（HealthLOD / CombatLOD） |
+|---|---|---|
+| `Loaded` | 有玩家在场/附近（权威主机玩家位置）、被选中/编队/重点标记、英雄/首领标记；由逻辑刻与持久位置推导并入档 | 普通个体 LOD2；英雄/首领/被选中/被编队/重点标记者 LOD3 |
+| `Settled` | 聚落核心/高重要度区域、常规模拟区（聚落表与分区表持久保存） | LOD2（4 区段 + 标量 + 状态槽） |
+| `Periphery` | 边缘/低活跃区域（距聚落/道路/战线超过阈值，可由逻辑位置推导） | LOD1（军团/群代理，回合/营级结算） |
+| `Background` | 远区/背景聚合（无活跃战场） | LOD0（聚落/军团统计量 + 年度战争分数，不跑战场） |
+
+- 档位升降只发生在逻辑刻边界（如每 1 游戏小时/聚落分区评估相位），使用派生种子与累计 dt 的概率门（`discrete_chance`），保证每秒事件率不因 tick 率或分帧变化；回放/联机锁定同一 `SimZone`，不得因相机移动而改变。
+- “被选中/被编队/被重点标记”是玩家命令产生的**持久标记**（`FocusMark { actor, kind: Selected|InFormation|Pinned, expires }`，入档、可回放）；面板查看本身不改变模拟档位（如确需升到 LOD3，应写 `Pinned` 持久标记）。
+- `16-veloren` 的 Loaded/Simulated 双模式只作“离屏代理 vs 完整实体”的参照；其“进入区块才物化”的触发条件是渲染区块，本专题**不采纳**为模拟规则。
 
 ### 冲突 1（G10 衍生）：健康粒度——单一血条 vs 部位/器官/状态效果
 
 - **正方（单一血条/标量健康）**：Ashfolk 的 `hunger/warmth/energy/health` 全是 0–1 标量，饥饿/冻伤/火伤直接按阈值扣 `health`（`01-ashfolk:src/simulation/society/needs.ts:22`）；DwarfCorp `Health.HitPoints` 低于 0 即死，伤害按 11 种 `DamageType` 分发并叠出血/护甲/闪避（`08-dwarfcorp:DwarfCorp/World/Combat/Attack.cs:98`、`DwarfCorp/Components/AI/Health.cs:10`）；WorldBox 的 `BaseStats` 也只有生命/伤害等标量（`32-worldbox-mcp:docs/game-api-notes.md:151-183`）。成本 O(1)、易读、适合数千个体。
 - **反方（部位/器官/Hediff）**：rim-rs 无单一血条，`Health { hediffs, downed, dead }` + 部位树 + 能力聚合 + 疼痛/出血/包扎/温度伤（`06-rim-rs:crates/rimworld_sim/src/health.rs:773`）；SS14 把器官做成实体、身体做成容器（`14-space-station-14:Content.Server/Body/Components/RespiratorComponent.cs:17`）；CDDA 12 部位 + 亚部位/命中难度/伤口/冻伤；DF `body_part_status` 位域。叙事与战术深度最高（断腿影响移动、失血导致昏迷、器官损伤导致呼吸/代谢异常）。
-- **适用边界**：部位级模拟的成本与 UI 复杂度随“可见个体数 × 部位数 × 状态效果数”增长；SS14 每实体多器官 + 周期全量遍历（血液 3 s、呼吸 2 s、气压 1 s，均无活跃集）在 WorldBox 的 10³ 级人口下不可接受；但纯血条会让“断肢/中毒/失血/昏迷”退化成数值。
-- **裁决建议**：**按 LOD 分三档**——① LOD0/1（聚落/军团/群）：单标量 `health` + 伤亡比例；② LOD2（可见普通个体/士兵）：`health + max_health` + 4 区段（头/躯干/四肢/要害，各一段 HP 或“完好/受伤/残缺”三态）+ 最多 4–6 个 `StatusEffect` 槽，不做器官；③ LOD3（英雄/首领/巨兽/被玩家点开的个体）：完整部位树（6–8 段）+ 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎。所有档共享同一个 `DamageEvent` 管线，档位升降经守恒闸门换算（见 §算法 P5）。依据：rim-rs 的能力/疼痛/过杀公式可直接裁剪为 LOD3；Ashfolk 证明 LOD2 标量足够支撑生存与战斗循环。
+- **适用边界**：部位级模拟的成本与 UI 复杂度随“Loaded/Settled 分区的个体数 × 部位数 × 状态效果数”增长；SS14 每实体多器官 + 周期全量遍历（血液 3 s、呼吸 2 s、气压 1 s，均无活跃集）在 WorldBox 的 10³ 级人口下不可接受；但纯血条会让“断肢/中毒/失血/昏迷”退化成数值。
+- **裁决建议**：**按持久模拟状态分区（`Loaded/Settled/Periphery/Background`）映射 LOD 子档**（`SHARED_CONTEXT.md` §7 C-03、`CONFLICT_ADJUDICATION.md` §C-03/§D-02；见 §裁决前置）——① LOD0/1（`Background`/`Periphery` 分区的聚落/军团/群）：单标量 `health` + 伤亡比例；② LOD2（`Settled`/`Loaded` 分区的普通个体/士兵）：`health + max_health` + 4 区段（头/躯干/四肢/要害，各一段 HP 或“完好/受伤/残缺”三态）+ 最多 4–6 个 `StatusEffect` 槽，不做器官；③ LOD3（`Loaded` 分区中带持久标记的英雄/首领/巨兽/被选中/被编队/重点标记者）：完整部位树（6–8 段）+ 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎。所有档共享同一个 `DamageEvent` 管线，档位升降经守恒闸门换算（见 §算法 P5）；**镜头只影响渲染 LOD，不参与健康/战斗档位判定**。依据：rim-rs 的能力/疼痛/过杀公式可直接裁剪为 LOD3；Ashfolk 证明 LOD2 标量足够支撑生存与战斗循环。
 
 ### 冲突 2（G10/G07 衍生）：战斗粒度——个体逐 tick 实时 vs 回合/军团/战役结算
 
 - **正方（个体实时）**：rim-rs 近战/远程每 tick 推进姿态、冷却、弹道（`06-rim-rs:crates/rimworld_sim/src/sim/combat.rs:177`、`sim/ranged.rs:505-760`）；Ashfolk 个体 `RaidJob` 逐 tick 移动/攻击；DwarfCorp `AttackAct` 靠近→等冷却→`Perform`；SS14 全员在同一 tick 里战斗；WorldBox 原版也是实时群体战斗（`32-worldbox-mcp` 报告：单位与王国/城市管理器为活体集合，`updateSimulation(float pElapsed)` 驱动）。表现直接、可逐个体追踪、与“每个生物都有自己的理由”一致。
 - **反方（回合/军团/战役）**：FMG 的军团战斗以 8 s tick、6 tick 一回合，将军每回合选 17 种战术、营每 tick 行动，开战前排练 ≤360 tick（`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`）；Widelands 的 `Battle::calculate_round` 是回合式、伤害在动画结束时统一应用（`13-widelands:src/logic/map_objects/tribes/battle.cc:295`）；Zhulu 的战争只做年度战争分数与结算（`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`）；CDDA 用行动点/回合（`calendar.h:165-290`）。成本与“军队规模”解耦，可解释、可回放、易做战术 AI。
-- **适用边界**：个体实时在“同屏 ≤ 数百战斗单位”可行；万级军队逐个体模拟会让 tick 时间与寻路/伤害事件爆炸（FMG 单 tick ≤51 ms 是 100×60 场地上“营”级而非个体级）；回合/战役结算缺少“这个士兵为什么死”的个体叙事，需要事后回填。
-- **裁决建议**：**双轨 + 守恒闸门**——① 近景（镜头内、玩家点选、≤200 战斗单位）：LOD2 个体实时，10 tick/s 下每 1–2 tick 结算，使用预算（每 tick ≤1 ms 战斗结算，超出存游标）；② 远景/大规模会战：LOD1 军团（营/团）结算，每“战役回合”= 若干逻辑刻（建议 1 回合 = 现实 1 分钟/游戏 1 小时，按世界时间尺度定），将领每回合一次战术选择（可裁为 6–8 种），营每 tick 或每回合结算伤亡/士气/推进；③ 国家间战争：LOD0 年度战争分数 + 和谈，不跑战场；④ 升降：军团→个体时按“兵种构成 × 存活比例 × 装备质量”物化，个体→军团时按“存活数/平均伤势/士气”合并并校验 `closing == live`。**禁止**同时用两套结果写同一场战斗。
+- **适用边界**：个体实时在“同一 `Loaded`/`Settled` 分区内 ≤ 数百战斗单位”可行；万级军队逐个体模拟会让 tick 时间与寻路/伤害事件爆炸（FMG 单 tick ≤51 ms 是 100×60 场地上“营”级而非个体级）；回合/战役结算缺少“这个士兵为什么死”的个体叙事，需要事后回填。
+- **裁决建议**：**双轨 + 守恒闸门**（档位由持久模拟状态分区决定，`SHARED_CONTEXT.md` §7 C-03、`CONFLICT_ADJUDICATION.md` §C-03/§D-02；见 §裁决前置）——① `Loaded`/`Settled` 分区且活跃战斗单位 ≤200（被选中/编队/重点标记或聚落近场，均为持久标记、入档；**非镜头**）：LOD2 个体实时，10 tick/s 下每 1–2 tick 结算，使用预算（每 tick ≤1 ms 战斗结算，超出存游标）；② `Periphery` 分区或参战规模超过上限的大规模会战：LOD1 军团（营/团）结算，每“战役回合”= 若干逻辑刻（建议 1 回合 = 现实 1 分钟/游戏 1 小时，按世界时间尺度定），将领每回合一次战术选择（可裁为 6–8 种），营每 tick 或每回合结算伤亡/士气/推进；③ `Background` 分区/国家间战争：LOD0 年度战争分数 + 和谈，不跑战场；④ 升降：仅由 `SimZone` 逻辑边界触发（回放/联机锁定同一档位）；军团→个体时按“兵种构成 × 存活比例 × 装备质量”物化，个体→军团时按“存活数/平均伤势/士气”合并并校验 `closing == live`。**禁止**同时用两套结果写同一场战斗；**镜头移动不得改变任何一方的档位**。
 
 ### 冲突 3：伤害管线——事件链（可拦截/可中继）vs 直接扣血
 
@@ -245,7 +260,7 @@
 
 ### 回应预扫描的其余相关条目
 
-- **G10（个体代理 vs 格级聚合 vs 混合 LOD）**：本专题裁决与 G10 一致——可见个体 LOD2、离屏军团/聚落 LOD1/0、英雄 LOD3；战斗与健康是本议题在“暴力/生存”维度的具体化（见冲突 1/2/10）。`16-veloren` 的 Loaded/Simulated 双模式与 `18-cataclysm-dda` 的 `horde_entity` 是升降级参照；`32-worldbox-mcp` 显示 WorldBox 原版偏个体实时，但 10⁴ 级战争必须补 LOD1。
+- **G10（个体代理 vs 格级聚合 vs 混合 LOD）**：本专题裁决与 G10 一致，并按 C-03/D-02 以持久模拟状态分区命名——`Loaded`/`Settled` 分区普通个体 LOD2、`Periphery` 军团 LOD1、`Background` 聚落/国家 LOD0、`Loaded` 分区带持久标记的英雄/首领 LOD3；战斗与健康是本议题在“暴力/生存”维度的具体化（见冲突 1/2/10）。`16-veloren` 的 Loaded/Simulated 双模式只作“离屏代理 vs 完整实体”的参照（其“进入区块才物化”由渲染区块触发，**不采纳**为模拟规则）；`18-cataclysm-dda` 的 `horde_entity` 可作升降级参照；`32-worldbox-mcp` 显示 WorldBox 原版偏个体实时，但 10⁴ 级战争必须补 LOD1。
 - **G14（降频/预算）**：健康/需求/腐坏/温度伤按 60/150/200/250/600 刻错峰（rim-rs）；物品按 `processing_speed` 分桶（CDDA）；战斗结算设每 tick 预算（建议 LOD2 近战 ≤1 ms、弹道 ≤0.5 ms、LOD1 战役每回合 ≤2 ms）；工地/工坊只在活跃列表更新；超时存游标（SS14 大气 3 ms 模式，`AtmosphereSystem.Processing.cs:620`）。
 - **G07（AI 范式，限战斗决策）**：本专题不裁决个体 AI 总范式，但战斗决策建议用 KeeperRL 的“效用/评分 + 权重剪枝 + 小决策树”（`monster_ai.cpp:1224`、`:384`），不用 HTN/行为树；军团将领用 FMG 的“每回合评估 + 选战术”纯函数/表，不用 GOAP。
 - **G21（严格校验）**：`DamageTypeDef/StatusEffectDef/ItemDef/RecipeDef/BuildingDef/EquipmentDef/BodyPlanDef` 全部走 `deny_unknown_fields` + 引用完整性 + 范围校验 + 未读字段报告；反例：`02-gaia-maker` RON 冗余项静默忽略、`10-project-porcupine` 原型失败仍注册、`06-rim-rs` `serde(default)` 当迁移、`07-keeperrl` `check_serial.sh` 只比字段名集合。
@@ -384,7 +399,17 @@ death_cause = weakest_need()                  # 饥饿/寒冷/火/战斗/年老.
 ### P5 战斗 LOD 与军团回合（FMG/Widelands/Zhulu 的《新世界盒》化）
 
 ```
-enum CombatLod { None, Army(LOD0/1), Skirmish(LOD2), Hero(LOD3) }
+enum SimZone { Loaded, Settled, Periphery, Background }   // 持久模拟分区，随存档保存（C-03/D-02）
+enum CombatLod { None, Army(LOD1), Skirmish(LOD2), Hero(LOD3) }
+
+fn combat_lod(zone: SimZone, focus: Option<FocusMark>) -> CombatLod {
+    match zone {
+        Loaded   => if focus.is_some() { Hero } else { Skirmish },  // 被选中/编队/重点标记 → LOD3；其余 Loaded 个体 → LOD2
+        Settled  => Skirmish,                                       // 聚落核心/常规区 → LOD2
+        Periphery => Army,                                          // 边缘/低活跃 → LOD1
+        Background => None,                                         // 远区聚合 → LOD0（年度战争分数，不跑战场）
+    }
+}   // 镜头不参与判定；档位只在逻辑刻边界（如每 1 游戏小时/分区评估相位）更新
 
 // 每 tick 调度
 for battle in active_battles:
@@ -531,12 +556,12 @@ fn grid_tick(grid):
 ### 决策树（按项目规模/目标）
 
 ```
-Q1 是否要做“可点开查一生”的个体叙事？
+Q1 是否要做“每个个体可追溯一生”的个体叙事？
 ├─ 否 → 单标量 health + 资源账本 + 军团回合结算（最小实现：Ashfolk 标量 + FMG 军团）
-└─ 是 → Q2 同屏可见个体规模？
+└─ 是 → Q2 Loaded/Settled 分区内个体规模（持久模拟分区，入档；非镜头）？
         ├─ ≤200 → LOD2 四区段身体 + 状态效果 + 个体实时战斗（rim-rs 裁剪版）
         ├─ 200–2000 → LOD2 + 哈希错峰/分帧预算 + LOD1 军团混合（升降守恒）
-        └─ >2000 → LOD1 军团为主，仅镜头内/英雄 LOD2/3
+        └─ >2000 → LOD1 军团为主，仅 Loaded/Settled 分区与英雄/选中/编队持久标记 LOD2/3（镜头只影响渲染 LOD）
 Q3 是否需要玩家逐件管理物品？
 ├─ 否 → 聚落资源账本 + 目标库存（Ashfolk/Widelands 经济层）
 └─ 是 → 资源账本 + 实体物品（仅装备/掉落/任务物/神器），容器 ≤2 层
@@ -553,7 +578,7 @@ Q5 是否需要电力/设备网络？
 | 方案 | 小规模原型 | 中等单机（1024²/数千个体） | 大规模/多人 | Web/GPU | 主要风险 |
 |---|---|---|---|---|---|
 | 单标量健康 + 状态效果（Ashfolk/Goblin Camp/DwarfCorp） | ✓ | ✓（LOD2 默认） | ⚠️（LOD0/1 统计） | ✓ | 断肢/失血/器官叙事缺失 |
-| 4 区段身体 + 状态效果（rim-rs 裁剪） | ⚠️ | ✓（LOD2） | ⚠️（仅近景） | ✓ | 需 4 区段 UI/死亡原因映射 |
+| 4 区段身体 + 状态效果（rim-rs 裁剪） | ⚠️ | ✓（LOD2） | ⚠️（仅 Loaded/Settled 分区） | ✓ | 需 4 区段 UI/死亡原因映射 |
 | 完整部位树 + 能力聚合（rim-rs/CDDA） | ⚠️ | ⚠️（仅 LOD3） | ✗（除非只给英雄） | ✓ | 部位×状态数爆炸、调试黑箱 |
 | 器官实体容器（SS14） | ✗ | ✗（除非基地子玩法） | ✗ | ⚠️ | 每实体多器官 + 周期全量遍历 |
 | 个体实时近战/远程（rim-rs/Ashfolk） | ✓ | ✓（≤200 战斗单位） | ⚠️（预算+错峰） | ✓ | 万级军队不可行 |
@@ -593,12 +618,12 @@ Q5 是否需要电力/设备网络？
 ### Must（P0：M1 前必须落地）
 
 1. **四段伤害管线 + 定点 `DamageEvent`** — 技术方案：`wb_world::combat` 固定枚举 8 通道 `[i32;8]` Q12；`Pre → Modifier → Apply → Post`；`EffectQueue` 批处理；LOD1 走聚合公式。参考：`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`、`Content.Shared/Damage/DamageSpecifier.cs:126`、`06-rim-rs:crates/rimworld_sim/src/health.rs:773`。工作量：2–3 人周；风险：通道/部位定义过早固化（用 `DamageTypeDef` RON 可扩）。
-2. **健康 LOD 三档 + 需求快慢层** — 技术方案：`HealthLod { Scalar, Regions([i16;4]), Parts(BodyPlanId) }`；LOD2 四区段 + 标量 + 4–6 个 `StatusEffect` 槽；需求 `hunger/thirst/sleep/warmth/health` 0–1（Q12）+ 阈值迟滞；60/150/600 刻错峰。参考：`01-ashfolk:src/simulation/society/needs.ts:22`、`18-cataclysm-dda:src/character_body.cpp:418`、`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`。工作量：2–3 人周；风险：时间尺度换算错误（写换算表单测）。
+2. **健康 LOD 三档 + 持久模拟分区 + 需求快慢层** — 技术方案：`SimZone { Loaded, Settled, Periphery, Background }`（逻辑规则判定、随存档保存；`FocusMark { actor, kind: Selected|InFormation|Pinned }` 持久标记）→ `HealthLod { Scalar, Regions([i16;4]), Parts(BodyPlanId) }`；`Background/Periphery` → LOD0/1，`Settled/Loaded` 普通个体 → LOD2（四区段 + 标量 + 4–6 个 `StatusEffect` 槽），`Loaded` + 持久标记/英雄标记 → LOD3；**镜头只影响渲染 LOD，不参与模拟档位**（`SHARED_CONTEXT.md` §7 C-03、`CONFLICT_ADJUDICATION.md` §C-03/§D-02）；需求 `hunger/thirst/sleep/warmth/health` 0–1（Q12）+ 阈值迟滞；60/150/600 刻错峰。参考：`01-ashfolk:src/simulation/society/needs.ts:22`、`18-cataclysm-dda:src/character_body.cpp:418`、`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`。工作量：2–3 人周；风险：时间尺度换算错误（写换算表单测）。
 3. **数据化 `StatusEffectDef` + 互斥/抑制/可逆校验** — 技术方案：RON 定义 + 闭集原语；`conflicts_with/suppressed_by`；加载期检查 `on_apply/on_expire` 配对。参考：`07-keeperrl:data_free/game_config/buffs.txt:1`、`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28`、`06-rim-rs:crates/rimworld_sim/src/health.rs:571`。工作量：1–2 人周；风险：原语闭集不够用（预留 `special_flag` 枚举）。
 4. **物品双轨：资源账本 + 少量实体物品** — 技术方案：`Stock { counts: [i32; N], capacity, spoilage }` + `ItemDef` 稳定 ID + `Item { id, def, quality, durability, loc, reserved_by }`；倒排索引 + 空间桶；`Reservation` TTL；容器 ≤2 层。参考：`01-ashfolk:src/simulation/society/stock.ts:11-15`、`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`、`10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:102-164`。工作量：2–3 人周；风险：双轨兑换规则不清（先定义 `to_item/from_item` 两条窄接口）。
 5. **配方/建筑原型 + 加载期校验 + 稳定 ID** — 技术方案：`RecipeDef`（inputs any_of、tools、station、time、outputs、byproducts、batch）、`BuildingDef`（footprint、cost、hp、stages、work、tech）、`ItemDef`、`EquipmentDef`、`BodyPlanDef`；`deny_unknown_fields` + 引用/范围校验 + 未读字段报告。参考：`18-cataclysm-dda:src/recipe.cpp:166`、`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`、`14-space-station-14:Content.YAMLLinter/Program.cs:81`。工作量：1–2 人周；风险：schema 过大（先 5 张表）。
 6. **建造三档：规划器 + 预扣/退款 + 简化工地** — 技术方案：`plan_building` 有序列表 + 储蓄目标 + 选址评分 + 停滞让位；`ConstructionSite` 阶段机；预扣/取消退款；玩家重点建筑 3–4 阶段。参考：`01-ashfolk:src/simulation/society/construction.ts:36`、`07-keeperrl:collective.cpp:1196-1343`、`06-rim-rs:crates/rimworld_sim/src/construct.rs:35-104`。工作量：2 人周；风险：预扣与账本不一致（单一写入口 + 断言）。
-7. **LOD1 军团结算 + 战争分数纯函数** — 技术方案：`BattleLod::Army` 回合边界（可配 60–600 tick）+ 将领选战术（6–8 种）+ 营级伤亡/士气公式；`WarScoreRules` 纯函数 + `MainReason/DetailedFormula`；事件史写入 `rule_id/cause`。参考：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`。工作量：2–3 人周；风险：与 LOD2 个体战斗的守恒闸门（先写 `closing == live` 测试）。
+7. **LOD1 军团结算 + 战争分数纯函数** — 技术方案：`CombatLod::Army`（`Periphery` 分区/大规模会战）回合边界（可配 60–600 tick）+ 将领选战术（6–8 种）+ 营级伤亡/士气公式；`WarScoreRules` 纯函数 + `MainReason/DetailedFormula`；事件史写入 `rule_id/cause`；档位只由 `SimZone` 逻辑边界触发、回放/联机锁定同档。参考：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`。工作量：2–3 人周；风险：与 LOD2 个体战斗的守恒闸门（先写 `closing == live` 测试）。
 8. **性能纪律：错峰表 + 预算游标 + 物品分桶** — 技术方案：`hash_offset(id, period)`；`FrameBudget`（战斗 1 ms/弹道 0.5 ms/战役 2 ms 可配）；超时保存游标；物品 `processing_speed` 分桶；活跃集。参考：`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`、`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`、`18-cataclysm-dda:src/active_item_cache.h:53`。工作量：1–2 人周；风险：预算过紧导致战斗卡顿（`wb_headless --bench` 校准）。
 
 ### Should（P1：M2–M3）

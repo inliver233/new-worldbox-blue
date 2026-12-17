@@ -75,7 +75,7 @@ fn inheritance_variants_and_patches_work() {
     let dire = find(&l, "wolf_grey.dire");
     assert_eq!(dire.def.hp, Some(85));
     assert_eq!(dire.def.taxonomy.unwrap().body_class, BodyClass::Large);
-    assert_eq!(dire.def.attack.as_ref().unwrap()[0].dmg.2, 5); // 2 + 3
+    assert_eq!(dire.def.attack.as_ref().unwrap()[0].dmg.2, 6); // 狼自身重定义 bite bonus=3，再加 3
 
     // Delete 补丁：鱼群从食草模板继承了 mammal/ground，被 patch 移除
     let fish = find(&l, "fish_school");

@@ -112,9 +112,7 @@ impl Index {
         let mut periodic: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
         let mut tag_s: Vec<Vec<u32>> = vec![Vec::new(); idx.tags.len()];
         let mut tag_t: Vec<Vec<u32>> = vec![Vec::new(); idx.tags.len()];
-        let mut n_event = 0;
         let mut n_tick = 0;
-        let mut n_other = 0;
 
         for (i, entry) in rules.iter().enumerate() {
             let r = &entry.rule;
@@ -139,7 +137,6 @@ impl Index {
                 }
                 _ => {
                     ev.entry(trigger_key(&r.on)).or_default().push(i as u32);
-                    n_event += 1;
                 }
             }
         }
@@ -162,9 +159,10 @@ impl Index {
             list.sort_by(cmp);
             n_post += list.len();
         }
-        // 统计“计时/进入/死亡”等非事件类触发器也归入 ev_index（同一张表的不同 key）
-        n_other = n_event - ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[k.as_str()].len()).sum::<usize>();
-        n_event = ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[k.as_str()].len()).sum::<usize>();
+        // 统计“接触/进入/死亡/状态进入”等非事件类触发器也归入 ev_index（同一张表的不同 key）
+        let ev_total_rules: usize = ev.values().map(|v| v.len()).sum();
+        let n_event = ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[k.as_str()].len()).sum::<usize>();
+        let n_other = ev_total_rules - n_event;
 
         Index {
             need_subject,
@@ -393,7 +391,7 @@ pub fn match_event(index: &Index, rules: &[RuleEntry], q: &QueryCtx, reg: &RegId
     let targ_bits = q.target.as_ref().map(|t| t.tag_bits).unwrap_or_default();
     let has_target = q.target.is_some();
 
-    let mut try_rule = |rid: u32, matched: &mut Vec<u32>, st: &mut QueryStats| {
+    let try_rule = |rid: u32, matched: &mut Vec<u32>, st: &mut QueryStats| {
         let i = rid as usize;
         let ns = index.need_subject[i];
         if !subj_bits.contains_all(ns) {

@@ -1,0 +1,27 @@
+== content-schema validate: data ==
+files: creature_files=53 rule_files=6 | bytes=80177 (78.3 KiB)
+timings: io=13.79ms parse=1.21ms resolve=0.83ms validate=0.34ms index=0.02ms | wall=16.52ms
+creatures: defs=53 (abstract templates=8) | concrete=64 (handwritten base=45, variant instances=19)
+rules: total=29 | event=13 tick=8 other=8 | ev_keys=11 periodic_buckets=5 tag_postings=34
+diagnostics: errors=0 warnings=0
+
+== 规则匹配烟测（给定事件上下文 → 候选筛选 + 排序 → 前 5 条） ==
+● ① 狼群(Event:sense, 6格, 有火) → 野牛(large_prey)
+  ev_candidates=3 tick_candidates=5 after_bitset=6 after_when=4 matched=4 → top4
+  1. r_fire_fear                  priority=180  weight=1.0000 source="Handwritten"
+  2. r_pack_hunt_large            priority=110  weight=0.6001 source="Handwritten"
+  3. r_predation_pursue           priority=100  weight=0.8000 source="Derived"
+  4. tpl_predation                priority=100  weight=0.8000 source="Template"
+● ② 火元素(Event:damaged, DamageType=Water)
+  ev_candidates=2 tick_candidates=0 after_bitset=1 after_when=1 matched=1 → top1
+  1. r_fire_elemental_water       priority=400  weight=1.0000 source="Handwritten"
+● ③ 丧尸(Event:damage_calc, DamageType=Holy)
+  ev_candidates=3 tick_candidates=0 after_bitset=2 after_when=1 matched=1 → top1
+  1. r_holy_vs_undead             priority=90   weight=1.0000 source="Handwritten"
+● ④ 染疫丧尸(Contact) → 精灵(sapient/mammal)
+  ev_candidates=6 tick_candidates=1 after_bitset=4 after_when=3 matched=2 → top2
+  1. tpl_contagion                priority=120  weight=0.2500 source="Template"
+  2. r_zombie_grapple             priority=118  weight=0.3501 source="Variant"
+● ⑤ 红龙(Event:ability:fire_breath) → 树精(flammable)
+  ev_candidates=1 tick_candidates=5 after_bitset=3 after_when=1 matched=1 → top1
+  1. r_dragon_breath_ignite       priority=100  weight=0.8000 source="Handwritten"

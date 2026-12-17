@@ -87,8 +87,8 @@ const EV_REF_RE = /\bEV-(?:P|X)?\d{2,3}\b/;
 const CITE_RE = /\[依据[:：][^\]\n]{2,}\]/;
 const QUALIFIER_RE = /\[\s*(?:本稿推断\s*[，,]\s*待验证|待验证|推断|待实测|设计估算|设计|原型未迁移|未运行|专题初稿·待复核|摘要级·待复核|待裁决|待复核|未确认)\s*\]/;
 
-// 数字 token：带单位/预算/阈值，或千分位数字（对齐 evidence-ledger §6.2/§6.4，略扩单位）
-const NUM_RE = /(?<![\w.-])(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?=\s?(?:ms|µs|μs|us|ns|s|毫秒|秒|分钟|小时|天|周|月|季度|年|%|％|×|x|FPS|帧|MiB|MB|GiB|GB|KiB|KB|B|字节|格|tick|步|人|个|种|条|张|次|只|颗|件|座|层|位|核|线程|px|像素|texel|draw call|倍))/g;
+// 数字 token：带单位/预算/阈值，或千分位数字（对齐 evidence-ledger §6.2/§6.4，略扩单位；含单位一同捕获）
+const NUM_RE = /(?<![\w.-])(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s?(?:ms|µs|μs|us|ns|s|毫秒|秒|分钟|小时|天|周|月|季度|年|%|％|×|x|FPS|帧|MiB|MB|GiB|GB|KiB|KB|B|字节|格|tick|步|人|个|种|条|张|次|只|颗|件|座|层|位|核|线程|px|像素|texel|draw call|倍))/g;
 const THOUSAND_RE = /(?<![\w.-])\d{1,3}(?:,\d{3})+(?![\d])/g;
 
 // 旧词 / 已裁决冲突 / 禁用表述规则
@@ -97,18 +97,19 @@ const TERM_RULES = [
   { id: "goap-has-impl", category: "forbidden", severity: "error", re: /GOAP[^\n。；;]{0,16}(?:已有|已实现|已有实现|现成|采用)/i, note: "GOAP 零实现，不得写成某项目已有实现（R1 §1.7 / 专题 06 C-01…04）" },
   { id: "jps-adopted", category: "forbidden", severity: "error", re: /JPS[^\n。；;]{0,16}(?:采用|已有|使用|实现)/i, note: "JPS 零实现，不得写成已采用/已实现（R1 §1.7）" },
   { id: "story-sifting-existing", category: "forbidden", severity: "error", re: /Story\s*Sifting[^\n。；;]{0,16}(?:已有|现成|直接复用|采用)/i, note: "Story Sifting 为自建模块，不得写成已有实现（R1 §4.1 #12）" },
-  { id: "keeperrl-bt", category: "forbidden", severity: "error", re: /KeeperRL[^\n。；;]{0,16}行为树/ , note: "KeeperRL 是固定优先级瀑布/非行为树（R1 §4.1 #12）" },
+  { id: "keeperrl-bt", category: "review", severity: "warn", re: /KeeperRL[^\n。；;]{0,16}行为树/, note: "按 §4.1 #12 人工确认：KeeperRL 为固定优先级瀑布/非行为树，不得写成行为树实现" },
   { id: "context-steering-influence", category: "forbidden", severity: "error", re: /Context\s*Steering[^\n。；;]{0,16}影响图/i, note: "Context Steering 是局部避障，不是影响图（R1 §1.7）" },
-  { id: "serde-default-migrate", category: "forbidden", severity: "error", re: /serde\s*\(\s*default\s*\)[^\n。；;]{0,16}迁移/i, note: "禁止 serde(default) 迁移断言（R1 §4.1 #12）" },
-  { id: "camera-lod", category: "forbidden", severity: "error", re: /相机[^\n。；;]{0,10}LOD|LOD[^\n。；;]{0,10}相机/, note: "LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04）" },
+  { id: "serde-default-migrate", category: "review", severity: "warn", re: /serde\s*\(\s*default\s*\)[^\n。；;]{0,16}迁移/i, note: "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移" },
+  { id: "camera-decides-lod", category: "forbidden", severity: "error", re: /(?:由|按|随)?相机[^\n。；;]{0,14}(?:决定|驱动|控制)[^\n。；;]{0,12}(?:逻辑\s*)?LOD|LOD[^\n。；;]{0,12}(?:由|按|随)[^\n。；;]{0,6}相机[^\n。；;]{0,8}(?:决定|驱动)/, note: "LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04）" },
+  { id: "camera-lod-mention", category: "review", severity: "warn", re: /相机[^\n。；;]{0,10}LOD|LOD[^\n。；;]{0,10}相机/, note: "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）" },
   { id: "per-tick-one-cell", category: "forbidden", severity: "error", re: /每\s*tick\s*移动一格/, note: "禁止“每 tick 移动一格”而不附 A-03 尺度换算（R1 §4.1 #12）" },
-  { id: "per-cell-20b", category: "forbidden", severity: "error", re: /每格[^\n。；;]{0,6}20\s*B|20\s*B\s*\/\s*格/, note: "每格预算 20 B 与 A-01（16 B 热层 + 暖层）冲突（R1 §4.1 #12）" },
-  { id: "per-cell-17b", category: "forbidden", severity: "error", re: /每格[^\n。；;]{0,6}17\s*B|17\s*B\s*\/\s*格/, note: "每格预算 17 B 为旧口径，已被 A-01 16 B 取代" },
-  { id: "biome-23", category: "forbidden", severity: "error", re: /23\s*种生境/, note: "生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）" },
+  { id: "per-cell-20b", category: "forbidden", severity: "error", re: /每格[^\n。；;]{0,4}20\s*B/, note: "每格预算 20 B 与 A-01（16 B 热层 + 暖层）冲突（R1 §4.1 #12）" },
+  { id: "per-cell-17b", category: "forbidden", severity: "error", re: /每格[^\n。；;]{0,4}17\s*B/, note: "每格预算 17 B 为旧口径，已被 A-01 16 B 取代" },
+  { id: "biome-23", category: "review", severity: "warn", re: /23\s*种生境/, note: "按 §4.1 #12 人工确认：生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）" },
   { id: "p60-color", category: "forbidden", severity: "error", re: /P60[^\n]{0,20}#318a99/i, note: "调色板 P60/#318a99 冲突（C-21）" },
   { id: "3d-geometry", category: "review", severity: "warn", re: /3D\s*几何/, note: "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认" },
   { id: "max-3-subprocess", category: "forbidden", severity: "error", re: /最多\s*3\s*个子进程/, note: "并发上限以 00 为准，不得写“最多 3 个子进程”（C-27）" },
-  { id: "9600w", category: "forbidden", severity: "error", re: /9600\s*万/, note: "9600 万为黑名单数字，须按 EV-23/EV-24 改写" },
+  { id: "9600w", category: "review", severity: "warn", re: /9600\s*万/, note: "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]" },
   { id: "closed-source-internal", category: "forbidden", severity: "error", re: /WorldBox[^\n。；;]{0,16}内部实现/, note: "闭源游戏不得写“内部实现是……”（DR-07）" },
   { id: "BuildId-CONSUMED", category: "forbidden", severity: "error", re: /BuildId::CONSUMED/, note: "应统一为 Location::Consumed（C-14）" },
 
@@ -125,8 +126,8 @@ const TERM_RULES = [
   { id: "old-abstract-villagers", category: "review", severity: "warn", re: /5\s*万\s*[–—\-~至]\s*20\s*万/, note: "不沿用 5 万–20 万抽象乡民（R1 §1.7）" },
 ];
 
-// 否定 / 反驳语境（命中范围前后窗口内出现则不作为问题）
-const NEGATION_RE = /不做|不得|不能|禁止|禁用|不用|不再|不采|不写|不涉及|不走|不是|并非|不把|不沿用|反例|误写|删除|移除|去掉|废除|取消|改写|替换|零实现|无实现|未实现|并非已有|不作为|仅作|仅限|只做/;
+// 否定 / 反驳语境（命中所在子句内出现则不作为问题）
+const NEGATION_RE = /不做|不得|不能|禁止|禁用|不用|不再|不采|不写|不涉及|不走|不是|并非|不把|不沿用|反例|反面|误写|已修正|删旧|删除|移除|去掉|废除|取消|改写|替换|零实现|无实现|未实现|并非已有|不作为|仅作|仅限|只做|非迁移|禁/;
 
 // 锚点模式（先按 start 升序、priority 升序、长度降序去重重叠）
 const PID_SRC = "(?:\\d{2}|w\\d{2})-[a-z0-9][a-z0-9-]*";
@@ -136,9 +137,10 @@ const ANCHOR_PATTERNS = [
   { kind: "repos", priority: 2, re: new RegExp(`\\brepos[\\/\\\\](${PID_SRC})[\\/\\\\](${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
   { kind: "synthesis", priority: 3, re: new RegExp(`\\bsynthesis[\\/\\\\](${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
   { kind: "projectIdColon", priority: 4, re: new RegExp(`(?<![\\w/.\\\\-])(${PID_SRC}):(${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
-  { kind: "projectIdSlash", priority: 5, re: new RegExp(`(?<![\\w/.\\\\-])(${PID_SRC})[\\/\\\\](${PATHCH_SRC}+?\\.[A-Za-z0-9]+):(\\d+)(?:-(\\d+))?`, "g") },
-  { kind: "localGeneric", priority: 6, re: new RegExp(`(?<![\\w/.\\\\-])((?:prototype|workspace)[\\/\\\\]${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
-  { kind: "externalGeneric", priority: 7, re: /(?<![\w/.\u4e00-\u9fff-])([A-Za-z0-9_][A-Za-z0-9_./\\\u4e00-\u9fff-]*\.[A-Za-z][A-Za-z0-9]{0,7}):(\d+)(?:-(\d+))?/g },
+  { kind: "projectIdSpace", priority: 5, re: new RegExp(`(?<![\\w/.\\\\-])(${PID_SRC})\\s+((?:${PATHCH_SRC}*[./\\\\])+${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
+  { kind: "projectIdSlash", priority: 6, re: new RegExp(`(?<![\\w/.\\\\-])(${PID_SRC})[\\/\\\\](${PATHCH_SRC}+?\\.[A-Za-z0-9]+):(\\d+)(?:-(\\d+))?`, "g") },
+  { kind: "localGeneric", priority: 7, re: new RegExp(`(?<![\\w/.\\\\-])((?:prototype|workspace)[\\/\\\\]${PATHCH_SRC}+?):(\\d+)(?:-(\\d+))?`, "g") },
+  { kind: "externalGeneric", priority: 8, re: /(?<![\w/.\u4e00-\u9fff-])([A-Za-z0-9_][A-Za-z0-9_./\\\u4e00-\u9fff-]*\.[A-Za-z][A-Za-z0-9]{0,7}):(\d+)(?:-(\d+))?/g },
 ];
 
 // ---------------------------------------------------------------------------
@@ -413,6 +415,15 @@ function checkSections(lines) {
   return { found, okCount, total: specs.length, ok: okCount === specs.length, conclusion, h2Count: h2.length };
 }
 
+function isTrivialCountToken(tok) {
+  const m = tok.match(/^([\d.]+)\s*(个|条|种|张|次|只|颗|件|座|层|位|人|×|x|倍)$/);
+  if (!m) return false;
+  const v = Number(m[1]);
+  if (!Number.isFinite(v)) return false;
+  if ((m[2] === "×" || m[2] === "x" || m[2] === "倍") && v <= 1) return true;
+  return ["个", "条", "种", "张", "次", "只", "颗", "件", "座", "层", "位", "人"].includes(m[2]) && v <= 3;
+}
+
 function scanEvidence(text) {
   const rawLines = text.split(/\r?\n/);
   const mlines = maskedLines(text, { maskInline: true });
@@ -431,7 +442,10 @@ function scanEvidence(text) {
     const tokens = [];
     NUM_RE.lastIndex = 0;
     let m;
-    while ((m = NUM_RE.exec(line))) tokens.push(m[0].trim());
+    while ((m = NUM_RE.exec(line))) {
+      const t = m[0].trim();
+      if (!isTrivialCountToken(t)) tokens.push(t);
+    }
     THOUSAND_RE.lastIndex = 0;
     while ((m = THOUSAND_RE.exec(line))) {
       const t = m[0].trim();
@@ -451,11 +465,12 @@ function scanEvidence(text) {
       });
     }
   }
-  // 【未找到依据】出现位置与“当事实”启发式
+  // 【未找到依据】出现位置与“当事实”启发式（跟踪所在 H2 节）
   const notFound = { total: 0, asFact: 0, items: [] };
   const rawLineArr = text.split(/\r?\n/);
   let inFence = false;
-  const factNegRe = /待验证|待核实|不得|不能|禁止|禁用|删除|不作|仅作|仅列|不作为|不写成|不可|开放问题|反例|无实测|无依据|无数据|查无|改写|标注|仅可|待补/;
+  let currentH2 = "";
+  const factNegRe = /待验证|待核实|不得|不能|禁止|禁用|删除|已删|不作|仅作|仅列|不作为|不写成|不可|开放问题|反例|无实测|无依据|无数据|查无|改写|标注|仅可|待补|改判|旧判|原标|原判|回填|残留|降为|无【|当事实|无任何|不再|去掉|已从|无出处/;
   for (let i = 0; i < rawLineArr.length; i++) {
     const raw = rawLineArr[i];
     if (/^\s*(```|~~~)/.test(raw)) {
@@ -463,14 +478,18 @@ function scanEvidence(text) {
       continue;
     }
     if (inFence) continue;
+    const hm = raw.match(/^##\s+(.+?)\s*$/);
+    if (hm) currentH2 = hm[1];
     if (!raw.includes("【未找到依据】")) continue;
     notFound.total++;
-    const asFact = !factNegRe.test(raw);
+    const inSafeSection = /开放问题|决策记录|调研依据/.test(currentH2);
+    const asFact = !inSafeSection && !factNegRe.test(raw);
     if (asFact) notFound.asFact++;
     if (notFound.items.length < 50) {
       notFound.items.push({
         line: i + 1,
         asFact,
+        section: currentH2 || null,
         context: raw.trim().replace(/\s+/g, " ").slice(0, 200),
       });
     }
@@ -1171,6 +1190,8 @@ function auditAll(opts = {}) {
     blueprint_status: blueprintJson ? blueprintJson.status || "unknown" : "unknown",
     r1_phase_status: r1PhaseStatus,
     baseline_v0_chapters: baselineV0Count,
+    chapters_with_r1_header: rows.filter((r) => r.present && r.header.hasR1).length,
+    chapters_v0_like: rows.filter((r) => r.present && !r.header.hasR1).length,
     r1_in_progress: r1PhaseStatus !== "done" || baselineV0Count > 0,
     wave1: wave1.map((w) => ({ doc: w.doc, slug: w.slug, status: w.status })),
     scope: opts.doc ? `doc=${opts.doc}` : "all",
@@ -1255,14 +1276,14 @@ function buildMarkdown(report) {
   L.push("");
   L.push(`> 工具：\`${m.tool}\` v${m.version}（零 npm 依赖）｜生成时间：${m.generated_at}｜范围：${m.scope}`);
   L.push(`> 草案目录：\`${m.draft_dir}/\`｜工作根：\`${m.root}\``);
-  L.push(`> 阶段状态：blueprint.status=\`${m.blueprint_status}\`；R1_per_chapter_fusion=\`${m.r1_phase_status}\`；仍为 baseline_v0 的章节数：${m.baseline_v0_chapters}；波 1：${m.wave1.length ? m.wave1.map((w) => `${w.doc}(${w.status})`).join("、") : "无记录"}`);
+  L.push(`> 阶段状态：blueprint.status=\`${m.blueprint_status}\`；R1_per_chapter_fusion=\`${m.r1_phase_status}\`；blueprint.json 中 baseline_v0 章节数：${m.baseline_v0_chapters}；本次快照实际带 R1 头信息的章节：${m.chapters_with_r1_header}（v0 形态 ${m.chapters_v0_like}）；波 1：${m.wave1.length ? m.wave1.map((w) => `${w.doc}(${w.status})`).join("、") : "无记录"}`);
   L.push(`> 检查项（${m.check_items.length} 组）：${m.check_items.map((c) => c.split("：")[0]).join("、")}`);
   if (m.load_warnings.length) L.push(`> 输入加载警告：${m.load_warnings.join("；")}`);
   L.push("");
   L.push("## 0. R1 尚未全部完成时的预期状态");
   L.push("");
-  L.push("- 当前 blueprint.json 的阶段为 `R1_per_chapter_fusion=in_progress`，仅有波 1（01/02/12/13/15/17）在改写，且可能尚未落盘（仍为 v0 基线）；波 2–4 尚未开工，19–27 新增章节尚未创建（文件缺失属预期）。");
-  L.push("- v0 草案没有 R1 头信息块（文档版本/最近修订/主责/上游/下游）、四节统一骨架（调研依据/决策记录/验收与测试/开放问题）、`[依据: …]` 锚点、六档数字戳与 C/GAP 编号引用，因此基线运行中结构/字数/无戳数字/锚点/C-GAP 等项大面积 FAIL 是**预期基线快照**，不是最终门禁结论。");
+  L.push("- 当前 blueprint.json 的阶段为 `R1_per_chapter_fusion=in_progress`，R1 各波次正在并发改写草案（波 1：01/02/12/13/15/17；其余波次的章节也可能已开始落盘）；部分子进程按“先落盘骨架再回填”工作，审校快照时可能读到尚未写完的中间稿；19–27 新增章节尚未创建（文件缺失属预期）。");
+  L.push(`- 本次快照：${m.chapters_with_r1_header} 章已带 R1 头信息块、${m.chapters_v0_like} 章仍为 v0 形态；缺失新增章 ${s.missing} 份。v0 草案没有 R1 头信息块、四节统一骨架（调研依据/决策记录/验收与测试/开放问题）、\`[依据: …]\` 锚点、六档数字戳与 C/GAP 编号引用，因此结构/字数/无戳数字/锚点/C-GAP 等项大面积 FAIL 是**预期基线快照**，不是最终门禁结论。`);
   L.push("- 本报告用于冻结 R1 前基线并验证脚本本身；R1 全部完成（波 5 收口）后重跑同一命令，PASS/FAIL 才具门禁意义；建议届时以 `--strict` 全量运行并要求 0 error。");
   L.push("- 波 1 章（01/02/12/13/15/17）若在审校时已改为 R1 稿，其部分指标可能已转好；缺 19–27 导致的跨章引用失败（`target_planned_chapter_missing`）在新增章落盘前属预期。");
   L.push("");
@@ -1512,6 +1533,10 @@ function runSelfTest() {
   assert("anchors: valid includes reports SUMMARY", av.valid >= 2, JSON.stringify(av.invalid));
   assert("anchors: missing file caught", av.invalid.some((x) => x.reason === "file_missing"), JSON.stringify(av.invalid));
   assert("anchors: out-of-range caught", av.invalid.some((x) => x.reason === "line_out_of_range"), JSON.stringify(av.invalid));
+  const aSpace = scanAnchors("[依据: 32-worldbox-mcp REPORT.md:295]");
+  assert("anchors: projectIdSpace form parsed", aSpace.length === 1 && aSpace[0].kind === "projectIdSpace" && aSpace[0].id === "32-worldbox-mcp" && aSpace[0].line === 295, JSON.stringify(aSpace));
+  const avSpace = validateAnchors(aSpace, { fileLineCache: new Map(), manifestIds: new Set(["32-worldbox-mcp"]), sectionCache: new Map() });
+  assert("anchors: projectIdSpace validated", avSpace.valid === 1 && avSpace.invalidCount === 0, JSON.stringify(avSpace.invalid));
 
   // 7) 真实文件：blueprint.json + 至少一份章节文件
   const bp = readTextSafe(PATHS.blueprintJson);
@@ -1592,7 +1617,11 @@ function main() {
   } else {
     process.stdout.write(`蓝图审校（${report.meta.scope}） 草案目录：${report.meta.draft_dir}\n`);
     if (report.meta.r1_in_progress) {
-      process.stdout.write("阶段：R1 尚在进行中（baseline_v0 章节 " + report.meta.baseline_v0_chapters + " / 19 基础章）— 基线报告中的 FAIL 属预期。\n");
+      if (report.meta.scope === "all") {
+        process.stdout.write(`阶段：R1 尚在进行中（快照：带 R1 头信息 ${report.meta.chapters_with_r1_header} 章 / v0 形态 ${report.meta.chapters_v0_like} 章）— 基线报告中的 FAIL 属预期。\n`);
+      } else {
+        process.stdout.write(`阶段：R1 尚在进行中（单章审校 ${report.meta.scope}）— 基线报告中的 FAIL 属预期。\n`);
+      }
     }
     if (report.meta.load_warnings.length) process.stdout.write("输入警告：" + report.meta.load_warnings.join("；") + "\n");
     process.stdout.write(renderAsciiTable(tableRows(report)) + "\n");

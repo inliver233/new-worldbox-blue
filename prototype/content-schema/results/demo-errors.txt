@@ -1,5 +1,5 @@
 == content-schema demo-errors: data/invalid ==
-diagnostics: errors=78 warnings=2（以下为全部诊断；用于验证 file:line:col / entry+path / hint）
+diagnostics: errors=79 warnings=2（以下为全部诊断；用于验证 file:line:col / entry+path / hint）
 error[E-PARSE-CREATURE] invalid/creatures/bad_enum.ron:6:28 @ <parse>: RON 解析/serde 失败: Unexpected variant named `Predatr`in enum `Niche`, expected one of `Grazer`, `Browser`, `Predator`, `Apex`, `Scavenger`, `Parasite`, `Symbiont`, `Omnivore`, `FilterFeeder`, `Sapient` instead | hint: 未识别的枚举变体 `Predatr`，是否想写 `Predator`？
 error[E-PARSE-CREATURE] invalid/creatures/bad_unknown_field.ron:6:6 @ <parse>: RON 解析/serde 失败: Unexpected field named `hp_`in `CreatureDef`, expected one of `id`, `abstract`, `extends`, `tags`, `patch`, `variants`, `lod_class`, `loc`, `taxonomy`, `sprite`, `palette`, `hp`, `armor`, `attack`, `xp`, `hunger_rate`, `thirst_rate`, `energy_rate`, `hunger_start`, `lifespan_days`, `mature_days`, `thermo`, `reproduce`, `diet`, `habitat`, `capacity`, `prey_of`, `brain`, `needs`, `locomotion`, `social`, `migration`, `perception`, `faction`, `temperament`, `myth`, `drops`, `tame`, `stages`, `source` instead | hint: 未知字段 `hp_`（deny_unknown_fields 已启用）：检查拼写/多余下划线；字段表见 model.rs CreatureDef/RuleDef
 error[E-EXTENDS-CYCLE] invalid/creatures/cycle_b.ron [cycle_b] @ extends: 继承环: cycle_a → cycle_b → cycle_a | hint: 删除环上的某条 extends（至少一个定义必须是 abstract 模板且不再依赖子定义）
@@ -16,32 +16,32 @@ error[E-LINT-LOD] invalid/creatures/bad_range.ron [BadRange] @ lod_class: myth_t
 error[E-LINT-MYTH-BREED] invalid/creatures/bad_range.ron [BadRange] @ reproduce.mode: 神话生物（myth_tier ≥ 3）不得繁殖（reproduce.mode 必须为 none） | hint: 把 reproduce.mode 改为 none；数量由投放/事件控制
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ hp: hp=999999 超出 1..=20000 | hint: 区间见 §6.5：小型猎物 4–25 … 半神 5000–20000
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ armor.fire: 250 超出 -100..=100 | hint: 100 = 免疫，-20 = 易伤（§6.5）
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].reach: reach=0 超出 1..=10
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].cooldown: cooldown 必须 ≥ 1 tick
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].reach: reach=0 超出 1..=10 | hint: attack: reach ∈ 1..=10、cooldown ≥ 1、accuracy ∈ [0,1]、Dice(n 1..=20, sides 1..=100, bonus -50..=200)
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].cooldown: cooldown 必须 ≥ 1 tick | hint: attack: reach ∈ 1..=10、cooldown ≥ 1、accuracy ∈ [0,1]、Dice(n 1..=20, sides 1..=100, bonus -50..=200)
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].accuracy: 值 1.5000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
 error[E-REF-STATUS] invalid/creatures/bad_range.ron [BadRange] @ attack[0].effects[0].ApplyEffect: 未知状态效果 status_effect `bleedingg` | hint: 是否想写 `bleeding`？
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ hunger_rate: 值 3.0000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo: min_c=30 > max_c=10
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo.comfort: 舒适区间 (40, 20) 必须有序且落在耐受 [min_c, max_c] 内
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.gestation: gestation 必须 ≥ 1
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.litter: litter=(5, 2) 非法（1 ≤ min ≤ max ≤ 20）
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.density_cap: density_cap 必须 ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo: min_c=30 > max_c=10 | hint: thermo 需满足 min_c ≤ comfort.0 ≤ comfort.1 ≤ max_c（°C）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo.comfort: 舒适区间 (40, 20) 必须有序且落在耐受 [min_c, max_c] 内 | hint: thermo 需满足 min_c ≤ comfort.0 ≤ comfort.1 ≤ max_c（°C）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.gestation: gestation 必须 ≥ 1 | hint: reproduce 需满足 gestation ≥ 1、1 ≤ litter.0 ≤ litter.1 ≤ 20、density_cap ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.litter: litter=(5, 2) 非法（1 ≤ min ≤ max ≤ 20） | hint: reproduce 需满足 gestation ≥ 1、1 ≤ litter.0 ≤ litter.1 ≤ 20、density_cap ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.density_cap: density_cap 必须 ≥ 1 | hint: reproduce 需满足 gestation ≥ 1、1 ≤ litter.0 ≤ litter.1 ≤ 20、density_cap ≥ 1
 error[E-REF-SPECIES] invalid/creatures/bad_range.ron [BadRange] @ diet[0]: 引用了不存在的生物 species `dear` | hint: 是否想写 `deer`？
 error[E-REF-FORAGE] invalid/creatures/bad_range.ron [BadRange] @ diet[1]: 未知觅食资源 forage `lava` | hint: 在 data/registry.ron 的 forage 里登记
 error[E-REF-BIOME] invalid/creatures/bad_range.ron [BadRange] @ habitat[0]: 未知群系 biome `moon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ capacity.per_cell: per_cell=2.0000 超出 [0, 1] | hint: 每格承载量 Q12，如 0.004
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ capacity.global_cap: global_cap 必须 ≥ 1
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.sight_cells: sight_cells=0 超出 1..=64（§6.6 CR-06 要求 ≥ 1）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ capacity.global_cap: global_cap 必须 ≥ 1 | hint: capacity: per_cell ∈ [0,1]，global_cap ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.sight_cells: sight_cells=0 超出 1..=64（§6.6 CR-06 要求 ≥ 1） | hint: sight_cells/hearing_cells ∈ 1..=64；night_sight/smell/stealth ∈ [0,1]；eye_height ∈ [0,4]
 error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.smell: 值 5.0000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.senses_layers: senses_layers 不能为空
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.senses_layers: senses_layers 不能为空 | hint: sight_cells/hearing_cells ∈ 1..=64；night_sight/smell/stealth ∈ [0,1]；eye_height ∈ [0,4]
 error[E-REQUIRED] invalid/creatures/bad_range.ron [BadRange] @ myth: myth_tier=9 必须提供 myth 段（immune/phases/state_table/altitude） | hint: 参照 §2.4 red_dragon 与 §6.5 神话行：immune ≥ 2 通道
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ variants[0].weight: 变体权重 1.5000 超出 [0, 1]
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ variants[0].weight: 变体权重 1.5000 超出 [0, 1] | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
 error[E-REF-BIOME] invalid/creatures/bad_range.ron [BadRange] @ variants[0].biome: 未知群系 biome `moon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
 error[E-REF-TAG] invalid/creatures/bad_range.ron [BadRange] @ variants[0].tags[0]: 未知标签 tag `nope` | hint: 在 data/registry.ron 的 tags 里登记，或修正拼写
 error[E-PATCH-PATH] invalid/creatures/bad_range.ron [BadRange] @ variants[0].patch[0]: 未知补丁路径 `mane_color` | hint: 补丁只能寻址 model.rs PATCH_NUM_PATHS / PATCH_STR_PATHS / PATCH_LIST_PATHS 列出的路径
 warn [W-LINT-VARIANT-WEIGHT] invalid/creatures/bad_range.ron [BadRange] @ variants: 变体权重之和 1.5000 > 1.0（§6.6 建议 ≤ 1）
-error[E-DUP] invalid/creatures/bad_range.ron [BadRange] @ stages[1].id: 阶段 id `young` 为空或重复
-error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ stages[1].scale: scale=5.0000 超出 [0.1, 3.0]
+error[E-DUP] invalid/creatures/bad_range.ron [BadRange] @ stages[1].id: 阶段 id `young` 为空或重复 | hint: 检查该字段取值是否合法；字段表见 model.rs 与 research-content-creature-rules.md §2.2/§3.2
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ stages[1].scale: scale=5.0000 超出 [0.1, 3.0] | hint: stages 必须无重叠、连续覆盖 [0,1]，scale ∈ [0.1, 3.0]
 error[E-PATCH-PATH] invalid/creatures/bad_range.ron [BadRange] @ stages[1].patch[0]: 未知补丁路径 `no_such_field` | hint: 可寻址路径见 model.rs PATCH_*_PATHS
 error[E-STAGE-COVER] invalid/creatures/bad_range.ron [BadRange] @ stages: stages 未从 age 0 开始（首个起点 0.2000） | hint: 阶段必须无重叠、连续覆盖 [0, 1]，如 (0,0.25) → (0.25,1)
 error[E-STAGE-COVER] invalid/creatures/bad_range.ron [BadRange] @ stages: stages 未覆盖到 age 1.0（最后终点 0.8999） | hint: 最后阶段 age 上限写 1.0
@@ -52,22 +52,23 @@ error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ habita
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ locomotion: 具体生物缺少必填字段 `locomotion` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ perception: 具体生物缺少必填字段 `perception` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ brain: 具体生物缺少必填字段 `brain` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-DUP-ID] invalid/rules/bad_rules.ron [r_bad_variant] @ id: 规则 id `r_bad_variant` 重复定义 | hint: 规则 id 必须全局唯一（事件/账本会写 rule_id 以便可解释）
 error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ priority: priority=5000 超出 [-1000, 1000] | hint: §3.6 静态校验范围
 error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ weight: weight=1.5000 超出 [0, 1]（Q12 0..=4096） | hint: 0 = 禁用，1.0 = 必然触发
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ cooldown: cooldown=61000 > 60000 tick
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ cooldown: cooldown=61000 > 60000 tick | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
 error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ on.Tick.every: Tick(every: 0) 必须落在 1..=10000 | hint: 每 tick 触发的规则不合法（性能）；周期规则不进 ev_index，按哈希错峰
 error[E-REF-TAG] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[0].Tag: 未知标签 tag `carnivor` | hint: 是否想写 `carnivore`？
 error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[1].Hunger: 比较阈值 1.5000 超出 [0, 1]（Q12 小数，如 0.30） | hint: 统计量统一用 0..=1 的小数
 error[E-RULE-DOUBLE-NEG] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[2].Not: 禁止 Not(Not(...)) 双重否定 | hint: §3.6 静态校验：展开为肯定条件
 error[E-REF-STATUS] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[3].HasEffect: 未知状态效果 status_effect `bleedingg` | hint: 是否想写 `bleeding`？
 error[E-REF-BIOME] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[4].InBiome: 未知群系 biome `mooon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[5].Exists.Nearest.radius: 搜索半径 0 超出 1..=64
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[6].ResistOf: 抗性阈值 2.0000 超出 [0, 1]
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[5].Exists.Nearest.radius: 搜索半径 0 超出 1..=64 | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[6].ResistOf: 抗性阈值 2.0000 超出 [0, 1] | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
 error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[0].Transform: 引用了不存在的生物 species `deer_x` | hint: 是否想写 `deer`？
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: prob 概率/倍率 1.5000 超出 [0, 1]
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: duration=70000 过大（≤ 60000）
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: prob 概率/倍率 1.5000 超出 [0, 1] | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: duration=70000 过大（≤ 60000） | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
 error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[2].Spawn: 引用了不存在的生物 species `wolff_grey` | hint: 是否想写 `wolf_grey`？
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[2].Spawn: Spawn 数量 0 超出 1..=64
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[2].Spawn: Spawn 数量 0 超出 1..=64 | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
 error[E-RULE-LOC-KEY] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[3].Log: 本地化键 `badkey` 应带命名空间前缀（如 creature.reason.hunt） | hint: §2.6：creature.<id>.name / event.* / disease.*
 error[E-REF-RULE-TEMPLATE] invalid/rules/bad_rules.ron [r_bad_trigger] @ source.Derived.from: Derived.from 引用了不存在的规则模板 `tpl_missing` | hint: 先定义 `id: "tpl_..."` 且 source: Template 的模板规则
 error[E-REF-EVENT] invalid/rules/bad_rules.ron [r_const_true] @ on.Event: 未知事件 event `damged` | hint: 是否想写 `damaged`？
@@ -75,8 +76,8 @@ error[E-RULE-CONST] invalid/rules/bad_rules.ron [r_const_true] @ when: 手写/�
 error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_const_true] @ then: then 效果列表为空 | hint: 规则命中后至少要有一个 Effect
 warn [W-LINT-DISABLED] invalid/rules/bad_rules.ron [r_bad_derived] @ weight: weight=0：规则被禁用，不会进入匹配
 error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_derived] @ when.All: 空 All([])/Any([]) 没有意义（All([]) 恒真、Any([]) 恒假） | hint: 删除该节点或补上子条件
-error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_derived] @ then[0].Chain: Chain/Choose 列表为空
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_derived] @ then[0].Chain: Chain/Choose 列表为空 | hint: 检查该字段取值是否合法；字段表见 model.rs 与 research-content-creature-rules.md §2.2/§3.2
 error[E-REF-RULE-TEMPLATE] invalid/rules/bad_rules.ron [r_bad_derived] @ source.Derived.from: Derived.from `r_const_true` 不是模板规则 | hint: `r_const_true` 是普通规则，不是 Source::Template 模板；Derived.from 必须指向模板规则
-error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.Chance: Chance(2.0000) 超出 [0, 1]
-error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.then.SetFlag: flag 名不能为空
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.Chance: Chance(2.0000) 超出 [0, 1] | hint: 对照 research-content-creature-rules.md §6.5 平衡区间与 model.rs 字段类型/范围
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.then.SetFlag: flag 名不能为空 | hint: 检查该字段取值是否合法；字段表见 model.rs 与 research-content-creature-rules.md §2.2/§3.2
 error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_variant] @ source.Variant.def: 引用了不存在的生物 species `wolff_grey` | hint: 是否想写 `wolf_grey`？

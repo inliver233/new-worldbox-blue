@@ -1,0 +1,91 @@
+#![enable(implicit_some)]
+(
+    id: "gen_sapient_0371",
+    extends: ["gen_tpl_11_sapient"],
+    tags: [],
+    variants: [(
+        name: "giant",
+        weight: 0.0229,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 39,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "dire",
+        weight: 0.0679,
+        biome: "volcanic",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 21,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        )],
+    )],
+    loc: "creature.gen_sapient_0371",
+    hp: 112,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 2),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.825,
+        effects: [],
+)],
+    xp: 15,
+    reproduce: (
+        gestation: 23,
+        litter: (1, 4),
+        season: Summer,
+        density_cap: 16,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("leaves"), Prey("gen_browser_0074")],
+    habitat: ["reef", "meadow", "pine"],
+    brain: (
+        model: Utility,
+        think_period: 9,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.167,
+        run: 3.0979,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 12,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 44,
+        morale: 28,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 100,
+        hide: 1,
+        bones: 3,
+        rare: [("antler", 0.4199)],
+    ),
+    source: "generated",
+)

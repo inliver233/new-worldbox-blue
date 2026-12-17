@@ -32,6 +32,13 @@
 
 DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验证码）均不可用；Wikipedia 直连与 Scenario 官网直连返回 429，改用 Wayback Machine 2026-11 快照 `[A23][A60][A62][A80][A84]`；Leonardo.ai 403、Stardew Valley Wiki 403 未取得（正文不引用其细节）；LiblibAI/万相首页为 JS 渲染只取到标题 `[A32][A33]`；Civitai 未统计，AnimateDiff 像素动画 LoRA 的存量 `[待验证]`。因此本文的硬数字全部来自能落到本地文件的一手页面、仓库 README、HF API 元数据或 arXiv 摘要；凡厂商自测/同行对比（A17、A18、A14）均显式标注立场。
 
+### 1.3 与 25 章种子文档的关系（避免重复劳动）
+
+写作收尾时 `synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md` 已产出（1.43 万中文字，ART-T01…T26、D-ART-01…12、Q-ART-01…10）。本文与其**不冲突、不重复**，分工如下：
+
+- **种子文档已规定且本文直接沿用（不另立新号）**：虚拟画布 640×360 与 16 px/格；P60 改 `#ff3b30`；dual-grid 416 + blob 141 + 高频 24 = 581 帧；13 种 `WeatherKind` 的视觉映射（§4.2，含雨/雪/暴雪/雷暴/沙尘暴/热浪/干旱/局部天气体与“全部无状态”）；24 元素→视觉资源映射（§4.3）；AI 登记规则与红线（§6.6：T0 关键轮廓 0%、总 AI 直接像素 ≤30%、命中帧人工摆、禁止商业素材作 prompt）；`art.lock.json` 与 ART-T21 `ai_registration_and_ratio`（L547）；“明确不做 3D/HD-2D 几何与深度图、骨骼运行时、全屏 DoF/移轴/CRT 默认、AI 原图入库”（L648）。
+- **本文的增量**：① 2025–2026 AI 工具与许可的**一手核实**（PixelLab/RD 条款与价格、RD Flow 64 对比数据、Burrow 的 29% 命中率与 QA 阈值、Pixel Art Fixer 基准、HF 12 个 LoRA 元数据、国内平台现状）；② AI 动画四条路线与可用性矩阵（含 3D 预渲染与 Dead Cells 数据）；③ 2D 表现的“原理—成本—可行性”表（法线“雕刻大形”、自动法线、2D GI/Radiance Cascades、Godot/Unity/Terraria/Sea of Stars/Animal Well 外部锚点，以及“手绘 vs 像素”取舍）；④ 把种子文档 §6.6 的定性规则**落成可跑的 `tools/artgen` + `tools/artqa` 规格与阈值表（表 5-1～5-3、Q1–Q16）**；⑤ 合规补强（中国《标识办法》适用性、Steam 申报汇总字段）；⑥ AP-01…AP-24 对 10/19/25 章的**行级**补充，其中 AP-01～05、AP-10、AP-13/14/17/18/23 分别是对 10 章 §5/§7 与种子文档 §6.6/ART-T21 的细化，不是另起一套。
+
 ---
 
 ## 2. AI 像素美术生成现状（2025–2026）
@@ -95,6 +102,8 @@ DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验�
 | KaliYuga/pixelartdiffusion4k | 2022-06 | — | cc-by-3.0 | 0 / 16 | 早期历史基线 |
 
 **结论**：① 本地跑开源路线在技术上完全可行（ComfyUI `[A34]` + 任一 LoRA），但要自己承担“网格对齐/限色/透明”后处理与美术风格漂移；② 许可要逐个看“基座 + LoRA”两层（常见“LoRA 是 MIT，基座却非商用”）；③ 训练/使用开源权重时不要用商业游戏美术做数据集（法律与平台风险，与 AT-04 一致）。
+
+**研究前沿（论文，说明 2026 的方向是“把像素约束放进生成过程”而非事后滤镜）**：① PAPify（2026-11）：在去噪中间步把预测投影到固定网格与调色板，使通用扩散模型无训练即满足网格/尺寸/调色板约束 `[A40]`；② SD-πXL（2024-10）：score distillation + Gumbel-softmax 直接输出任意 H×W、n 色的量化图 `[A42]`；③ PixelBench（2026-11）：让语言模型用代码调绘图工具生成/编辑像素画，做人评 + 多模态裁判，GPT-6 Astra 平均分最高 `[A41]`。三者均未给出面向游戏资产规格（锚点/事件帧/动画表/图集）的公开基准，不能替代 §5 的人工验收。
 
 ### 2.5 可控性六问：AI 像素图到底哪里“不听话”
 
@@ -473,3 +482,4 @@ HD-2D 用视差 + 景深做纵深 `[A60]`；Godot 用 CanvasLayer + ParallaxBack
 - 既有内部来源：`synthesis/blueprint/ext-research-art-tools-assets.md` §2.8（L260-286）、§6.4（L805-814）、AT-28（L1045）；`ext-research-rendering-animation.md` §4（L191-262）、RD-15/16/17/18（L568-571）；`art-baseline-research.md` ART-11/14/20/21/22/24（L511-527）、§5.1（L402-425）；`research-weather-disaster-powers.md` WX-02（L1385）、WX-37（L1435）；`research-worldgen-climate-gridphysics.md` §3.6（L422）、§4.8–4.9（L726-748）；`synthesis/themes/19-rendering-ui-god-tools.md` C9/C10（L106-115）；草案 `10-渲染与像素美术.md` §2.4/§3.3/§5/§7/§9/§10（L115-678）。
 - 草案实测锚点（本次复核）：10 号 §5.1 法线光照 L274-300；四时段 L306-311；点光 L313-325；阴影 L327-333；季节 L335-346；动画原则 L348-411；调色板 L458-483；描边 L485-490；Aseprite 导出 L520-525；检查清单 L527-550；性能预算 L574-608；截图回归 L612-627。
 - 留档目录：`web_refs/ext-aiart/raw/`（原始 HTML/JSON/MD/XML/PDF）、`web_refs/ext-aiart/txt/`（纯文本）、`web_refs/ext-aiart/_scripts/extract.py`（抽取脚本）、本文件 `synthesis/blueprint/ext-research-ai-pixel-art-2d-presentation.md` 与摘要 `ext-research-ai-pixel-art-2d-presentation-SUMMARY.md`。
+- 同期内部文件：`synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md`（25 章种子文档；本文对齐见 §1.3，引用其 L29 不变量 10、L340-357 §4.2 天气映射、L358-378 §4.3 元素视觉、L500-507 §6.6 AI 登记、L547 ART-T21、L648 “明确不做”）；`synthesis/blueprint/ext-research-pixelfx.md`（patch-gg/pixelfx 像素特效库调研，与本文 §4.7 粒子/无状态特效互补，特效实现细节以其为准）。

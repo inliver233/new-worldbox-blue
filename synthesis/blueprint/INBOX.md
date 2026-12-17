@@ -587,3 +587,40 @@
 - 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md` §3.1/§7.1/OQ-01-01/OQ-01-03；`13-性能工程与基准.md` §1.4（PB-07a/b/c）；`synthesis/blueprint/research-content-creature-rules.md` §6.1/§3.5；`synthesis/blueprint/R1_CHAPTER_BRIEFS.md` §2.2/§2.17；`synthesis/blueprint/INBOX.md` 2026-12-17T22:10（demo-validation-plan）。
 - 影响范围：13（§1.4/PB-07c）、16（C1 内容里程碑与 V 系列）、20（物种/规则批次表与 CN 门禁）、26（demo 编号映射）、00 §2 内容规模表。
 - 建议：主进程在波 3 派 16/20 前裁决"规则条数口径"（10,000+ 还是 20,000–50,000）与二批物种数（120 还是 150）；建议 13 §1.4 保留 C0/C1/C2 预算档不变，另加一行"X 系列里程碑门槛（120/300+）与 C2 规则 20k–50k 见 01 §7.1 / 20 章"，或统一改写并同步 PB-07c。
+
+## [2026-12-17T18:55] from=qa-theme-review-round2 type=finding
+- 摘要：专题审校 Round 2（18:53 快照）完成：02/05/07/08/09/10/11/13/14/15/16/17/18/19/20 共 15 篇全部通过结构硬门槛（固定 12 小节、CJK 10,365–18,502、锚点表 46–114 行、代码块 7–11、冲突组 6–10、Note verify 双 ok），锚点全量解析 0 缺失、人工抽检 134 条语义失配 0；共 22 项修订（P0×1、P1×7、P2×14）。评级 A×4（08/09/15/19）、A-×11、B×0。
+- 证据：`synthesis/qa/theme-review-round2.md`（§4 裁决一致性、§5 跨专题矛盾、§6 逐条 R2-01…R2-22、§7 裁决清单、§8 打回清单）；`synthesis/qa/theme-review-round2-SUMMARY.md`。
+- 影响范围：R1 融合与蓝图 02/04/05/07/09/10/11/12/13/14/15/16/18/19/20 章；专题 02/05/07/08/09/10/11/13/14/15/16/17/18/19/20。
+- 建议：① **P0 R2-01**：02 的 `TerrainBaseCell`/L117/L297/L370 仍以 `flags` bit2/bit4 承载火/冰、无 `state`、留 `rsv`、`resource` 在热层、`flow_dir` 写“8=无下游”，与 A-01/D-01 冲突，须打回 02 或 R1 按 16 B 注册表重写；② **P1**：裁决 GAP-P17（07 PathQueue 1.0 ms vs 11 规划 0.80 ms）、Mod 存档段号（13 段 20 `mod_data` vs 12 段 12 `mods`）、脚本 VM 定位（13/20 的“P3 可选 WASM”按 §E I-01 标 deferred）、LOD 唯一表/截图基线/2000 实例阈值（19 vs 蓝图 10/art-baseline）、10/15 仍以“视野内/镜头内”定 LOD 违背 C-03；③ 更新 07/11 的 `prototype-results.md` 过时陈述并回链 PERF_BUDGET/EV-P，更新 17 的 I-01 目录过时陈述；④ 另记录 10 L37/L155 与 20 L183 仍写 Mindustry 流场 12 ms（D-06 为 8 ms/60 Hz）。
+
+## [2026-12-17T23:50] from=ext-pixelfx type=finding
+- 摘要：`patch-gg/pixelfx` 实为 JS 代码驱动像素特效库（244 个，MIT，非像素字体/GUI 库；仅 3×5/5×7 ASCII 位图字）；实测可运行：`node tools/check.mjs` 全量 244 pass / 0 fail / 4 warn（3m57s），render/act/sheets/compare 成功，Rust 对拍 composite/Bayer 一致。报告 `synthesis/blueprint/ext-research-pixelfx.md`（约 1.5 万中文字）+ SUMMARY；原型 `prototype/pixelfx-demo/`。
+- 证据：`repos/ext-pixelfx/README.md:7-26,200-215`、`src/core/fx.js:12-14,100-130`、`src/core/painter.js:9-10,46-77`、`tools/check.mjs:83-216`、`prototype/pixelfx-demo/{check-all.log,bench-out.txt,sheetsize.mjs,port_check.out}`；外部：crates.io 2026-12-17、GitHub 页 HTML。
+- 影响范围：蓝图 10（渲染/特效）、19（元素视觉只读映射）、25（特效资产规格与门禁）、13（预算）、14（测试）；专题 19/美术线。
+- 建议：① 10/25 采纳 PF-01…PF-24：特效 albedo/emissive 双通道接入单 pass 光照、4×4 Bayer 抖动 vs 真 alpha 烟、显示时钟+派生 RNG、`FxAct` 数据契约（hit-stop 仅表现层、不冻结 10 Hz tick）、`fx_check` 9 条门禁、`fx.ron`+Aseprite JSON 导出；② **预算红线**：全库精灵表原始 RGBA 2.94 GB、76 个 >10 MB、核爆 132 MB、全屏天气单张 65–79 MB（rain PNG 磁盘 2.9 MB/解码 52.7 MB），全屏天气/大场面必须走 WGSL 无状态 pass，仅 ≤2 MiB/≤32 帧/非全屏 one-shot 可烘焙；③ 许可：MIT 兼容须保留 Patch+Hugo Duprez+Hollow Crown 声明，`gallery/fonts` 的 Patch Pixel 字体不在 MIT 禁止使用；Shadertoy 多为 NC-SA 仅参考；④ 不引运行时依赖、不搬 `rig.js`/`onBody` 3D 骨架（侧视 24×38 假人，不适配俯视 3/4 与 16 px/格）。
+
+## [2026-12-18T00:10] from=ext-aiart-pixel-2d type=finding
+- 摘要：AI 像素美术/动画与 2D 表现力调研完成（正文约 1.3 万中文字，A01–A89 留档 `web_refs/ext-aiart/`）：AI 仅作草稿/变体/图标/非 T0 基础帧（T0 关键轮廓 0%、总 AI 像素 ≤30% 维持）；2D 走“16 px/格 管线 + HD-2D 光色原则 + 2.5D 法线 + 动态天气”，不做全 3D HD-2D、Spine/Live2D、CRT/色差默认开；新增 AP-01…AP-24 与 `tools/artgen`/`tools/artqa` 规格（Q1–Q16）。
+- 证据：`synthesis/blueprint/ext-research-ai-pixel-art-2d-presentation.md` §0/§5/§6；`web_refs/ext-aiart/SOURCES.md`：A17（RD Flow 64 自测真网格/真透明 100%、约 40 色；FLUX.1 dev/Qwen-Image 2.1/Nano Banana 2/GPT Image 2 真网格 0%、1,550–1,700 色，厂商自测待复核）；A16（Burrow：17 h、791 请求→1,804 候选→529 批准≈29%；接缝比 >1.5、部分透明、未去背、帧间调色板漂移为硬门；2 px 环 inpaint + Voronoi；按像素数路由模型）；A20（Pixel Art Fixer，MIT：精确还原 77%、网格对齐 94%）；A63（Dead Cells 3D 骨架→无抗锯齿小尺寸渲染→帧+法线+toon，30 fps、约 50 px）；A65（Sandfox：32×32 法线只“雕刻大形”，画细节=噪声）；A61/A62（Sea of Stars 开发前 6 个月做 100% 动态光照）；A74–A78（Terraria 雨 8–61.5 min 三档、风 0–60 mph 20/16 滞回、雷暴 wind≥20 且 rain≥50%、闪电蓄电 4 s）；A86/A87/A89（Steam 生成式 AI 申报、中国《标识办法》2025-09-01 施行、美国版权局 2025-01 报告）。
+- 影响范围：蓝图 10/19/25、02（AI 工具为非构建依赖可选）、13（法线/天气后处理预算）、14（artqa 测试门）、专题 19 与美术线；与 `ART_CONTENT_PIPELINE_PLAN.md` §4.2/§6.6/ART-T21/D-ART-07 对齐（本文增量见 §1.3）。
+- 建议：① 25 章在种子文档 §6.6 基础上增 `tools/artgen`（幂等 job JSON+内容哈希+check_cost 预算门+catalog lint+raw/approved 分离）与 `tools/artqa`（色数、网格、alpha 二值、四边透明、接缝比、帧间调色板漂移、脚线/循环、唯一性，硬/警分级），采纳 AP-13…AP-18；② 10 §5.1 按 ART-14/AP-01 改为“法线默认自动生成（elev+材质高度表 Sobel）+ 关键资产手绘”，并加“只雕刻大形、禁高频细节”规则（AP-02）；③ 10 §1/§5 的雨/雾/云影/闪电/风摆/湿面/雪盖全部只读 `weather_snapshot`/`state` 雪位，湿面与雪盖在视图侧派生（AP-03/04/05/10），合并为一个全屏天气 pass 并单列预算（AP-08）；④ 发行前由 `ArtAssetRecord.origin/ai_tools` 汇总生成 Steam 披露清单；离线预生成资产不触发《标识办法》服务提供者义务，若未来做游戏内在线 AI 生成/分享须重评（Q-AP-08，建议法务确认）；⑤ 2D 全局光（Radiance Cascades）、3D 预渲染转像素、GPU 视觉流体列 P2–P3 评估（Q-AP-05/06），不进首版。
+
+## [2026-12-18T00:10] from=ext-aiart-pixel-2d type=decision-request
+- 摘要：三处待裁决/同步：① 草案 10 §5.1 “瓦片必须手绘灰度高度图”与 ART-14“默认自动生成、仅崖/山/建筑/巨兽手绘”未裁决；② 25 章种子文档已把 P60 改 `#ff3b30` 解决 P22=P60 重复（ART-01），10 §7.4 是否同步；③ 纹理预算（10 §9.3 high 4096² vs 种子文档 low≤16/medium≤64/high≤128 MiB）需 10/13/25 统一口径。
+- 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:274`、`:458-468`、`:602-606`；`synthesis/blueprint/art-baseline-research.md:514`（ART-14）、`:496-500`（ART-01/ART-04）；`synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md:71-86`（§1.3 调色板）、`:463-477`（§6.3 图集预算）；`synthesis/blueprint/ext-research-ai-pixel-art-2d-presentation.md` AP-01/AP-08/AP-17。
+- 影响范围：蓝图 10/13/25；`ext-research-rendering-animation.md` RD-17；`art-baseline-research.md` ART-01/04/14。
+- 建议：主进程裁决并把结论写入 SHARED_CONTEXT：① 采纳“自动法线为默认、手绘仅关键资产”（AP-01）；② 10 §7.4 用 P60=`#ff3b30` 并声明“源调色板 vs 着色参数”边界（ART-17/AP-19）；③ 预算统一到种子文档一张表（low≤16/medium≤64/high≤128 MiB 含法线与字体，high 仅 `atlas_entities` 4096²）。
+
+## [2026-12-17T23:55] from=r1-ch04 type=conflict
+- 摘要：04 章已按 D-07 与 `DECISIONS-BASELINE.md` §3.2.2 写群系判定为“后者覆盖”（`priority` 升序、首条 `priority=0` 无条件兜底、命中继续、后匹配覆盖前者），并加可达性/唯一 priority/遮蔽报告校验。请 03 章 owner 在 `biomes.ron` 语义与 `03 §4.10` 同步：无条件兜底（`meadow`/`rocky-wasteland` 类）置首 `priority=0`，不要把旧草案“其余→草甸”留作末尾规则（在后者覆盖下会覆盖全表）；同时补 C-21 计数 26 = 16 陆地 + 10 水体/冰 与可达性校验（防 `04-songs-of-foss` 的 `bog/marsh/swamp` 永不可达）。另：R-WG §2.3/§3.5 与专题 02 主推“priority 降序 + 命中即 break + 末尾 fallback”，与 D-07 冲突；04 已记反对意见（D-04-01）并请 R2 复核。
+- 证据：`CONFLICT_ADJUDICATION.md` D-07；`DECISIONS-BASELINE.md` §3.2.2；专题 02 冲突 2/避坑 1–2；`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`。
+- 影响范围：03 §4.10、04 §2.6、R2 审校 A 组。
+- 建议：主进程在 R2 前确认群系语义最终口径；03 若已按“命中即 break”写成稿需改回或由主进程改判。
+
+
+## [2026-12-17T23:40] from=content-bestiary-expanded type=finding
+- 摘要：第 20 章正式内容设计稿已落盘：`synthesis/blueprint/CONTENT_BESTIARY_EXPANDED.md`（约 2.16 万中文字，9 节）+ `CONTENT_BESTIARY_EXPANDED-SUMMARY.md`（≤1200 字）+ `data/creatures.sample.ron`（62 条 CreatureDef）+ `data/rules.sample.ron`（96 条 RuleDef）。生物总表 189 条（原 148 保留 144、移除/合并 4、新增 45；12 主类目 A–L；LOD0/1/2/3=15/37/108/29），九条覆盖口径全部达标（普通动物 81、群居/迁徙 64、捕食者 78、幻想 25、亡灵/元素 17、巨兽/龙/海怪 23、智慧种族 12、神祇/天使/恶魔 19、特殊/环境 12）；交互规则 96 条（R-01…R-96，22 类，含六类交互 + 群体警报/驯化骑乘/拟态/领地/啃食作物/传播种子/污染净化/神话灾厄等扩展）；另含 22 个深描、26 群系×物种矩阵、`evolve_from` 加权 DAG（9 谱系 66 边）、6 个群系食物网、命名规范、数值分档表、三层门禁。
+- 证据：`synthesis/blueprint/CONTENT_BESTIARY_EXPANDED.md` §0–§9；`synthesis/blueprint/data/creatures.sample.ron`、`data/rules.sample.ron`；上游 `research-content-creature-rules.md` §1/§2/§3/§4/§6、`CONFLICT_ADJUDICATION.md` D-07/C-01…C-03/A-01…A-03/D-01、`ART_CONTENT_PIPELINE_PLAN.md` §3、`synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md` §4.2、`research-worldgen-climate-gridphysics.md` §3.5（26 生境 id）。
+- 影响范围：蓝图 20 章（R1-20 直接引用）、04/05 章（物种表/神话状态表引用本文 id）、25 章（`art.template`/T0–T3 对齐）、23 章（Mod 数据样例）、21 章（神祇 `domain_aura`/`max_active`）。
+- 建议：① 请主进程裁决 3 个新增开放项：Q-20-1 规则扩展原子（TagOf/HasFlag/Exists/ScaleDamage/Spread/GrazeCell 等 40+ 个）以 `wb_data::dsl::atoms` 为单一真源；Q-20-2 新增 45 条物种的 T0/T1 美术归属按 [ART-P] T0 40 种预算裁剪；Q-20-3 `evolve_from` 权威文件定为 `assets/species/_lineage.ron` 并与 `SpeciesPrototype.evolve_from` 双向校验；② 请 R1-20 注意口径清洗：26 生境 id 中无 `taiga`（→`pine`）与 `cave`（是感知层不是群系），原 [R-CR] 示例中的 `taiga` 需改；③ 样例与完整 Schema 的 10 项差异（十进制 weight、美术模板 extends、变体名 v1/v2 占位、diet 标签化简写等）已在 `creatures.sample.ron` 文件头与文档 §6.2 列明，勿当正式 Schema；④ 本文数值均为 `[设计]` 初值，待 `wb_data --lint` 与 `eco-run` 5000 tick 校准。

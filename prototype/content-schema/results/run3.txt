@@ -1,0 +1,72 @@
+== content-schema bench ==
+env: os=windows arch=x86_64 logical_cpus=20 processor=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+crate: content-schema 0.1.0 | build: release (opt-level=3, lto=thin, codegen-units=1) | allocator: counting wrapper over System
+seed=20261217 | queries per run=100 (after 10 warmup, top_k=5) | runs per scale=3
+
+### scale: creatures=500 rules=5000 | dir=data\generated\bench_500_5000 | generated+written in 388.6ms | disk=2926830 B (2.79 MiB)
+[creatures=500 rules=5000 · run 1/3]
+  files: creature_files=500 rule_files=26 disk=2926830 B (2.79 MiB)
+  parse pipeline: io=106.76ms parse=27.55ms resolve=6.83ms validate=9.64ms index=0.97ms | total_load=151.75ms
+  data: defs=500 concrete=671 rules=5000 (event=1329 tick=1048 other=2623) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=3952 ev_index_max=676 periodic_buckets=8 periodic_total=1048 tag_postings=2709 struct_est=225.42578125 KiB
+  query(100): median=7.30us mean=11.49us p95=31.10us max=44.90us total=1.169ms
+  per-query candidates: ev=216.3 tick=163.4 after_bitset=223.5 after_when=28.0 matched=14.9
+  memory(heap): live=8.02 MiB (8411091) peak=10.62 MiB (11141111) parse_peak=9.38 MiB leak_after_drop=2596 B
+  smoke: query#0 trigger=death subj=gen_predator_0327 target=- → matched_before_topk=27 top5=["gen_r_giant_02300 (prio 499, w 0.3528, \"Derived\")", "gen_r_predator_04983 (prio 457, w 0.9280, \"Derived\")", "gen_r_predator_02019 (prio 431, w 0.6169, \"Variant\")", "gen_r_sapient_04871 (prio 429, w 0.9639, \"Handwritten\")", "gen_r_elemental_02047 (prio 390, w 0.9800, \"Handwritten\")"]
+[creatures=500 rules=5000 · run 2/3]
+  files: creature_files=500 rule_files=26 disk=2926830 B (2.79 MiB)
+  parse pipeline: io=98.85ms parse=26.19ms resolve=7.11ms validate=8.56ms index=0.92ms | total_load=141.64ms
+  data: defs=500 concrete=671 rules=5000 (event=1329 tick=1048 other=2623) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=3952 ev_index_max=676 periodic_buckets=8 periodic_total=1048 tag_postings=2709 struct_est=225.42578125 KiB
+  query(100): median=4.90us mean=9.44us p95=30.40us max=43.80us total=0.962ms
+  per-query candidates: ev=164.6 tick=151.3 after_bitset=185.2 after_when=22.6 matched=11.6
+  memory(heap): live=8.02 MiB (8411091) peak=10.62 MiB (11141111) parse_peak=9.38 MiB leak_after_drop=2568 B
+  smoke: query#0 trigger=enter:territory subj=gen_browser_0218.elder target=gen_fantasy_0077 → matched_before_topk=8 top5=["gen_r_fantasy_03809 (prio 527, w 0.4170, \"Handwritten\")", "gen_r_elemental_02971 (prio 504, w 0.7478, \"Derived\")", "gen_r_myth_04473 (prio 401, w 0.8569, \"Variant\")", "gen_r_giant_00092 (prio 339, w 0.7019, \"Derived\")", "gen_r_demon_01846 (prio 217, w 0.9548, \"Handwritten\")"]
+[creatures=500 rules=5000 · run 3/3]
+  files: creature_files=500 rule_files=26 disk=2926830 B (2.79 MiB)
+  parse pipeline: io=101.23ms parse=25.65ms resolve=6.32ms validate=9.52ms index=0.98ms | total_load=143.70ms
+  data: defs=500 concrete=671 rules=5000 (event=1329 tick=1048 other=2623) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=3952 ev_index_max=676 periodic_buckets=8 periodic_total=1048 tag_postings=2709 struct_est=225.42578125 KiB
+  query(100): median=8.40us mean=10.88us p95=29.60us max=48.80us total=1.106ms
+  per-query candidates: ev=168.3 tick=204.6 after_bitset=217.3 after_when=27.8 matched=14.9
+  memory(heap): live=8.02 MiB (8411091) peak=10.62 MiB (11141111) parse_peak=9.38 MiB leak_after_drop=2592 B
+  smoke: query#0 trigger=event:damage_calc subj=gen_demon_0046 target=- → matched_before_topk=17 top5=["gen_r_undead_03630 (prio 421, w 0.8589, \"Derived\")", "gen_r_demon_04162 (prio 381, w 0.2898, \"Derived\")", "gen_r_fantasy_02633 (prio 280, w 0.6489, \"Derived\")", "gen_r_elemental_04447 (prio 270, w 0.5408, \"Derived\")", "gen_r_elemental_03835 (prio 264, w 0.9509, \"Derived\")"]
+[median of 3 runs · creatures=500 rules=5000]
+  io=101.23ms parse=26.19ms resolve=6.83ms validate=9.52ms index=0.97ms total_load=143.70ms
+  query: median=7.30us mean=10.88us p95=30.40us max=44.90us
+  memory(heap): live=8.02 MiB peak=10.62 MiB parse_peak=9.38 MiB | rules_total=5000 concrete=671
+  checks: diag_errors_sum=0 leak_after_drop_sum=7756 B
+
+### scale: creatures=1000 rules=20000 | dir=data\generated\bench_1000_20000 | generated+written in 824.6ms | disk=9754955 B (9.30 MiB)
+[creatures=1000 rules=20000 · run 1/3]
+  files: creature_files=1000 rule_files=101 disk=9754955 B (9.30 MiB)
+  parse pipeline: io=212.81ms parse=99.14ms resolve=15.33ms validate=37.04ms index=4.75ms | total_load=369.07ms
+  data: defs=1000 concrete=1355 rules=20000 (event=5229 tick=4094 other=10677) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=15906 ev_index_max=2645 periodic_buckets=8 periodic_total=4094 tag_postings=10712 struct_est=901.21875 KiB
+  query(100): median=44.60us mean=64.02us p95=182.40us max=228.70us total=6.429ms
+  per-query candidates: ev=859.8 tick=627.4 after_bitset=874.6 after_when=112.0 matched=61.5
+  memory(heap): live=27.31 MiB (28633584) peak=33.24 MiB (34853799) parse_peak=33.24 MiB leak_after_drop=2576 B
+  smoke: query#0 trigger=death subj=gen_undead_0678 target=- → matched_before_topk=100 top5=["gen_r_packpred_11776 (prio 595, w 0.7158, \"Handwritten\")", "gen_r_giant_06068 (prio 592, w 0.7598, \"Handwritten\")", "gen_r_myth_11877 (prio 583, w 0.9038, \"Derived\")", "gen_r_packpred_10960 (prio 582, w 0.6858, \"Derived\")", "gen_r_browser_02342 (prio 575, w 0.5950, \"Handwritten\")"]
+[creatures=1000 rules=20000 · run 2/3]
+  files: creature_files=1000 rule_files=101 disk=9754955 B (9.30 MiB)
+  parse pipeline: io=220.12ms parse=95.53ms resolve=14.02ms validate=37.29ms index=5.62ms | total_load=372.59ms
+  data: defs=1000 concrete=1355 rules=20000 (event=5229 tick=4094 other=10677) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=15906 ev_index_max=2645 periodic_buckets=8 periodic_total=4094 tag_postings=10712 struct_est=901.21875 KiB
+  query(100): median=34.20us mean=60.97us p95=234.00us max=262.60us total=6.121ms
+  per-query candidates: ev=663.8 tick=580.4 after_bitset=735.0 after_when=95.8 matched=52.1
+  memory(heap): live=27.31 MiB (28633584) peak=33.24 MiB (34853799) parse_peak=33.24 MiB leak_after_drop=2544 B
+  smoke: query#0 trigger=enter:territory subj=gen_herd_0013.giant target=gen_grazer_0276 → matched_before_topk=42 top5=["gen_r_herd_13741 (prio 581, w 0.6489, \"Handwritten\")", "gen_r_demon_12538 (prio 578, w 0.8279, \"Handwritten\")", "gen_r_giant_11792 (prio 539, w 0.8928, \"Derived\")", "gen_r_grazer_05328 (prio 532, w 0.6309, \"Derived\")", "gen_r_myth_18705 (prio 528, w 0.6790, \"Derived\")"]
+[creatures=1000 rules=20000 · run 3/3]
+  files: creature_files=1000 rule_files=101 disk=9754955 B (9.30 MiB)
+  parse pipeline: io=239.43ms parse=94.83ms resolve=13.47ms validate=35.19ms index=4.72ms | total_load=387.65ms
+  data: defs=1000 concrete=1355 rules=20000 (event=5229 tick=4094 other=10677) | diag errors=0 warnings=0
+  index: ev_keys=36 ev_index_total=15906 ev_index_max=2645 periodic_buckets=8 periodic_total=4094 tag_postings=10712 struct_est=901.21875 KiB
+  query(100): median=49.70us mean=65.58us p95=190.30us max=307.40us total=6.582ms
+  per-query candidates: ev=674.3 tick=789.6 after_bitset=863.2 after_when=115.2 matched=62.9
+  memory(heap): live=27.31 MiB (28633584) peak=33.24 MiB (34853799) parse_peak=33.24 MiB leak_after_drop=2596 B
+  smoke: query#0 trigger=event:damage_calc subj=gen_herd_0409.pale target=- → matched_before_topk=67 top5=["gen_r_packpred_11500 (prio 587, w 0.4390, \"Handwritten\")", "gen_r_elemental_18415 (prio 576, w 0.8909, \"Handwritten\")", "gen_r_browser_01790 (prio 575, w 0.3328, \"Derived\")", "gen_r_browser_07874 (prio 557, w 0.4248, \"Derived\")", "gen_r_undead_18798 (prio 545, w 0.7168, \"Handwritten\")"]
+[median of 3 runs · creatures=1000 rules=20000]
+  io=220.12ms parse=95.53ms resolve=14.02ms validate=37.04ms index=4.75ms total_load=372.59ms
+  query: median=44.60us mean=64.02us p95=190.30us max=262.60us
+  memory(heap): live=27.31 MiB peak=33.24 MiB parse_peak=33.24 MiB | rules_total=20000 concrete=1355
+  checks: diag_errors_sum=0 leak_after_drop_sum=7716 B

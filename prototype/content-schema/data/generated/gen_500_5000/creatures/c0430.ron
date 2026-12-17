@@ -1,0 +1,98 @@
+#![enable(implicit_some)]
+(
+    id: "gen_demon_0418",
+    extends: ["gen_tpl_10_demon"],
+    tags: ["nocturnal"],
+    variants: [(
+        name: "elder",
+        weight: 0.0698,
+        biome: "pine",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 46,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    ), (
+        name: "dire",
+        weight: 0.0278,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 31,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_demon_0418",
+    hp: 157,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.792,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 87,
+        litter: (1, 1),
+        season: Spring,
+        density_cap: 10,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_herd_0481"), Blood],
+    habitat: ["desert", "pine", "bog"],
+    brain: (
+        model: Utility,
+        think_period: 14,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.1238,
+        run: 2.345,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    temperament: (
+        aggression: 15,
+        morale: 35,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 107,
+        hide: 1,
+        bones: 7,
+        rare: [("bone_staff", 0.397)],
+    ),
+    stages: [(
+        id: "young",
+        age: (0.0, 0.3),
+        scale: 0.5,
+        patch: [ReplaceNum(
+            path: "hp",
+            value: 52,
+        )],
+    ), (
+        id: "adult",
+        age: (0.3, 1.0),
+        scale: 1.0,
+        patch: [],
+)],
+    source: "generated",
+)

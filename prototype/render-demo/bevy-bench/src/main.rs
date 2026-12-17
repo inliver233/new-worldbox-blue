@@ -8,7 +8,10 @@ use std::time::Instant;
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy::window::PresentMode;
+use bevy::render::view::Msaa;
+use bevy::diagnostic::LogDiagnosticsPlugin;
+use bevy::render::diagnostic::RenderDiagnosticsPlugin;
+use bevy::window::{PresentMode, WindowResolution};
 
 const ENT_W: u32 = 16;
 const ENT_H: u32 = 24;
@@ -70,6 +73,7 @@ fn main() {
                 })
                 .set(ImagePlugin::default_nearest()),
         )
+        .add_plugins((RenderDiagnosticsPlugin, LogDiagnosticsPlugin::default()))
         .insert_resource(BenchCfg { n, frames, warmup, out })
         .insert_resource(Timing::default())
         .add_systems(Startup, setup)
@@ -237,8 +241,10 @@ fn setup(
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     // 相机：scale=0.5 → 1 世界单位 = 2 屏幕像素（等价 640×360 虚拟分辨率 ×2）
+    // 像素画必须关闭 MSAA（Bevy 0.20 的 Msaa 默认 Sample4；不关会 4× 填充 + 每帧 resolve）
     commands.spawn((
         Camera2d,
+        Msaa::Off,
         Projection::Orthographic(OrthographicProjection { scale: 0.5, ..OrthographicProjection::default_2d() }),
     ));
 
@@ -415,7 +421,7 @@ fn measure(mut timing: ResMut<Timing>, cfg: Res<BenchCfg>) {
         let fps_p50 = 1000.0 / p50.max(1e-6);
         let fps_1low = 1000.0 / p99.max(1e-6);
         let json = format!(
-            "{{\n  \"engine\": \"bevy 0.20.1 (built-in Sprite)\",\n  \"sprites\": {},\n  \"frames\": {},\n  \"warmup\": {},\n  \"present_mode\": \"AutoNoVsync\",\n  \"window\": \"1280x720\",\n  \"camera_scale\": 0.5,\n  \"frame_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}, \"max\": {:.4}}},\n  \"fps_p50\": {:.2},\n  \"fps_1pct_low\": {:.2},\n  \"sim_system_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"sort_ms\": {{\"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"ok_60fps_p95\": {}\n}}\n",
+            "{{\n  \"engine\": \"bevy 0.20.1 (built-in Sprite)\",\n  \"sprites\": {},\n  \"frames\": {},\n  \"warmup\": {},\n  \"present_mode\": \"AutoNoVsync\",\n  \"window\": \"1280x720\",\n  \"camera_scale\": 0.5,\n  \"msaa\": \"Off\",\n  \"frame_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}, \"max\": {:.4}}},\n  \"fps_p50\": {:.2},\n  \"fps_1pct_low\": {:.2},\n  \"sim_system_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"sort_ms\": {{\"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"ok_60fps_p95\": {}\n}}\n",
             cfg.n,
             timing.deltas.len(),
             cfg.warmup,

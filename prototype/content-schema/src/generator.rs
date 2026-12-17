@@ -58,9 +58,6 @@ impl Arch {
     fn is_prey(self) -> bool {
         matches!(self, Arch::Grazer | Arch::Herd | Arch::Browser | Arch::Giant)
     }
-    fn is_predator(self) -> bool {
-        matches!(self, Arch::Predator | Arch::PackPredator | Arch::Myth | Arch::Demon)
-    }
 }
 
 struct Rng(u64);
@@ -81,9 +78,6 @@ impl Rng {
     }
     fn chance(&mut self, num: u32, den: u32) -> bool {
         self.below(den) < num
-    }
-    fn pick<'a, T>(&mut self, s: &'a [T]) -> &'a T {
-        &s[self.below(s.len() as u32) as usize]
     }
 }
 
