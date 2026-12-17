@@ -27,3 +27,9 @@
 
 - `Q-CE-01…12`：法律/政策位图是否首版、CasusBelli 子集、单标量稳定度 vs 三库存、基尼/精英计算频率成本、抽象终局 vs 逐场战斗、展示缓冲是否重建、叙事失真落层、史实条件句定位、文化模型三选、Clashvergence 无许可风险边界、可观赏兴衰周期、联机回合顺序。
 - 局限：未运行任何克隆项目；所有性能/规模为文档或代码结构推断；`thehumanbox` 克隆后移除了 `.git` 与 docs 美术资源以满足 ≤30 MB（commit 已记录）；`clashvergence` 无 LICENSE 仅读思想、不得复制代码/常量/文本；不重复 `ext-research-worldsim-projects.md` 与生态/演化调研。
+
+## 回填映射（2026-12-18，backfill-ext-civ-evolution）
+
+- 已回填章节：08（§15 调研依据 + §15.1）、14（§12 调研依据 + §5.7 候选用例族）、12（§11）、13（§11）、22（§12）、16（§7）、23（§10）、26（§2.2 + §11）、27（§6 采纳台账 `文明演进（CE/Q-CE）` 行）、17（§2.3 `E-CE` 行）、06/07/15/21（各章调研依据行）；参考级/候选级，不改各章既有契约与 R0 冻结行。
+- `CONTRACTS-R0.md` §8.1 新增 8 条 **R0 v0.4 候选增量**（`V04-CE-01…V04-CE-08`，标注「待主进程裁决」，不改版本号）。
+- 状态：`workspace/state/ext_sources.json` `items` 已登记 `ext-research-civ-evolution-sim`（status=done）；日志 `synthesis/qa/backfill-ext-civ-evolution-log.md`。

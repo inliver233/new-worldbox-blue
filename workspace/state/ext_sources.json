@@ -38,5 +38,29 @@
       {"id": "ext-pixel-animation-guides", "what": "像素动画教程/规范（12 原则、帧率、Aseprite 工作流）", "why": "动画规范"}
     ]
   },
-  "items": []
+  "items": [
+    {
+      "id": "ext-research-civ-evolution-sim",
+      "title": "人类文明演进 / 文明兴衰模拟（扩展调研）",
+      "status": "done",
+      "researched_at": "2026-12-18",
+      "report": "synthesis/blueprint/ext-research-civ-evolution-sim.md",
+      "summary": "synthesis/blueprint/ext-research-civ-evolution-sim-SUMMARY.md",
+      "sources": "web_refs/ext-civ/SOURCES.md",
+      "clones": [
+        "repos/ext-civ/thehumanbox",
+        "repos/ext-civ/minerva",
+        "repos/ext-civ/world-engine",
+        "repos/ext-civ/sugarscape",
+        "repos/ext-civ/worldbranch",
+        "repos/ext-civ/clashvergence"
+      ],
+      "ids": "CE-01…CE-36; Q-CE-01…Q-CE-12",
+      "backfilled_at": "2026-12-18",
+      "backfill_chapters": ["06", "07", "08", "12", "13", "14", "15", "16", "17", "21", "22", "23", "26", "27"],
+      "r0_v04_candidates": ["V04-CE-01", "V04-CE-02", "V04-CE-03", "V04-CE-04", "V04-CE-05", "V04-CE-06", "V04-CE-07", "V04-CE-08"],
+      "backfill_log": "synthesis/qa/backfill-ext-civ-evolution-log.md",
+      "note": "6 仓只读克隆、未运行构建；Clashvergence 无 LICENSE 仅读思路、不复制代码/常量/文本；world-engine GPL-3.0 只重写思想/公式；所有外部常量仅为先例参照，非本项目阈值。"
+    }
+  ]
 }

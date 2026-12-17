@@ -1,6 +1,6 @@
 # 23 多人联机与Mod架构
 
-> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH23）；2026-12-18 R2 早期审校就地修订（v0.1r2） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.3（含〔R0:C-03/NET-01〕） | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
+> 文档版本: v0.2（R1 初融 + R2 早期审校 + R2 C 组修订） | 最近修订: 2026-12-17 R1（R1-CH23）；2026-12-18 R2 早期审校就地修订（v0.1r2）；2026-12-18 R2 C 组（C-10/R-9：net-loopback、快照 lane、重连目标）；2026-12-18 R2 A 组修复（fix-r2-a：契约/接口一致性） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.3（含〔R0:C-03/NET-01〕） | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
 > 落点：`wb_api`（`Issuer`/`Command`/`CommandBatch`/`HookHost`/`HookId`/`PeerId` 等纯类型）、`wb_mod`（清单/依赖求解/overlay 五阶段/补丁/`mod_data` 编解码/`SystemId` 分配）、`wb_net`（传输抽象/会话/`CommandSequencer`/`SnapshotService`/Epoch 门控/重连）、`wb_sim` 的 `HookDispatch` 注入点与 `CommandOutbox` 裁决、`wb_headless`（`net-loopback`/`serve`/`--validate-mods`）。`wb_script` 为保留名、**不创建**（〔R0:C-03/CRATE-06〕；I-01 裁决 B adopted）。
 > 一句话结论（2026-12-17 R1 初融）：**联机 = 把单机的命令日志搬上网——P0–P1 单机确定性由 12 章承担，P2 默认“主机排序的确定性合作锁步”（客户端只发意图 → 排序者赋 `seq`/`commit_tick = host_tick + D` → `CommandBatch` 广播 → 各端同一 `step_world` 重算）+ `wb_save` 快照 cut-over 重连；Mod = 把单机的内容加载变成可叠加、可校验、可哈希的 overlay——RON 五阶段 + 闭集补丁 + H01–H19 钩子，脚本化 Mod 运行时 deferred。两者按 01 X8 定位为 SHOULD/可选架构扩展，不进 MUST 主线，不开新预算行。**
 > 原稿状态：本文件为 R1 新增章节（19 份 v0 草案中无 23 章）；v0.1 于 2026-12-17 新建，2026-12-18 按 R2 早期审校（`synthesis/qa/r2-early-review-wave34.md`：V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23）与 R0 v0.3 修订为 v0.1r2；配套长表见同目录 `23-多人联机与Mod架构.fusion-notes.md`。
@@ -91,7 +91,7 @@
 
 1. **操作延迟**：≈ RTT + `D` tick；100× 倍速下 1 tick＝10 ms，2 tick 仅 20 ms，可能小于 RTT——因此命令**按 tick 而非墙钟定时**，高倍速下令仍可能晚到若干 tick 后才执行（上帝操作非实时，可接受）；本地仅做笔刷/光标预览 `[待验证]` 体感。
 2. **确定性成为 Mod 硬约束**：数据 Mod（纯 RON + 闭集补丁）天然确定；若某 Mod 引入非确定源（脚本墙钟/浮点/哈希遍历），该房按〔R0:C-03/NET-01〕门控⑤**自动回退 `AuthoritativeHost/StateSync`**（`Authority` 可切换；状态同步是其合法回退路线），或按 `net.mod_policy` 拒绝加入（strict）；联机严格房要求所有端 `content_hash`（含 Mod 最终 overlay）与 `rule_hash` 一致（**D11** 测试名 `content_mismatch_rejected`；12 §1/§10.4）。
-3. **中途加入必须走快照 + 缓冲重放**（不能像状态同步那样随时增量接纳）；快照上限**按档** `max_snapshot_bytes`：512² ≤2 MiB / 1024² ≤8 MiB / 2048² ≤32 MiB / 压力档 ≤64 MiB（与 `C-04/MEM-06` 对齐；**不使用 512 MiB 总上限**；〔R0:C-03/NET-01〕）；重连超时同档 30/30/90/180 s；1024² 默认档分块 48 KiB×≤2 块/tick≈960 KiB/s@10 Hz ≈8.5 s 传完（`【推算】[依据: 〔R0:C-03/NET-01〕]`）；1024² + 2,000 具名的 LAN 入房目标 <10 s 为 `[待验证]`（R-MM §2.12 MP-T04）。
+3. **中途加入必须走快照 + 缓冲重放**（不能像状态同步那样随时增量接纳）；快照上限**按档** `max_snapshot_bytes`：512² ≤2 MiB / 1024² ≤8 MiB / 2048² ≤32 MiB / 压力档 ≤64 MiB（与 `C-04/MEM-06` 对齐；**不使用 512 MiB 总上限**；〔R0:C-03/NET-01〕）；重连超时同档 30/30/90/180 s；1024² 默认档分块 48 KiB×≤2 块/tick≈0.96 MiB/s@10 Hz ≈8.3–13.7 s（存档 13.13 MiB，EV-P48；`【推算】[依据: 〔R0:C-03/NET-01〕]`）；**R-9 重估**：快照 lane 改按**字节预算/帧**（`net.snapshot_bytes_per_tick`）或独立流控；`net.snapshot_chunks_per_tick=2` 固定 2 块/tick 与 8 MiB 上限不相容须修正；复用最近 `wb_save` 字节省编码（RLE+zstd/lz4）；**重连总时长目标：一阶段 20–30 s、优化目标 <10 s（实测前不写达标）**。
 4. **反作弊只到“意图合法性”级**：各端都有完整世界，无法防客户端改内存看全图；合作向可接受；公开服需专用服 + 意图校验 + 每玩家限速 + payload 上限 + 内容哈希握手，且不做无反作弊说明的公网服务承诺。
 5. **失步排查负担**：任何非确定性都是线上事故；每 50 tick 的 `StateHash` 负责检出（轻量增量，≠ `world_hash`），取证时再算全图 `world_hash` 与 12 §8 的 `PartsHash`（默认每 400 tick 或命令驱动，禁止 50 tick 全图，M-08-2）；配合本章 `SyncRing`（64 tick 事件环）+ `.wbd` 证据包 + `wb_headless replay --compare` 离线复现兜底。
 6. **人数**：默认 `net.max_peers=8`（范围 2–16，`[本稿推断，待验证]`，R-MM §2.11）；超过 8–16 人不在 P2 承诺内。
@@ -133,7 +133,8 @@ impl Authority {
 | ⑤ | Mod 不一致/非确定性房间**自动回退权威主机状态同步**；`Authority` 可切换 `Lockstep ↔ AuthoritativeHost/StateSync`（状态同步/权威主机镜像是跨平台、非确定、Mod 房与观战的**合法回退路线**） | `Authority` 枚举 + 会话控制切换（§1.4/§7.4）；`MP-T16/T17`；回退实现未就绪时只能拒绝加入（`Reject{ContentMismatch}` 等），**不得绕过门控以锁步运行** |
 
 - `D`（`commit_tick = host_tick + D`）**可配 1–4，默认 2**（10 Hz 下默认 200 ms 输入前瞻）；由主机在会话参数中声明并随 `CommandBatch` 校验（`Welcome.command_delay`）。
-- 按档 `max_snapshot_bytes` 与重连超时（与 `C-04/MEM-06` 对齐；分块 48 KiB、每 tick ≤2 块＝960 KiB/s@10 Hz；〔R0:C-03/NET-01〕）：小档 512² **2 MiB / 30 s**；默认 1024² **8 MiB / 30 s**；大档 2048² **32 MiB / 90 s**；压力档 2048² **64 MiB / 180 s**。`total_bytes ≤ max_snapshot_bytes`（**不再使用 512 MiB 总上限**）。`50,000 缓冲 / 120 s` 来自 34，标 `[参考 34/待实测]`，不作为冻结常数。
+- 按档 `max_snapshot_bytes` 与重连超时（与 `C-04/MEM-06` 对齐；分块 48 KiB、每 tick ≤2 块＝960 KiB/s@10 Hz；〔R0:C-03/NET-01〕）：小档 512² **2 MiB / 30 s**；默认 1024² **8 MiB / 30 s**；大档 2048² **32 MiB / 90 s**；压力档 2048² **64 MiB / 180 s**。`total_bytes ≤ max_snapshot_bytes`（**不再使用 512 MiB 总上限**）。`50,000 缓冲 / 120 s` 来自 34，标 `[参考 34/待实测]`，不作为冻结常数。**R-9②：快照 lane 按字节预算/帧或独立流控**（见 §2.4 表①）；固定 `net.snapshot_chunks_per_tick=2`（960 KiB/s）与 8 MiB 上限不相容已修正。
+- **RTO / D 耦合与 net-loopback 实测（EV-P68–P70，`【原型实测·开发机】`[原型未迁移]）**：`RTO > 最大 RTT = 2×(L+J)`；`D ≥ k×RTO + L + J`；`D ≥ 单向延迟 + 抖动`（D=0 带输入必失步）。实测：RTO 4/5/6/7 → 重传 2,436/763/0/0；2% 丢包 D=12 重同步 0；失步检出延迟 47 tick；`world_hash` 2.28 µs（1024 格+64 单位；2,161 单位 40.6 µs）；4 peer×10,000 tick 328 ms、354.6 B/tick；快照 8.3–13.7 s 与 MP-T04 <10 s 冲突 → **重连目标：一阶段 20–30 s、优化 <10 s**（R-9④）。
 - 快照**必含**五项：RNG 根/子流（段 5 `clock_rng_root`）、`chunks_state`（段 10，含 `SimMode/last_tick/active/elem_active`）、暖层/元素层稀疏位图（段 18B/18C）、`ScheduledOp`（段 16C）、`mod_data`（段 20）；恢复后 `world_hash` 与主机一致（测试 `save_load_hash_equiv`）。
 - 门禁：`C-04/GATE-15` 增加“锁步门控检查”（build/平台或 `DetL2`、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`max_snapshot_bytes`/重连超时、`D∈1..4`）；未过门控不得默认锁步。
 
@@ -163,9 +164,9 @@ impl Authority {
 字段与判别码以〔R0:C-03/TYPE-15/16〕与 12 §5.3 为准（本章不复制 `Command`/`Issuer` 字段定义，只给 23 章新增的负载类与语义）[依据: CONTRACTS-R0 §3.2；12 确定性存档与重放 §5.3]。**注意**：来源（Local/Player/Mod/Narrative/Replay）由 `Issuer` 承载；`CommandKind` 只表示动作/负载种类，`Player(..)`/`Mod(..)`/`Narrative(..)`/`Net(..)` 是**负载类**而非第二套来源（〔R0:C-03/TYPE-15〕注；02 O-02-03；CH-02 D-02-08）。任务卡旧写法 `CommandKind{Player,Mod,Narrative,Net}` 按 R0 v0.2 执行（D-23-02）。
 
 ```rust
-// 12 §5.3 已登记的 CommandKind 加法（本章给出负载类；判别码 #[repr(u16)] 追加不重排）
+// CommandKind 权威定义在 12 §5.3（〔R0:C-03/TYPE-15〕）；本章只追加联机/Mod/叙事负载类，不重写全枚举（A2-28；判别码 #[repr(u16)] 追加不重排）
 pub enum CommandKind {
-    /* … 既有：Pause/Step/Speed/Undo/Load/SwitchWorld/Export/Power(PowerOp)/AutoSave/RecordReplay/SetReplayMarker … */
+    /* … 既有（见 12 §5.3）：Pause/Step/Speed/Undo/Load/SwitchWorld/Export/Power(PowerOp)/AutoSave/RecordReplay/SetReplayMarker … */
     Player(PlayerCmd), Mod(ModCmd), Narrative(NarrativeCmd), Net(NetCmd),
 }
 
@@ -272,9 +273,9 @@ Resyncing ◀── 收到快照 cut-over（§2.4）──────── 发
 
 | 件 | 内容 | 默认参数（来源戳） |
 |---|---|---|
-| ① 切换标记 | `SnapshotBegin { transfer_id, epoch, tick, seq, total_bytes, blake3, chunk_count }` 发在可靠有序的 `Control` lane（同一 epoch 门控） | 分块 `net.snapshot_chunk_bytes=49152`（48 KiB）、每 tick ≤2 块＝960 KiB/s@10 Hz（〔R0:C-03/NET-01〕）；`total_bytes ≤ max_snapshot_bytes`（按档 2/8/32/64 MiB，§2.0/§7.4）；34 的独立快照通道（channel 1）在本章统一命名为独立 `Lane::Snapshot`（避免两名）【代码事实】[依据: 34-worldbox-multiplayer ESSENCE 精华 4；〔R0:C-03/NET-01〕] |
+| ① 切换标记 | `SnapshotBegin { transfer_id, epoch, tick, seq, total_bytes, blake3, chunk_count }` 发在可靠有序的 `Control` lane（同一 epoch 门控） | 分块 `net.snapshot_chunk_bytes=49152`（48 KiB）；**R-9②**：快照 lane 改按**字节预算/帧**（`net.snapshot_bytes_per_tick`，参考 96 KiB/tick）或独立流控（固定「每 tick ≤2 块＝960 KiB/s」已修正，因其与 8 MiB 上限/13.13 MiB 实测（EV-P48）不相容，8–14 s 冲突见 §2.0）；复用 `wb_save` 字节省编码（RLE+zstd/lz4）；`total_bytes ≤ max_snapshot_bytes`（按档 2/8/32/64 MiB，§2.0/§7.4）；34 的独立快照通道（channel 1）在本章统一命名为独立 `Lane::Snapshot`（避免两名）【代码事实】[依据: 34-worldbox-multiplayer ESSENCE 精华 4；〔R0:C-03/NET-01〕] |
 | ② 缓冲 | 等待快照期间只缓冲不应用；`SnapshotBuffer` 上限 `50_000` 条与超时 `120 s` 为 34 的参考值（**非冻结**，`[参考 34/待实测]`；按 10 Hz、2–8 人、命令率在 23 章重算） | 重连/快照超时按档 30/30/90/180 s（〔R0:C-03/NET-01〕，§2.0/§7.4 `net.reconnect_timeout_s`）；`net.snapshot_buffer_max=50000` `[参考 34/待实测]`；超限处置见 I-NET-2 |
-| ③ 加载后重放 | 读档九步在临时 `World` 上完成全部校验才 `mem::swap`（12 §7.1）；按 `commit_tick` 顺序重放 buffer，丢弃 `commit_tick <= snap.tick` 的重复命令；`seq` 必须连续 | 无新参数 |
+| ③ 加载后重放 | 读档九步在临时 `World` 上完成全部校验才 `mem::swap`（12 §7.1）；按 `commit_tick` 顺序重放 buffer，丢弃 `commit_tick < snap.tick` 的重复命令（`snap.tick` 取 tick 末 T+1；或按 `<` 口径，见 I-NET-7；EV-P68–70）；`seq` 必须连续 | 无新参数 |
 | ④ Epoch 门控 | 所有消息带 `epoch: u64`；`epoch` 不匹配即丢弃；未加载完成前不应用任何批次；`epoch` 用 `u64` 且随段 5 持久化（修正 34 的 `byte` epoch 与主机继承不迁移缺口，专题 14 避坑 7；34 `MirrorManager.cs:168-171,2806-2827`） | `epoch: u64`（段 5 `clock_rng_root` 已有） |
 
 **协议时序（cut-over）**：
@@ -289,7 +290,7 @@ client                                   host(sequencer)
   |<-- SnapshotEnd{tid, blake3} ------------------------------------------------|
   |  校验 total_bytes/blake3 → wb_save::load 九步(到临时 World) → 全部通过才 mem::swap
   |-- Ack{tid, applied_tick=snap.tick, seq} --------------------------------->|  host 记录 applied_tick，开始纳入该 peer 的 hash 报告
-  |  按 commit_tick 顺序重放 buffer（丢弃 ≤ snap.tick；seq 必须连续）
+  |  按 commit_tick 顺序重放 buffer（丢弃 < snap.tick；seq 必须连续）
 ```
 
 **关键不变量（I-NET）**：
@@ -300,7 +301,7 @@ client                                   host(sequencer)
 - **I-NET-4**：`wb_save::load` 任一步失败（8 种 `LoadError`）→ 不 swap、不覆盖当前世界与原档，回 `ResyncRequest`；坏档进 `quarantine`（12 §7）。
 - **I-NET-5**：`SnapshotEnd` 的 `blake3` 与分块重组结果不符 → 丢弃整次传输并重试，不进入加载。
 - **I-NET-6**：`Ack` 之后排序者才把该 peer 的 `HashReport`（`sync_hash` 每 50 tick；`keyframe` 每 400 tick/命令驱动）纳入一致性判定；此前不发 `HashMismatch`。
-- **I-NET-7**：`commit_tick <= snap.tick` 的命令不重放（已在快照中）；`commit_tick > snap.tick` 的命令不丢；无重复执行（`seq` 连续校验）。
+- **I-NET-7**：`commit_tick < snap.tick` 的命令不重放（已在快照中；`snap.tick` 取 tick 末 T+1）；`commit_tick == snap.tick` 按 `<` 口径应重放（或明确快照取 T+1）；`commit_tick > snap.tick` 的命令不丢；无重复执行（`seq` 连续校验）。
 
 **主机迁移（`net.allow_host_migration` 默认 `false`；P2 协议预留，默认不启用）**：
 
@@ -596,7 +597,7 @@ fn commit_enable_plan(plan) -> Result<(), ModError>:
 
 **闭集补丁操作 `PatchOp`（本章 owner；RON 示例见 fusion-notes §D）**：
 
-> 命名边界（已裁决·M-08-6）：本章 `PatchOp` 专指 **Mod overlay 补丁**（`patches/*.ron`/`interactions/*.ron`，8 类；02 登记簿 57 号 owner=23）；20 章 `CreatureDef` 内的补丁字段在 R2 改名 `overlay_ops`/`mod_ops`（不再叫 `PatchOp`）；O-23-17 已关闭。
+> 命名边界（已裁决·M-08-6）：本章 `PatchOp` 专指 **Mod overlay 补丁**（`patches/*.ron`/`interactions/*.ron`，8 类；02 登记簿 57 号 owner=23）；20 章 `CreatureDef` 内的补丁字段已定名 `overlay_ops`（`OverlayOp`，6 类，owner 20；`mod_ops` 未采用，不再叫 `PatchOp`）；O-23-17 已关闭。R0 `C-03/TYPE-*` 尚未为 `PatchOp`/`OverlayOp` 单列行，待 R0 v0.4 补登记（A2-25）。
 
 
 | 操作 | 语义 | 示例（要点） | 备注 |
@@ -1044,20 +1045,21 @@ pub enum ModDataError { Oversize { mod_id: ModId, bytes: u64 }, SchemaUnsupporte
 ```text
 // —— 主机/排序者 tick 循环（锁步）——
 fn host_tick(host, net, world):
-    # Phase 1 Command：收割意图 → 校验/定序 → 广播/应用
+    # Phase 1 Command：收割意图 → 校验/定序 → 赋值 tick 立即广播（EV-P68–P70 差异 1：不得等到 commit_tick 当刻才发）
     for env in net.drain_intents():
         if env.epoch != host.epoch: send(RejectIntent(env.client_seq, StaleEpoch)); continue
         if !dedupe.accept(env.client, env.client_seq): continue
         if !permits(env): send(RejectIntent(env.client_seq, Denied)); continue
-        host.pending.push((env, commit_tick = max(host.tick + D, host.min_commit_tick)))
-    host.pending.sort_by_key(|(e,_)| (e.commit_tick, issuer_rank(e.client), e.client_seq, tag(e.op)))
-    batch = host.pending.take_while(commit_tick == host.tick)
-    if !batch.is_empty():
-        cmds = [Command{ seq: next_seq(), commit_tick: host.tick, issuer: Player(e.client), kind: Player(e.op) } for (e,_) in batch]
-        world.phase1_apply(cmds)                 // Phase 1：seq == last_seq+1 && commit_tick == tick 才应用
-        log.append(cmds)                         // NWRP/证据
-        net.broadcast(CommandBatch{ head: header(), commit_tick: host.tick, cmds })
-    step_world(world)                            // Phase 2..8（与单机同一函数）
+        ct = max(host.tick + D, host.min_commit_tick)            // D ≥ k×RTO+L+J 且 ≥ 单向延迟+抖动
+        cmds = [Command{ seq: next_seq(), commit_tick: ct, issuer: Player(env.client), kind: Player(env.op) }]
+        log.append(cmds)                                         // NWRP/证据
+        net.broadcast(CommandBatch{ head: header(), commit_tick: ct, cmds })  // 赋值 tick 广播（对端缓冲至 commit_tick）
+        host.pending.push((cmds, ct))                            // 本地到 commit_tick 的 Phase 1 才应用
+    host.pending.sort_by_key(|(c,_)| (c.commit_tick, issuer_rank(c.issuer), c.seq, tag(c.kind)))
+    due = host.pending.take_while(commit_tick == host.tick)      // 到点批次按 commit_tick 稳定序应用
+    for (cmds,_) in due:
+        world.phase1_apply(cmds)                                 // 各端仅在 Phase 1：seq == last_seq+1 && commit_tick == tick 才应用
+    step_world(world)                                            // Phase 2..8（与单机同一函数）
     if host.tick % sync_hash_every == 0:           // 默认 50（C-04/GATE-03 周期）：轻量 StateHash，≠ world_hash（M-08-2）
         net.broadcast(HashReport{ epoch, tick: host.tick, sync_hash: state_hash(world), keyframe: None })
     if host.tick % keyframe_every == 0:            // 默认 400（1 世界年）或命令驱动：全图 world_hash + PartsHash 关键帧
@@ -1115,7 +1117,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | `net.max_lag_ticks` | `10` | 2–60 | 超过则暂停等齐/请求降速（R-MM §2.11 `[本稿推断，待验证]`） |
 | `net.elastic` | `true` | bool | Widelands 式弹性时间（`NetworkTime` 对照；`[本稿推断，待验证]`） |
 | `net.snapshot_chunk_bytes` | `49152`（48 KiB） | 固定口径（〔R0:C-03/NET-01〕） | 分块大小；每 tick ≤2 块＝960 KiB/s@10 Hz（〔R0:C-03/NET-01〕；34 `NetProtocol.cs:25-35` 同值）【代码事实】 |
-| `net.snapshot_chunks_per_tick` | `2` | 1–2 | 与 NET-01 的 960 KiB/s 推算一致（〔R0:C-03/NET-01〕）【代码事实】 |
+| `net.snapshot_chunks_per_tick` | ~~2~~ → **按字节预算/帧**（`net.snapshot_bytes_per_tick`，参考 96 KiB/tick） | 字节预算/帧或独立流控 | **R-9② 修正**：固定 2 块/tick（960 KiB/s@10 Hz）与 8 MiB 上限/13.13 MiB 实测（EV-P48）不相容（8.3–13.7 s vs MP-T04 <10 s）；复用 `wb_save` 字节省编码（RLE+zstd/lz4）；重连一阶段 20–30 s、优化 <10 s（实测前不写达标） |
 | `net.snapshot_buffer_max` | `50000` | 1000–200000 | 等待快照期间实时命令缓冲上限；**`[参考 34/待实测]`（非冻结；按 10 Hz/2–8 人/命令率重算）** |
 | `net.max_snapshot_bytes` | 按档：`2097152`/`8388608`/`33554432`/`67108864`（2/8/32/64 MiB） | 512² / 1024² / 2048² / 压力档 | 接收端 `total_bytes` 上限；与 `C-04/MEM-06` 对齐；**不再使用 512 MiB 总上限**（〔R0:C-03/NET-01〕） |
 | `net.reconnect_timeout_s` | 按档：`30`/`30`/`90`/`180` s | 512² / 1024² / 2048² / 压力档 | 快照/重连超时（〔R0:C-03/NET-01〕）；超时丢弃传输并发 `ResyncRequest` |
@@ -1447,7 +1449,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | O-23-03 | 主机迁移是否 P2 启用 | [待裁决] | 主进程 / 23 | 默认 `allow_host_migration=false`；协议已预留 `Takeover`/`invalidate(Handover)`；P2 末或 P3 评估 |
 | O-23-04 | 脚本重访评分：wasm 跨平台逐位一致、host imports 成本、`Eval`/`Eager`、更复杂脚本曲线 | [待验证]（deferred） | 23 / 实验 | 按 §4.3 四项条件评估；不需要时保持 deferred |
 | O-23-05 | `NetConfig`/`ModConfig` 默认值：`D`（1–4 默认 2）、按档 `max_snapshot_bytes`/`reconnect_timeout_s`、分块 48 KiB×2 块/tick、`sync_hash_every=50`/`keyframe_hash_every=400` 已由〔R0:C-03/NET-01〕/**M-08-2** 冻结；其余（`max_cmds_per_sec`、`hook_fuel`、`view_rows_per_call`、`max_data_bytes`、`snapshot_buffer_max` 等）仍为本稿推断/34 参考值 | [部分已冻结；其余本稿推断，待验证] | 23 / 14 / 13 | net-loopback 注入延迟/乱序 + 负载测试后回填；R2 复核 |
-| O-23-06 | 快照体积/重连耗时：1024² 默认档压缩后 ≤8 MiB 与 LAN 入房 <10 s 目标 | [待实测]（GAP-P13） | 12 / 13 / 23 | `wb_headless bench` + net-loopback MP-T04 计时 |
+| O-23-06 | 快照体积/重连耗时：1024² 默认档压缩后 ≤8 MiB 与 LAN 入房目标（**R-9：一阶段 20–30 s、优化 <10 s**；实测前不写达标） | [待实测]（GAP-P13）；net-loopback：快照 8.3–13.7 s（EV-P70）、`world_hash` 2.28 µs、4 peer 10k tick 328 ms | 12 / 13 / 23 | `wb_headless bench` + net-loopback MP-T04 计时；RLE 10.58 MiB/全档 13.13 MiB（EV-P47/P48） |
 | O-23-07 | `D=2` tick 在高倍速（100×）下的操作体感与命令延迟 | [待验证] | 23 / 11 | 原型实测；保留本地笔刷预览；必要时 `D` 可调（`D` 可配 1–4、默认 2，〔R0:C-03/NET-01〕） |
 | O-23-08 | 多父继承 **last-wins**（D-23-08）与专题 13 C2 “首父优先”不一致 | [已裁决·M-08-3（2026-12-18）：last-wins；专题 13 C2 标 superseded；已关闭] | 主进程 / R2 / 23 | 本章 §3.4/D-23-08 已按 last-wins；专题 13/20 章同步引用 M-08-3 |
 | O-23-09 | 新类型登记：`PeerId`/`Role`/`Authority`/`IntentEnvelope`/`PlayerCmd`/`PlayerOp`/`SpawnCmd`/`ModCmd`/`NarrativeCmd`/`NetCmd`/`RejectReason`/`NetMsg`/`ModData`/`ModDep`/`ModManifest`/`PatchOp`/`PatchList`/`FieldOrigin`/`ModEnablePlan`/`HookId`/`HookCtx`/`HookOutcome`/`Fuel`/`CommandOutbox`/`SyncRingEntry`/`NetConfig`/`ModConfig` 等；；`Receipt::Rejected` 不新增、`Issuer::Player(host_peer)`、`NarrativeCmd` 归 24 已由 M-08-4 裁决（已关闭）；另新增 `KeyframeHash`/`HashKind`/`SyncMode`/`SetAuthority` 需登记 | [部分已裁决·M-08-4；其余待 02 登记] | 02 / R0 | 02 类型登记簿补行（本章只在文内定义领域类型，跨章纯类型以 `wb_api` 为准）；R0 TYPE-06 维持封闭 |
