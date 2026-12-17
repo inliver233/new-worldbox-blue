@@ -437,6 +437,18 @@ pub enum CmdKind {
     Kill { target: u64 },
 }
 
+impl CmdKind {
+    pub fn code(&self) -> u16 {
+        match self {
+            CmdKind::RaiseElev { .. } => 0,
+            CmdKind::WaterFlood { .. } => 1,
+            CmdKind::PaintBiome { .. } => 2,
+            CmdKind::Spawn { .. } => 3,
+            CmdKind::Kill { .. } => 4,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Command {
     pub seq: u64,
@@ -805,7 +817,7 @@ impl World {
         // 天气 / 灾害 / 定时操作 / 信仰
         let weather = WeatherState { season: 0, day: 0, wind_x: 3, wind_y: -2, temp_anom: 0, flags: 0 };
         let mut weather_cells = Vec::with_capacity(32);
-        for i in 0..32u64 {
+        for _i in 0..32u64 {
             let r = rng.next_u64();
             weather_cells.push(WeatherCell {
                 x: (r % w as u64) as u16,
@@ -1255,7 +1267,7 @@ impl World {
         // 事实 + 回执（ops 窗口）
         self.highwater[DOM_EVENT] += 1;
         let eid = self.highwater[DOM_EVENT];
-        let ck = c.kind as u16;
+        let ck = c.kind.code();
         let (a, b) = match c.kind {
             CmdKind::RaiseElev { x, y, radius, delta } => ((x as u32) << 16 | y as u32, (radius as u32) << 16 | (delta as u16) as u32),
             CmdKind::WaterFlood { x, y, radius, water } => ((x as u32) << 16 | y as u32, (radius as u32) << 16 | water as u32),

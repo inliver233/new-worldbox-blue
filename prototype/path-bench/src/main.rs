@@ -345,6 +345,42 @@ fn bench_spatial(seed: u64) {
             }
         }
         let amort_ns = t0.elapsed().as_secs_f64() * 1e9 / nops as f64;
+        // (c) 邻近移动（move 目标为 ±1 格，多数为桶内移动 → moved 空操作；insert 仍为全图随机）
+        let mut near_ns = Vec::with_capacity(3);
+        for _ in 0..3 {
+            let mut p = pos.clone();
+            let mut ix = SpatialIndex::new();
+            ix.rebuild(w, h, &ids, &p, 0);
+            let mut r = SplitMix64::new(mix_seed(seed, 0x104, n as u64));
+            let t0 = Instant::now();
+            for &(kind, id, _) in &ops {
+                let old = p[id as usize];
+                let (ox, oy) = (old & 0xFFFF, old >> 16);
+                let from_b = ix.bucket_of(Layer::Ground, ox, oy);
+                match kind {
+                    0 => {
+                        let nx = (ox as i32 + r.range(0, 2) as i32 - 1).clamp(0, w as i32 - 1) as u32;
+                        let ny = (oy as i32 + r.range(0, 2) as i32 - 1).clamp(0, h as i32 - 1) as u32;
+                        let np = pack(nx, ny);
+                        p[id as usize] = np;
+                        let to_b = ix.bucket_of(Layer::Ground, nx, ny);
+                        ix.moved(id, from_b, to_b);
+                    }
+                    1 => ix.remove(id),
+                    _ => {
+                        let nx = r.below(w);
+                        let ny = r.below(h);
+                        let np = pack(nx, ny);
+                        p[id as usize] = np;
+                        let to_b = ix.bucket_of(Layer::Ground, nx, ny);
+                        ix.insert(id, to_b);
+                    }
+                }
+            }
+            near_ns.push(t0.elapsed().as_secs_f64() * 1e9 / nops as f64);
+            black_box(ix.delta.len());
+        }
+        let near_med = util::median(&near_ns);
         // 校验：重放同一操作序列后与朴素对照 100 次
         let mut p = pos.clone();
         let mut alive3 = vec![true; n];
@@ -387,12 +423,13 @@ fn bench_spatial(seed: u64) {
             }
         }
         println!(
-            "[spatial] {}² N={}: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay={} | 阈值重建={} (重建 {} 次) | 期末 gone={} delta={} | 查询校验={}",
+            "[spatial] {}² N={}: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay={} | 阈值重建={} (重建 {} 次) | 邻近移动(±1格)={} | 期末 gone={} delta={} | 查询校验={}",
             w,
             n,
             fmt_per(rmed / nops as f64),
             fmt_per(amort_ns),
             rebuilds,
+            fmt_per(near_med),
             overlay_end.0,
             overlay_end.1,
             if ok2 { "PASS" } else { "FAIL" }
@@ -639,6 +676,18 @@ fn bench_astar(seed: u64) {
         .collect();
     summarize_queries("1024² 长距(~200格) budget=2048", &long2048_runs, "");
 
+    // 长路径成功：扩预算到 32768（超出 2048 硬上限，仅用于测「成功长路径」耗时/扩展数）
+    let long_full_runs: Vec<QueryRun> = long
+        .iter()
+        .take(500)
+        .map(|q| run_dense_query(&g, &mut astar, *q, 32768, 32768, false, 384, NeighborMode::Eight))
+        .collect();
+    summarize_queries(
+        "1024² 长距(~200格) 成功预算=32768(超出 2048 上限)",
+        &long_full_runs,
+        "",
+    );
+
     // 失败 No：封闭小室（9×9 可站 + 1 圈墙）起点在内、目标在外
     let mut g_no = g.clone();
     let mut rooms: Vec<(u32, u32)> = Vec::new();
@@ -733,6 +782,23 @@ fn bench_astar(seed: u64) {
         &format!(" | 与 Dense 一致={eq_ok}"),
     );
     summarize_queries("1024² 长距 SparseJob slice=64(逐 job) budget=2048", &sp_long, "");
+    let sp_long_full: Vec<QueryRun> = long
+        .iter()
+        .take(100)
+        .map(|q| run_sparse_query(&g, *q, 32768, 32768, false, 64, NeighborMode::Eight).0)
+        .collect();
+    let mut lf_eq = true;
+    for (i, r) in sp_long_full.iter().enumerate() {
+        let d = &long_full_runs[i];
+        if d.outcome != r.outcome || d.expanded != r.expanded || d.cost != r.cost || d.path_hash != r.path_hash {
+            lf_eq = false;
+        }
+    }
+    summarize_queries(
+        "1024² 长距 SparseJob slice=64 成功预算=32768",
+        &sp_long_full,
+        &format!(" | 与 Dense 一致={lf_eq}"),
+    );
     let (mm50, _, _, mmax, _) = stats(&sp_mem);
     println!(
         "[astar] SparseJob 每 job 内存: P50={} B max={} B (1024² 下 Dense scratch={} MiB/job)",
@@ -763,6 +829,12 @@ fn bench_astar(seed: u64) {
         .map(|q| run_dense_query(&g2, &mut astar2, *q, 2048, 2048, false, 384, NeighborMode::Eight))
         .collect();
     summarize_queries("2048² 长距(~200格) budget=2048", &l2, "");
+    let l2f: Vec<QueryRun> = long2
+        .iter()
+        .take(100)
+        .map(|q| run_dense_query(&g2, &mut astar2, *q, 32768, 32768, false, 384, NeighborMode::Eight))
+        .collect();
+    summarize_queries("2048² 长距(~200格) 成功预算=32768", &l2f, "");
 
     // ---- 容量推算 ----
     let pct = |runs: &[QueryRun], p: f64| -> f64 {
@@ -775,6 +847,9 @@ fn bench_astar(seed: u64) {
     let l50 = pct(&long2048_runs, 0.50);
     let l95 = pct(&long2048_runs, 0.95);
     let l99 = pct(&long2048_runs, 0.99);
+    let lf50 = pct(&long_full_runs, 0.50);
+    let lf95 = pct(&long_full_runs, 0.95);
+    let lf99 = pct(&long_full_runs, 0.99);
     let total_exp: u64 = short_runs.iter().map(|r| r.expanded as u64).sum::<u64>()
         + long2048_runs.iter().map(|r| r.expanded as u64).sum::<u64>();
     let total_ns: f64 = short_runs.iter().map(|r| r.ns).sum::<f64>()
@@ -782,14 +857,15 @@ fn bench_astar(seed: u64) {
     let ns_exp = total_ns / total_exp.max(1) as f64;
     let cap = |budget_ms: f64, t: f64| -> f64 { budget_ms * 1e6 / t };
     println!(
-        "[astar] 每 tick 请求容量(0.70 ms 典型 / 1.0 ms 守卫): 短 P50={} → {:.0}/{:.0} 次; 短 P95={} → {:.0}/{:.0} 次; 短 P99={} → {:.0}/{:.0} 次; 长 P50={} → {:.1}/{:.1} 次; 长 P95={} → {:.1}/{:.1} 次; 长 P99={} → {:.1}/{:.1} 次",
+        "[astar] 每 tick 请求容量(0.70 ms 典型 / 1.0 ms 守卫): 短 P50={} → {:.0}/{:.0} 次; 短 P95={} → {:.0}/{:.0} 次; 短 P99={} → {:.0}/{:.0} 次; 长(2048 耗尽) P50={} → {:.1}/{:.1} 次; 长成功 P50={} → {:.1}/{:.1} 次; 长成功 P95={} → {:.1}/{:.1} 次",
         fmt_ns(s50), cap(0.70, s50), cap(1.0, s50),
         fmt_ns(s95), cap(0.70, s95), cap(1.0, s95),
         fmt_ns(s99), cap(0.70, s99), cap(1.0, s99),
         fmt_ns(l50), cap(0.70, l50), cap(1.0, l50),
-        fmt_ns(l95), cap(0.70, l95), cap(1.0, l95),
-        fmt_ns(l99), cap(0.70, l99), cap(1.0, l99)
+        fmt_ns(lf50), cap(0.70, lf50), cap(1.0, lf50),
+        fmt_ns(lf95), cap(0.70, lf95), cap(1.0, lf95)
     );
+    let _ = (l95, l99, lf99);
     println!(
         "[astar] 固定工作量: 4096 扩展 × {:.1} ns/扩展 = {:.2} ms (占 0.70 ms 的 {:.0}% / 1.0 ms 的 {:.0}%) | 384 预算={} 片(64/片), 2048 预算={} 片; 短距超 384 续扩={}/{}",
         ns_exp,
@@ -1241,6 +1317,63 @@ fn gen_arrivals(
     out
 }
 
+/// 每个实体只发 1 次请求（唯一实体）的到达序列；用于切片无关性对照（不会因完成 tick 不同触发替换）。
+fn gen_unique_arrivals(
+    g: &RectGrid,
+    seed: u64,
+    n: usize,
+    per_tick: usize,
+    mix: Mix,
+) -> Vec<Vec<PathReq>> {
+    let mut rng = SplitMix64::new(seed);
+    let ticks = n.div_ceil(per_tick);
+    let mut out = vec![Vec::new(); ticks];
+    for id in 0..n {
+        let (fx, fy) = loop {
+            let x = rng.below(g.w);
+            let y = rng.below(g.h);
+            if g.is_passable(x, y) {
+                break (x, y);
+            }
+        };
+        let (lo, hi) = match mix {
+            Mix::ShortOnly => (80u32, 320u32),
+            Mix::Mixed => {
+                let r = rng.below(100);
+                if r < 70 {
+                    (80, 320)
+                } else if r < 90 {
+                    (480, 960)
+                } else {
+                    (1600, 2400)
+                }
+            }
+        };
+        let from = Cell::new(fx as u16, fy as u16);
+        let to = sample_target(g, &mut rng, from, lo, hi);
+        let pr = rng.below(100);
+        let priority: u8 = if pr < 10 {
+            0
+        } else if pr < 30 {
+            1
+        } else if pr < 70 {
+            2
+        } else {
+            3
+        };
+        let kind = match priority {
+            0 => ReqKind::Flee,
+            1 => ReqKind::Job,
+            2 => ReqKind::Move,
+            _ => ReqKind::Idle,
+        };
+        let t = (id / per_tick) as u64;
+        let req = PathReq::new(id as u64, id as u32, from, to, priority, kind, t);
+        out[t as usize].push(req);
+    }
+    out
+}
+
 struct QueueReport {
     tick_ms: Vec<f64>,
     exp_per_tick: Vec<f64>,
@@ -1264,6 +1397,7 @@ struct QueueReport {
     pending_end: usize,
     in_flight_end: usize,
     results_len: usize,
+    skipped_busy: u64,
 }
 
 fn run_queue_scenario(
@@ -1278,9 +1412,15 @@ fn run_queue_scenario(
     let mut exp_per_tick = Vec::with_capacity(ticks);
     let mut comp_per_tick = Vec::with_capacity(ticks);
     let mut deferred_ticks = 0u64;
+    let mut skipped_busy = 0u64;
     let t_all = Instant::now();
     for (t, reqs) in arrivals.iter().enumerate() {
         for r in reqs {
+            // 每实体在途 ≤1：模拟「已有路径请求的实体不再重复发起」（防请求风暴）
+            if q.is_busy(r.entity) {
+                skipped_busy += 1;
+                continue;
+            }
             q.submit(r.clone(), now_us);
         }
         let st = q.tick(g, t as u64, now_us);
@@ -1328,6 +1468,7 @@ fn run_queue_scenario(
         pending_end: q.pending,
         in_flight_end: q.in_flight_len(),
         results_len: q.results.len(),
+        skipped_busy,
     };
     (rep, q)
 }
@@ -1341,11 +1482,11 @@ fn print_queue_report(label: &str, rep: &QueueReport, ticks: usize) {
     let throughput = comp_total / (rep.total_ms / 1000.0);
     let ns_exp = rep.total_ms * 1e6 / rep.total_expansions.max(1) as f64;
     println!(
-        "[queue] {label}: ticks={ticks} wall={:.1} ms | tick_ms P50={:.3} P95={:.3} P99={:.3} max={:.3} mean={:.3} | exp/tick mean={:.0} | admitted={} completed={:.0} (found={} no={} unknown={} cancelled={} rejected={} dropped={}) | 每 tick 完成均值={:.1} | 吞吐={:.0} req/s | 等待 ticks P50={:.0} P95={:.0} P99={:.0} | 等待墙钟 P50={:.2} ms P95={:.2} ms P99={:.2} ms | max_inflight={} max_pending={} | deferred_ticks={} deferred_req_ticks={} | 期末 pending={} inflight={} | ns/扩展={:.1}",
+        "[queue] {label}: ticks={ticks} wall={:.1} ms | tick_ms P50={:.3} P95={:.3} P99={:.3} max={:.3} mean={:.3} | exp/tick mean={:.0} | admitted={} skipped_busy={} completed={:.0} (found={} no={} unknown={} cancelled={} rejected={} dropped={}) | 每 tick 完成均值={:.1} | 吞吐={:.0} req/s | 等待 ticks P50={:.0} P95={:.0} P99={:.0} | 等待墙钟 P50={:.2} ms P95={:.2} ms P99={:.2} ms | max_inflight={} max_pending={} | deferred_ticks={} deferred_req_ticks={} | 期末 pending={} inflight={} | ns/扩展={:.1}",
         rep.total_ms,
         t50, t95, t99, tmax, tmean,
         exp_total / ticks as f64,
-        rep.admitted, comp_total, rep.found, rep.no, rep.unknown, rep.cancelled, rep.rejected, rep.dropped,
+        rep.admitted, rep.skipped_busy, comp_total, rep.found, rep.no, rep.unknown, rep.cancelled, rep.rejected, rep.dropped,
         comp_total / ticks as f64,
         throughput,
         w50, w95, w99,
@@ -1406,9 +1547,9 @@ fn bench_queue(seed: u64) {
         rep.result_hash
     );
 
-    // 6) 切片无关性：固定工作量下 slice=64/128/256 结果哈希一致
-    let ticks_s = 120usize;
-    let mixed_s = gen_arrivals(&g, mix_seed(seed, 0x403, 2), ticks_s as u64, 40, Mix::Mixed);
+    // 6) 切片无关性：固定工作量下 slice=64/128/256 结果哈希一致（每个实体只发 1 次请求，避免因完成 tick 不同触发替换）
+    let mixed_s = gen_unique_arrivals(&g, mix_seed(seed, 0x403, 2), 600, 20, Mix::Mixed);
+    let ticks_s = 300usize;
     let mut hashes: Vec<(u32, u64, [u64; 6])> = Vec::new();
     for &slice in &[64u32, 128, 256] {
         let cfg = QueueCfg {
@@ -1426,7 +1567,7 @@ fn bench_queue(seed: u64) {
     }
     let eq = hashes.iter().all(|h| h.1 == hashes[0].1);
     println!(
-        "[queue] 切片无关性(固定工作量, ticks={ticks_s}): slice64=0x{:016X} slice128=0x{:016X} slice256=0x{:016X} | 结果一致={} | counts={:?}",
+        "[queue] 切片无关性(固定工作量, 600 唯一实体各 1 请求, ticks={ticks_s}): slice64=0x{:016X} slice128=0x{:016X} slice256=0x{:016X} | 结果一致={} | counts={:?}",
         hashes[0].1, hashes[1].1, hashes[2].1, eq, hashes[0].2
     );
     println!(

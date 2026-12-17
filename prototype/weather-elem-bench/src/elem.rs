@@ -470,6 +470,21 @@ impl ElemLayer {
         self.set(x, y, kind, d.default_temp, life_aux(kind));
     }
 
+    /// 灾害/神力用：把 (x,y) 的元素搬到空的 (nx,ny)（越界计入 bounds_violations）。
+    pub fn move_elem(&mut self, x: u32, y: u32, nx: u32, ny: u32) -> bool {
+        if x >= self.w || y >= self.h || nx >= self.w || ny >= self.h {
+            self.stats.bounds_violations += 1;
+            return false;
+        }
+        let (k, t, a) = self.read_cell(x, y);
+        if k == K_EMPTY || self.read_cell(nx, ny).0 != K_EMPTY {
+            return false;
+        }
+        self.write_cell(nx, ny, k, t, a);
+        self.write_cell(x, y, K_EMPTY, 200, 0);
+        true
+    }
+
     #[inline]
     fn set_temp(&mut self, x: u32, y: u32, temp: i16) {
         let ci = self.block_of(x, y);
@@ -796,7 +811,7 @@ impl ElemLayer {
                                 }
                             }
                         }
-                        if self.stats.reactions > 0 && self.is_moved_ci(ci, li) {
+                        if self.is_moved_ci(ci, li) {
                             continue;
                         }
                     }

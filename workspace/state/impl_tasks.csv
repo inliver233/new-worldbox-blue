@@ -11,6 +11,6 @@ I5-render,I5,wb_render/wb_app Bevy 像素相机/瓦片/精灵/光照/UI,-,queued
 I6-gameplay,I6,世界生成/生态/聚落经济政治/天气神力/编年史 内容与玩法闭环,-,queued,game/crates/...,待 R1 蓝图融合定稿
 fix-i0-contract,worktree=game-worktrees/fix-i0-contract;branch=fix/i0-contract,dispatched,acccbc01352799e64,2026-12-17,I0审校非契约修复：slotmap/math/fixed/docs/CI/benches/property tests
 i1-wbapi,worktree=game-worktrees/i1-wbapi;branch=feat/i1-wbapi,dispatched,a95ad6a16c4418a8d,2026-12-17,wb_api 纯类型 + wb_core SystemId/derive_seed/ID 契约修复（R0 v0.2）
-i1-wbworld,worktree=game-worktrees/i1-wbworld;branch=feat/i1-wbworld,dispatched,af3ebfd4944a6c3be,2026-12-17,wb_world 16B 热层 + Chunk + 活跃集 + benches
+i1-wbworld,worktree=game-worktrees/i1-wbworld;branch=feat/i1-wbworld,done_pending_review(9f9c76d;56tests),af3ebfd4944a6c3be,2026-12-17,wb_world 16B 热层 + Chunk + 活跃集 + benches
 review-i0,readonly, done,a6a3d6b024b3cec50,2026-12-17,I0 审校：有条件通过 P0x3/P1x8/P2x8 → synthesis/qa/impl-review-i0.md
 i2-wbdata,worktree=game-worktrees/i2-wbdata;branch=feat/i2-wbdata,dispatched,acffa6f6ef8971ff7,2026-12-17,wb_data schema/DSL atoms/RON load/diagnostics/index/content_hash + benches（从 prototype/content-schema 提升）

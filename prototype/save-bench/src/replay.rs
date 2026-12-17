@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use crate::blake3::{self, Hasher};
+use crate::blake3;
 use crate::save::{self, LoadError, LoadOptions, NUM_PARTS, PART_NAMES};
 use crate::world::*;
 
@@ -534,14 +534,7 @@ pub fn verify_replay(r: &ReplayFile) -> Result<VerifyOutcome, VerifyError> {
                 hash_ns += h0.elapsed().as_nanos();
                 hash_checks += 1;
                 if got != *want {
-                    let gp = save::world_parts(&sim);
-                    let mut part_name = "unknown";
-                    for i in 0..NUM_PARTS {
-                        if gp[i] != save::world_parts(&sim)[i] {
-                            part_name = PART_NAMES[i];
-                        }
-                    }
-                    return Err(VerifyError::Diverge(Diverge { tick: *end_tick, part: part_name, got, want: *want }));
+                    return Err(VerifyError::Diverge(Diverge { tick: *end_tick, part: "final", got, want: *want }));
                 }
                 final_hash = got;
                 saw_end = true;

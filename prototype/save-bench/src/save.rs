@@ -32,6 +32,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 
 use crate::blake3::{self, Hasher};
+use crate::rng::Xoshiro256;
 use crate::world::*;
 
 pub const FORMAT_MAJOR: u16 = 1;
@@ -127,6 +128,24 @@ pub enum LoadError {
     LedgerMismatch(String),
     MigrationFailed(String),
     Io(std::io::Error),
+}
+
+impl PartialEq for LoadError {
+    fn eq(&self, other: &Self) -> bool {
+        use LoadError::*;
+        match (self, other) {
+            (UnsupportedVersion(a, b), UnsupportedVersion(c, d)) => a == c && b == d,
+            (ChecksumMismatch { got: g1, want: w1 }, ChecksumMismatch { got: g2, want: w2 }) => g1 == g2 && w1 == w2,
+            (DecodeLimit { section: s1, declared: d1, actual: a1 }, DecodeLimit { section: s2, declared: d2, actual: a2 }) => {
+                s1 == s2 && d1 == d2 && a1 == a2
+            }
+            (Invalid(x), Invalid(y)) => x == y,
+            (LedgerMismatch(x), LedgerMismatch(y)) => x == y,
+            (MigrationFailed(x), MigrationFailed(y)) => x == y,
+            (Io(x), Io(y)) => x.kind() == y.kind(),
+            _ => false,
+        }
+    }
 }
 
 impl LoadError {
@@ -1005,7 +1024,7 @@ pub fn encode_18a(terrain: &Terrain) -> Vec<u8> {
     out
 }
 
-fn decode_18a(payload: &[u8]) -> Result<Terrain, LoadError> {
+pub fn decode_18a(payload: &[u8]) -> Result<Terrain, LoadError> {
     let mut rd = Rd::new(payload);
     let chunk_side = rd.u16()? as usize;
     let w = rd.u16()?;
@@ -1384,6 +1403,50 @@ pub fn save_to_bytes(w: &World, meta: &[u8]) -> Vec<u8> {
     let sections = encode_sections(w, meta);
     let flags = if meta.is_empty() { 0 } else { 1 << 2 };
     build_container(FORMAT_MAJOR, FORMAT_MINOR, flags, &w.generator_fp, meta, &sections)
+}
+
+/// 仅校验容器（步 1–2：头/TOC/段哈希/文件尾），不解码。
+pub fn verify_container(bytes: &[u8]) -> Result<(), LoadError> {
+    parse_container(bytes).map(|_| ())
+}
+
+/// 按指定块边长（64 或 32）做平面 RLE（仅压缩实验用；32 对应蓝图 12 §6.3 的 32×32 块）。
+/// 返回的字节数即 18A 体积估算（不含 12 B 头）。
+pub fn rle_encode_terrain_custom(terrain: &Terrain, side: usize) -> Vec<u8> {
+    assert!(CHUNK_SIDE % side == 0);
+    let subs = CHUNK_SIDE / side;
+    let mut out = Vec::with_capacity(terrain.data.len() / 3);
+    let n_chunks = terrain.chunk_count();
+    let plane_len = side * side;
+    let mut buf = vec![0u8; plane_len];
+    for ci in 0..n_chunks {
+        let base = ci * CHUNK_BYTES;
+        for sy in 0..subs {
+            for sx in 0..subs {
+                for p in 0..16 {
+                    let plane_base = base + p * CHUNK_CELLS;
+                    for ly in 0..side {
+                        let src = plane_base + (sy * side + ly) * CHUNK_SIDE + sx * side;
+                        buf[ly * side..(ly + 1) * side].copy_from_slice(&terrain.data[src..src + side]);
+                    }
+                    rle_encode_plane(&buf, &mut out);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 按段 1 的 meta_len 读 meta JSON（存档菜单只读头，不加载全图）。
+pub fn peek_meta(bytes: &[u8]) -> Result<&[u8], LoadError> {
+    let parsed = parse_container(bytes)?;
+    Ok(parsed.meta)
+}
+
+/// 只读 TOC（段号/版本/偏移/长度/哈希）。
+pub fn peek_toc(bytes: &[u8]) -> Result<Vec<TocEntry>, LoadError> {
+    let parsed = parse_container(bytes)?;
+    Ok(parsed.toc)
 }
 
 fn parse_container(bytes: &[u8]) -> Result<ParsedFile<'_>, LoadError> {
@@ -1884,7 +1947,7 @@ pub const PART_NAMES: [&str; NUM_PARTS] = ["terrain", "warm", "roster", "items_j
 /// `PartsHash`：8 个部件各 16 B（截断），供失步时先定位部件。
 pub fn world_parts(w: &World) -> [[u8; 16]; NUM_PARTS] {
     let mut out = [[0u8; 16]; NUM_PARTS];
-    let mut mk = |tag: u8| -> Hasher {
+    let mk = |tag: u8| -> Hasher {
         let mut h = Hasher::new();
         h.update(b"WBP1");
         h.update(&[tag]);
@@ -2383,7 +2446,7 @@ mod tests {
 
     #[test]
     fn hash_determinism_and_exclusions() {
-        let mut a = small_world();
+        let a = small_world();
         let mut b = small_world();
         assert_eq!(world_hash(&a, b"sim"), world_hash(&b, b"sim"));
         assert_ne!(world_hash(&a, b"sim"), world_hash(&a, b"other-domain"));

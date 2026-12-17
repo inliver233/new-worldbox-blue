@@ -1,10 +1,18 @@
-# 原型结果摘要（2026-12-17，v2）
-环境：i7-12700H（14C/20T/24MiB）/15.8GiB/Win11/rustc 1.100.1 release；渲染另用 RTX 3060 Laptop 560.94/Vulkan/wgpu 31.0.1；pixelfx 用 Node 24.11.1 单线程；详见 `prototype-results.md`（5 节：sim-core / script-bench / content-schema / render-demo / pixelfx）；数字台账 `evidence-ledger.md` v1.2 §7.2（EV-P01…P35，`【原型实测·开发机】`、`[原型未迁移]`）。
+# 原型结果摘要（2026-12-17，v2；含 6 节）
+环境：i7-12700H（14C/20T/24MiB）/15.8GiB/Win11/rustc 1.100.1 release；渲染另用 RTX 3060 Laptop 560.94/Vulkan/wgpu 31.0.1；pixelfx 用 Node 24.11.1 单线程；详见 `prototype-results.md`（6 节：sim-core / mini-sim-demo / script-bench / content-schema / render-demo / pixelfx）；数字台账 `evidence-ledger.md` v1.2 §7.2（EV-P01…P35，`【原型实测·开发机】`、`[原型未迁移]`）。
 
 ## sim-core（EV-P01…P16；11 单测，3 次中位）
 - CA 全图 1.79/7.74 ms/tick（1024²/2048²）；脏块跳过 2.1 µs–0.98 ms（最高 57×）；并行 2/4/8/20 线程 1.6/2.8–3.0/4.7–5.3/6.4–6.9×。
 - 空间哈希 1.0–1.1 µs；A* 短距 8.6 µs、长距 381 µs（944/1000 超 384）；流场建场 1.96 ms；存档 5.34 MiB 手写 1.22/1.38 ms、FNV 5.52 ms；调度 100 万条 0.705 vs 相位分组 0.103 ms。
 - 结论：2048² CA≈8 ms 预算 96%→须活跃块+远区积分；长线用流场；校验改 CRC/blake3；分频配相位分组；10k 哈希宜 CSR。
+
+## mini-sim-demo 集成原型（2026-12-17；纯 std 零依赖；23 单测全过；`prototype/mini-sim-demo/`）
+- 范围：16 B 热层注册表（size/offset 编译断言）+64×64 分块/活跃集+整数噪声世界生成+草/树/水/火 CA+任务书 8 阶段+分频 `due()` 表+计数预算+3 物种/11 规则+聚落 Forage/Chop 工单/库存+PCG32/SplitMix64/derive_seed+StateHash(FNV-1a)。
+- 确定性：256×160/320 实体/seed 135/1000 tick 同种子两次+两个独立进程，21 条哈希（481 B）逐字节一致；seed 136 在 tick 0 分叉；序列 `0x5a07…1502→0xc722…0eb3`。
+- 默认回归：整步 median 0.240/P95 0.341/P99 0.947 ms；终 356（鹿163/狼72/人121），出生 258/死亡 222（全捕食），活跃块 9.9/12，Burns 峰值 113/焦土 703 格，工单 53 派/50 完，内存估算 1.39 MiB。
+- 基准（512 实体，150 预热+850 实测×3，i7-12700H）：512²/1024² 世界生成 37.6/152.6 ms；整步 median 0.302/0.376 ms，**P95 0.431/0.503 ms（门 2/4 ms PASS）**，P99 4.66/17.30 ms（门 4/8 ms FAIL）；哈希 tick avg 4.72/17.44 ms（16 MiB FNV-1a≈0.96 GB/s）；1024² 内存 32.37 MiB（热 16+A* scratch 12+occ 4），活跃块 24.5/256=9.6%（512² 28.2/64=44%），计数预算全程 0 耗尽。
+- 结论/合同问题：常规 tick 余量大（但缺 2b/PUB、512 实体、单线程）；每 50 tick 全图哈希使 P99 必败且超 STG-8 0.15 ms 百倍→需明确 P99 是否含哈希 tick、改增量/分块哈希或分帧；另暴露 CHUNK=32 vs 64、任务书阶段序（Path 在 Move 后）vs C-02、2b/PUB 预算归属、稀疏暖层全零≡未分配与 world_hash 不等价、计数预算缺换算/轮转、活跃集/Job/Reservation 接口、resource 只写不读、季节仅占位等 11 项。详见 `prototype-results.md` 与 `prototype/mini-sim-demo/README.md`。
+- [待验证]：2000 具名+2b+并行整步 P95/P99；路径欠账（本轮队列峰 0）；1024² 大火/预算轮转；长时种群/库存稳定；L2/L3/1T vs 8T/存档/零分配/空闲机复测；完整 17 步世界生成。
 
 ## script-bench 脚本 VM（EV-P25…P28；3 引擎 131,072 输入 0 不一致，3 次中位）
 - 单次 think（n=1000 中位）：Rhai **16.17 µs** / wasmi **0.418 µs** / wasmtime **0.149 µs**（n=10000 0.114 µs）；nop 0.104/0.074/0.014 µs。

@@ -90,7 +90,7 @@
 | # | 铁律 | 正例与反例 | 机器检查点（进 `verify` 或 CI） | 对应裁决/章节 |
 |---|---|---|---|---|
 | E-1 | **单一真源与生成式契约**：凡是“多处必须一致”的东西（帧字段、存档段、枚举、协议、工具清单、钩子表）只允许一份定义，其余由生成或启动断言产生 | 正：`17-project-alice` 的 `dcon_generated.txt`、`12-mindustry` 注解生成、`36-df-structures` XML IDL、`33` 补丁登记；反：`01-ashfolk` 帧字段要改 `frame.ts`/`FrameBuilder`/`frameBuffers` 三处，漏一处即 detached buffer；`32-worldbox-mcp` 工具数手写 6 处漂移 3 次 | `gen-docs --check` 无脏 diff；`check-anchors`；字段/枚举登记表出现次数=1；改生成物必须同 PR 改源；`docs/coverage-map.md` 生成 | `L-14`、`L-01`、`C1`；专题 20 §共识 C1；§1.3 登记表 |
-| E-2 | **内核零引擎、无头与正式入口同源**：`wb_sim` 不依赖 Bevy/winit/wgpu/IO/脚本/网络；`wb_headless` 不另写简化内核，与 `wb_app` 共用 `World::new` | 正：`06-rim-rs` 的 `rimworld_sim` 只依赖 `rimworld_defs/thiserror/serde`；`17` headless 与真实对局共用主循环；反：`05-stella-dei` 模拟内嵌 GL 无法无头，`02-gaia-maker` 的 `FixedUpdate` 自门控 | ① `cargo tree -p wb_sim` 不得出现 `bevy/wgpu/winit`；② 同种子 `wb_headless` 与 `wb_app` 2000 tick 哈希一致；③ 测试禁止绕过 `World::new`（静态扫描） | `D-03`、`L-02`、`L-08`；`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14` |
+| E-2 | **内核零引擎、无头与正式入口同源**：`wb_sim` 不依赖 Bevy/winit/wgpu/`wb_render`/`wb_save`/`wb_net`/`wb_mod`/`wb_narrative`/`wb_script`；`wb_headless` 不另写简化内核，与 `wb_app` 共用 `World::new` | 正：`06-rim-rs` 的 `rimworld_sim` 只依赖 `rimworld_defs/thiserror/serde`；`17` headless 与真实对局共用主循环；反：`05-stella-dei` 模拟内嵌 GL 无法无头，`02-gaia-maker` 的 `FixedUpdate` 自门控 | ① `cargo tree -p wb_sim` 禁边零出现（〔R0:C-03/CRATE-15、C-04/GATE-02〕）；② 同种子 `wb_headless` 与 `wb_app` 2000 tick 哈希一致；③ 测试禁止绕过 `World::new`（静态扫描） | `D-03`、`L-02`、`L-08`；〔R0:C-03/CRATE-09、CRATE-14〕；`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14` |
 | E-3 | **一条 `verify`，失败二值、证据落盘**：从干净 checkout 一条命令跑完并输出证据包 `{git_sha, data_hash, rustc, host, results}`；失败即阻断，不接受“口头通过” | 正：`13-widelands` `regression_test.py` 随机 homedir + `--fail-on-errors`；`33` `TestRunner`；`23-thrive` `Scripts -- test/check`；反：前作 `L-13` 冒烟=完成、路线图勾选=完成；`32-worldbox-mcp` 0.3.0–0.3.3 DLL 从未加载而日志无异常 | `scripts/verify.ps1` / `scripts/ci.ps1` 退出码=0；每步输出 `out/*.json`；干净 checkout 跑通；证据包含构建哈希与命令原文 | `L-13`、`K-16`、`PL-11`；§1.8 |
 | E-4 | **测试打契约，不打数量**：契约清单列出每个模块的不变量并映射到测试名；新增 bug 必须附“先失败后通过”的反例测试 | 正：`33` 的 `ModifierPipelineEquivalenceTests`/`SchemaV5Tests`/`PatchRegistryTests`；`27-neighborly` 的可逆规则漏洞恰是反面；反：`10` 的 `Parameter.ToJson` 往返失败、`11` `NeedState` 死分支、`27` `remove_social_rule` 误调 `add_rule` | 契约→测试映射 CI 检查缺测；测试名包含契约 ID；PR 模板要求“本改动改变了哪条契约” | `L-11`、专题 20 冲突 6；`27-neighborly:src/neighborly/helpers/relationship.py:204-208` |
 | E-5 | **确定性/存档/内容三条红线每次提交**：L1 逐字节一致之外不承诺；存档走版本头+迁移链+样例档；内建内容严格失败 | 正：`17` 双实例逐 tick + 存读等价；`13` 同步流 MD5 + `.wse`；`18` `report_unvisited()`；反：`02` RNG 不入档、`07` `Random.init(time(nullptr))`、`30` 无持久化 | ① `wb_headless replay --verify`；② `scenario --save mid --load mid --compare`；③ `validate-content --strict`；④ `migrate-samples` + 8 种损坏变体 | `D-02`、`DR-04`、`C5/C6/C9`；§1.6–§1.8 |
@@ -309,7 +309,7 @@ contracts:
 - **LOD 档位由持久模拟状态分区决定**（`Loaded/Settled/Periphery/Background`），不由渲染相机决定（`C-03`）；回放/联机锁定同一档位；错峰用派生种子 + 累计 dt / 离散概率（`p = 1 − (1 − p0)^(dt)`），避免改变每秒事件率。
 - **随机只有模拟可消耗**：唯一入口 `derive_seed(seed, sys, entity, tick, salt)` / `stream(seed, sys, entity, tick, salt)`（全 u64；`〔R0:C-02/HASH-01〕`）；**`salt` 是固定 `SaltTag` 标签而非计数器**；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；**删除“各系统 salt 计数器入档”**（存档段 5 只存 `world_seed`；`〔R0:C-03/SAVE-05〕`）。渲染、镜头、UI、特效、散点不得消耗模拟随机（`K-01`、`PL-06`）；新增随机用途必须登记固定 `SaltTag`/`purpose`，`entity` 用永久 `PermId`（批次/全局动作用 0）。
 
-#### 1.6.2 双实例逐 tick 对拍与 `state_hash`
+#### 1.6.2 双实例逐 tick 对拍与 `world_hash` / `StateHash`
 
 ```text
 fn determinism_check(seed, ticks, threads_a, threads_b):
@@ -377,12 +377,12 @@ world_hash = blake3(
 |---|---|---|---|
 | P95 退化 | 相对上一已接受基线 **>10%** 失败 | `DEMO_VALIDATION_PLAN.md` §1.3；`PL-17` | 阻断；确属必要的退化须同提交附 Note 与差距说明 |
 | 热路径分配 | `alloc_per_step.p95` 由 0 变非 0 失败 | T9；零分配门 | 阻断（M0 起） |
-| 路径未知率 | `unknown_rate > 5%` 失败 | T9；`Reach::Unknown ≠ No`（D-06） | 阻断；检查预算/分层长途 |
+| 路径未知率 | `unknown_rate > 5%` 失败 | T9；未知 ≠ 不可达（D-06、09 章口径） | 阻断；检查预算/分层长途 |
 | 规则求值放大 | `rules_evaluated_per_tick` 异常放大（相对上一基线/内容档 >20%） | T9；内容量产质量门 | 阻断；查规则表/掩码/缓存 |
 | 冒烟档 | 提交级 `bench --profile small --ticks 2000 --json`；`alloc_per_step`、`invariants` 四项、`audit_violations=0` | `DEMO_VALIDATION_PLAN.md` §1.3 | 阻断 |
 | 基准完整性 | 必填字段齐全、同机同构建、`speed_requested` 与 `speed_achieved` 均出现 | PL-17 | 报告无效，阻断 |
 
-**原型实测基线（唯一来源：`PERF_BUDGET.md` §2.1 / `evidence-ledger.md` EV-P01…P16；`【原型实测·开发机】`）**：
+**原型实测基线（唯一实测来源：`PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.1 §7.2 EV-P01…P16；`【原型实测·开发机】`；预算口径见 `R0-DEC-09` / `〔R0:C-04/STG-*〕`）**：
 
 | EV | 项 | 规模 | 实测（中位） | 用法/结论 |
 |---|---|---|---|---|
@@ -398,7 +398,7 @@ world_hash = blake3(
 | EV-P15 | 调度 100 万条 | 160 tick | 全量 0.705 ms；全量+取模过滤 3.49 ms；位掩码 2.63 ms；预分桶索引 3.09 ms；**按 (period, phase) 分组 0.103 ms（6.3×）** | 分频实体按相位分组连续存储；不要“原槽位 SoA + 到期桶下标列表” |
 | EV-P16 | 正确性校验汇总 | 3 次 | 11 单测全过；跳过==全量、并行==串行、守恒、空间哈希==朴素、A* 合法、BFS 可达集==最大连通分量、存档往返、调度 B==C==D | “并行/跳过不改变结果”的直接证据 |
 
-**预算锚点**（详见 `PERF_BUDGET.md` 与蓝图 13 章；本册只引不作为新来源）：10 Hz 逻辑刻 = 100 ms/tick；10×/25×/50×/100× = 10/4/2/1 ms（100× 尽力）；1024² 默认档整步 P95 4 ms，其中环境阶段 0.30 ms、感知 1.00 ms、规划 0.80 ms、`PathQueue` 1.0 ms/tick、元素层 0.5–0.6 ms 单列（总预算 4.5–4.6 ms）；内存按 A-01/A-02 热层 16 B/格（512² 4 MiB / 1024² 16 MiB / 2048² 64 MiB）+ 暖层/粗格另计，2048² 典型 72–90 MiB、最坏约 101 MiB；存档 8 MiB 上限对 1024² 热层 16 MiB 的压缩前提待验证。**开放冲突**：`PathQueue` 1.0 ms/tick 与 planning 0.80 ms（含路径 ≤0.50 ms）的预算冲突（`GAP-P17`）、元素层是否单列（`GAP-P18`）、存档 8 MiB 上限的压缩前提（§8 #6）。
+**预算锚点**（唯一预算权威：`R0-DEC-09` 与 `〔R0:C-04/STG-*〕`；实测数字来源 `PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.1 §7.2 EV-P01…P16；本册不另立数值）：10 Hz 逻辑刻 = 100 ms/tick；10×/25×/50×/100× = 10/4/2/1 ms（100× 尽力）；1024² 默认档单步上限 P95 4.00 / P99 8 ms，按 **常规负载 2.32 ms / 峰值负载 4.00 ms** 两列分配：1 `Command` 0.02/0.05；2 `Environment` 常规 0.55（2a 0.30 + 2b 0.25）/ 峰值 1.10（2a 0.60 + 2b 0.50；2b 0.50 并入 2a+2b）；3 `Perception` 0.40/0.70；4 `Planning` 0.50/0.80（= 4u 规则/效用 ≤0.30 + 4p 路径峰值 0.50；常规 0.20+0.30）；5 `Adjudicate` 0.15/0.25；6 `Move` 0.25/0.40；7 `Cycle` 0.20/0.30；8 `Event` 0.10/0.15；`Publish` I/O 子步 0.15/0.25（非第 9 阶段）。`PathQueue`：**1.0 ms/tick P95 为峰值上限/硬守卫**，常规 0.20–0.40 ms 摊销，规划内峰值子预算 0.50 ms；>0.40/0.50 节流分帧、>1.0 ms 熔断本 tick 新请求、记 `path_backlog`（〔R0:C-04/STG-4P、GATE-08、DEG-03/04〕）。旧 `PERF_BUDGET.md` §3.3 九行、2b 0.5–0.6 ms 单列、总 4.5–4.6 ms、路径 ≤0.50 均为 **deprecated 历史对照**，不得再作预算依据；**GAP-P17 已由 R0 §4.2.1 关闭**。2b 元素/气候 0.50 峰值 `[推算，待实测 GAP-P15]`；整档 P95/P99、内存与存档体积 `[待实测 GAP-P18]`。内存按 `〔R0:C-04/MEM-01..04〕`：热层 16 B/格（512² 4 MiB / 1024² 16 MiB / 2048² 64 MiB）+ 暖层/元素层/粗格另计，2048² 典型 72–90 MiB、全暖层最坏约 101 MiB；存档目标 1024² ≤8 MiB 以 1024² 热层未压缩 16 MiB 的地形压缩为**必选前提**（`[待实测 GAP-P13]`，〔R0:C-04/MEM-06、GATE-11〕）。
 
 **基准纪律**：`wb_headless bench --seed 3271 --map 1024x1024 --speed 100 --wallclock 60 --json` 输出含 `speed_achieved` 与差距说明；`bench ca`/`bench-gen`/`bench-elem`/`bench-rehydro` 等专项沿用同 schema；`render-demo` 尚未出数、`script-bench` 不存在、`wb_headless bench` 未建，均标 `[待实测]`（`PERF_BUDGET.md` §2.2），**不得引用任何未出渲染/脚本数字**。
 
@@ -457,9 +457,11 @@ fn load_content(dir: &Path, kind: ContentKind) -> Result<ContentDb, Vec<LoadErro
 fn verify(mode = "ci" | "nightly" | "release"):
     step("fmt")        : cargo fmt --all -- --check
     step("clippy")     : cargo clippy --workspace --all-targets -- -D warnings
-    step("deps")       : cargo tree -p wb_sim | grep -E "bevy|wgpu|winit" == empty
+    step("deps")       : cargo tree -p wb_sim | grep -E "bevy|wgpu|winit|wb_render|wb_save|wb_net|wb_script|wb_mod|wb_narrative" == empty
+                         && cargo tree -p wb_render | grep -E "wb_sim|wb_save" == empty
+                         && cargo tree -p wb_path | grep -E "wb_world" == empty
                          && cargo tree -p wb_save | grep -E "wb_sim " == empty
-                         && cargo tree -p wb_script | grep -vE "^wb_(script|core|api) " == empty
+                         && cargo tree --workspace | grep -w wb_script == empty      # 保留名门禁〔R0:C-03/CRATE-15〕
     step("unit")       : cargo test -p wb_core -p wb_data -p wb_world -p wb_save   # T0–T2
     step("content")    : wb_headless validate-content --strict --report out/content.json
                          && wb_data --lint --report out/lint.json
@@ -497,7 +499,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 - [ ] `cargo fmt --all -- --check`
 - [ ] `cargo clippy --workspace --all-targets -- -D warnings`
-- [ ] `cargo tree -p wb_sim` 无 `bevy/wgpu/winit`；`cargo tree -d` 无重复 `wb_sim`
+- [ ] `cargo tree -p wb_sim` 无 `bevy/wgpu/winit/wb_render/wb_save/wb_net/wb_script/wb_mod/wb_narrative`；`cargo tree -p wb_render` 无 `wb_sim/wb_save`；`cargo tree -p wb_path` 无 `wb_world`；`cargo tree --workspace | grep -w wb_script` 为空；`cargo tree -d` 无重复 `wb_sim`（〔R0:C-03/CRATE-15、C-04/GATE-02〕）
 - [ ] `cargo test -p wb_core -p wb_data -p wb_world -p wb_save`（含 T-WG-01 尺寸断言）
 - [ ] `wb_headless validate-content --strict`（内建内容 0 error、0 unread）
 - [ ] `wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8` 哈希一致
@@ -749,7 +751,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | 周 | 读（≤3 个来源，配 1 个专题小节） | 练 | 交付物（进仓库） |
 |---|---|---|---|
 | 第 1 周 | `06-rim-rs`（Cargo/Sim/save 反例）、`02-gaia-maker`（单 Resource/FixedUpdate 反例）、专题 20 §1–§3 | 建 workspace（`wb_core/wb_api/wb_data/wb_sim/wb_save/wb_headless/wb_render/wb_app`），跑 `cargo tree` 断言、profile 落盘 | `Cargo.toml` + `rust-toolchain.toml` + 依赖断言脚本 + 1 篇 Note |
-| 第 2 周 | `17-project-alice`（determinism_tests）、`13-widelands`（regression_test/同步流）、专题 12 §1–§3 | 实现 `state_hash` 清单 + 双实例逐 tick 对拍 + `replay --verify`/`--diff` 骨架；写 8 种损坏档夹具 | `wb_headless replay` 最小命令 + 对拍输出 + 损坏档测试 |
+| 第 2 周 | `17-project-alice`（determinism_tests）、`13-widelands`（regression_test/同步流）、专题 12 §1–§3 | 实现 `world_hash`/`StateHash` 清单 + 双实例逐 tick（每 50 tick）对拍 + `replay --verify`/`--diff` 骨架；写 8 种损坏档夹具 | `wb_headless replay` 最小命令 + 对拍输出 + 损坏档测试 |
 | 第 3 周 | `20-powder-toy`（快照/RNG/三阶段）、`21-sandspiel`（4B Cell/写戳）、`04-songs-of-foss`（生成管线/气候） | 落 16 B 热层 `CellFields` 与 `size_of` 断言；256²/1024² 活跃块 CA 微基准；按 PL-17 输出 JSON | `bench ca` 报告 + `EV-P` 对照说明（`[原型未迁移]` 或 fixture+test） |
 | 第 4 周 | `14-space-station-14`（YAML Linter/CI）、`18-cataclysm-dda`（report_unvisited/旧档）、`12-mindustry`（revision 迁移） | 写 RON schema + `validate()` 最小集（未知字段/悬空引用/无处理器/图标缺失）；写 `migrate-samples` 骨架 | `validate-content --strict` 报告 + 死配置/未读字段审计脚本 |
 | 第 5 周 | `33-zhulu-rebuild`（TestRunner/契约测试/快照）、`23-thrive`（双测试栈/系统守卫）、`01-ashfolk`（测试结构与帧字段反例） | 落 T0–T2 + T6；proptest 5 组；insta 快照 5 个；`contracts.yaml` → 测试映射脚本 | `docs/contracts.yaml` + `docs/coverage-map.md` + 缺测为零报告 |
@@ -785,13 +787,13 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | # | 坑 → 后果 | 证据锚点 | 规避做法 | 对应裁决/章节 |
 |---|---|---|---|---|
 | P-01 | **每 tick 全量扫描/每系统全图遍历** → 10 Hz 下扫 40 万格不可行；新增一个火山要改 35 个文件，扩展成本线性上升 | `01-ashfolk:docs/plan.md:48-79`；`14-space-station-14:Content.Server/Power/EntitySystems/PowerNetSystem.cs:290-294`（每 tick 查询全部电力组件 TODO） | 活跃集/脏块 + 分频 + 哈希错峰 + 时间轮；新系统注册到分频表而不是塞进主循环 | `L-09`、`K-06`；D-06/D-10；专题 05/11；§1.3 |
-| P-02 | **热路径分配大缓冲或每瓦片 `new` 对象** → 每秒数百次大块分配，GC/分配器抖动，帧时间尖刺 | `20-powder-toy:src/simulation/Simulation.cpp:3132-3136,700-702`（`flood_water` 每次 `new char[235KB]`，默认关）；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:117-124`（每瓦片 `new GasMixture` 占约 1/5 耗时） | 池化/复用 `Scratch` 缓冲/值类型/`InlineArray`；分帧；`alloc_per_step.p95==0` 进 T9 | D-03/D-10；T13；§1.5/§1.7 |
+| P-02 | **热路径分配大缓冲或每瓦片 `new` 对象** → 每秒数百次大块分配，GC/分配器抖动，帧时间尖刺 | `20-powder-toy:src/simulation/Simulation.cpp:692-702`（`new char[XRES*YRES]` 在 700–702 行，235,008 B；3132–3136 为 `flood_water` 调用点；默认关）；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:117-124`（每瓦片 `new GasMixture` 占约 1/5 耗时） | 池化/复用 `Scratch` 缓冲/值类型/`InlineArray`；分帧；`alloc_per_step.p95==0` 进 T9 | D-03/D-10；T13；§1.5/§1.7 |
 | P-03 | **后台线程创建/销毁 GPU 资源** → 驱动层竞态/崩溃，且只在真机偶发 | `08-dwarfcorp:DwarfCorp/World/Voxels/ChunkManager.cs:178`（`[报告]`，仅靠 `PrimitiveMutex`）；`05-stella-dei:src/simulation/planet.zig:466-472`（并发上传/写入用注释合理化） | 工作线程只产 CPU 顶点/索引数组，主线程创建/上传 GPU 资源；GPU 资源绝不跨线程 | D-03；T145；§1.3 |
 | P-04 | **线性表/无索引的 `id→实体` 与预留表** → 每 tick O(N) 查找；10 万实体时寻路/工作匹配卡死 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:469-485`（`pawn(id)`/预留表线性扫描 `[报告]`）；`19-citybound` `SwitchLane` O(n²)、`add_car` 线性插入 `[报告]` | `id→idx` 映射 + 8×8 空间桶 CSR + 位图/占用表 + 交换删除；预留表按 `(owner, job_id)` 索引 | D-06；C-01；§1.3 `wb_path` |
 | P-05 | **每帧整份模拟拷贝给渲染/镜像** → 数 MB/帧的拷贝与序列化，帧率与吞吐双杀 | `20-powder-toy` `*rendererThreadSim = *sim`（`GameView.cpp:2821` `[报告]`）；`34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:2310-2320`（每秒全量 Actor JSON 打满通道） | 双缓冲/三缓冲交换、区块增量、只读帧契约、分档差分 + 轮转预算 | D-03/D-04；T136/T137；§1.6 |
 | P-06 | **未度量先并行、并行后主线程裸读** → 非确定性、偶发崩溃、`catch(ignored)` 掩盖；先串行基线被跳过 | `12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:124-131`（主线程读、寻路线程写，注释自认 “very dangerous usage”） | 先串行基线 + 对拍，再只读→分区私有缓冲→按 `OrderKey` 串行提交（或发布式不可变副本）；原型实测 8 线程 4.65–5.25× 且逐字节一致 | D-02/D-06/D-10；EV-P05/16；§1.6 |
 | P-07 | **写死的上限/魔法常数/静态数组长度** → 规模一变即溢出或静默截断；“为跑通写的常量变成架构” | `12-mindustry` `Team.all = new Team[256]`、`Flowfield[256][][]` `[报告]`；`17-project-alice` 省 17000/POP 300000 写死 schema `[报告]`；`09-goblin-camp` `WAIT` 用 `Coordinate.x/5` 秒 `[报告]`；`09` `Entity::uid` 不回收 `[报告]` | 上限进数据表 + 启动断言 + 显式报错（不静默截断）；容量边界测试（同桶第 65 个对象、同格 1000 人、2048² 生成/存档/读档） | `L-09`、DR-05；D-06；§1.8 lint |
-| P-08 | **自动保存/计时依赖帧率与机器速度** → 保存时机不可复现，回归测试只能轮询；暂停/倍速下计时漂移 | `13-widelands:src/logic/game.cc:883-886`（TODO 自认自动保存取决于电脑速度与 fps）；`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71`（用 `ElapsedGameTime.Milliseconds`） | 固定 10 Hz tick + 世界钟/墙钟分离；保存/自动保存排成固定 gametime 的 `GameCommand`；暂停期间不丢计时（累加 `frameTime` 的计时器禁用） | `T05/T06/T49`；D-02；§1.6 |
+| P-08 | **自动保存/计时依赖帧率与机器速度** → 保存时机不可复现，回归测试只能轮询；暂停/倍速下计时漂移 | `13-widelands:src/logic/game.cc:883-886`（TODO 自认自动保存取决于电脑速度与 fps）；`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71`（用 `ElapsedGameTime.Milliseconds`） | 固定 10 Hz tick + 世界钟/墙钟分离；保存/自动保存排成固定 gametime 的 `Command`（〔R0:C-03/TYPE-15〕）与 `AUTO_SAVE` 400 tick 时间轮项〔R0:C-02/FREQ〕；暂停期间不丢计时（累加 `frameTime` 的计时器禁用） | `T05/T06/T49`；D-02；§1.6 |
 | P-09 | **慢校验/每帧整图重算/热路径新建容器** → 看似小项吃掉 80% 时间：FNV-1a 逐字节校验 5.52 ms，占含校验编码 80%；每 tick 重算 fBm 40.5 ms | `PERF_BUDGET.md` §2.1 EV-P14（`prototype-results.md` 存档段）；EV-P13（fBm）；`20-powder-toy` `flood_water`（同 P-02） | 用 CRC32/blake3/xxhash（量级 >5 GiB/s `[待验证]`），禁用逐字节 FNV-1a；噪声/粗格只缓存/增量更新；对象池/固定缓冲 | D-10；`PERF_BUDGET.md` §2.3 结论 6/9；§1.7 |
 | P-10 | **活跃集/分频只改“过滤”不改存储布局** → “原槽位 SoA + 到期桶下标列表”比全扫慢 4×（3.09 ms vs 0.705 ms）；错峰过滤分支误预测 | `PERF_BUDGET.md` §2.1 EV-P15（100 万条：全量 0.705 ms、预分桶 3.09 ms、相位分组 0.103 ms）；`prototype-results.md` 表 7 | 分频实体按 `(period, phase)` 分组连续存储，或接受顺序全扫+无分支位掩码（约 0.7 ms/百万）；活跃块规则对变化块 2-tick 保留 + 3×3 邻块唤醒的放大需单独评估 | D-10、D-02；`PERF_BUDGET.md` §2.3 结论 2/10；§1.7 |
 
@@ -807,7 +809,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | C-06 | **双份逻辑/双份枚举漂移**：服务端/客户端、提示词/引擎各写一套 → 枚举不匹配导致奖励永不触发；双端 sanitize 结果不同 | `29-phos:backend/app/services/ai_service.py:866-870`（提示词 `trade/military/diplomatic` vs 引擎 `commercial/diplomatique/militaire`）；`30-worldbox-llm` `sanitizeState` 双端不一致 `[报告]`；`07-keeperrl` 两套视野 `sightRange=100` 与 `FOV=30` `[报告]` | 共享模块/单一常量表/由代码生成 prompt 与枚举；双端契约测试；客户端只消费 `wb_api` 类型 | D-05/D-09；T107/T148；§1.9 |
 | C-07 | **可逆规则/生命周期漏洞**：`remove_social_rule` 误调 `add_rule`；死者只 `deactivate` 不销毁 → 关系图/内存线性增长，新关系套用旧规则 | `27-neighborly:src/neighborly/helpers/relationship.py:204-208`（误调 `add_rule`）；`27` 业主死亡不触发 `BusinessClosedEvent`、死者只 `deactivate` `[报告]`；`27` 儿童离村/重婚 `[报告]` | 按 `source` 撤销 + 可逆性属性测试（`add` 后 `remove` 恢复原状）；死亡清理 + 历史冷存储/归档页；长跑内存/实体数审计 | 专题 16 共识；`K-03`/`K-11`；`R-12`；§1.5 |
 | C-08 | **恒真条件/无效保护/短路写反** → 热路径守卫形同虚设或每次重建；`find` 返回值未与 `npos` 比较导致分支恒真 | `11-porcupine-fork:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:152-160`（`Count != diffusion.Length` 几乎恒真）；`11` `Furniture.HasComponents` 用逻辑或 `\|\|` 恒真 `[报告]`；`35-dfhack:library/modules/EventManager.cpp:1304-1308`（`find("severed part")` 未比 `npos`） | 热路径守卫必须单测（覆盖“应重建/不应重建”两侧）；启用 `-Wunused`/clippy 级 lint；`bool` 条件代码评审必看 | `L-11`；§1.5；专题 20 §B16 |
-| C-09 | **非确定随机混入核心**：`thread_rng`/`Math.random`/主机 `rand()`/`time(nullptr)` → 同种子不同结果，回放/联机/平衡研究全废 | `19-citybound:cb_util/src/random.rs:42-44`（`Uuid::from_random_bytes(thread_rng().gen())`）；`02-gaia-maker:src/planet/sim.rs:95-99`（`Sim.rng` 不存档）；`07-keeperrl:main.cpp:354`（`Random.init(time(nullptr))`）；`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`；`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:112-130`（主机 `rand()` + GPU 原子游标） | 显式种子 PRNG 或 `hash(worldSeed, 用途, …)` 派生；RNG/salt 入档；禁止 `thread_rng`/`Math.random`/全局替换；`rand` 仅允许在 `wb_core` 的受控流里 | D-02、K-01；T43/T44；§1.4 lint；§1.6 |
+| C-09 | **非确定随机混入核心**：`thread_rng`/`Math.random`/主机 `rand()`/`time(nullptr)` → 同种子不同结果，回放/联机/平衡研究全废 | `19-citybound:cb_util/src/random.rs:42-44`（`Uuid::from_random_bytes(thread_rng().gen())`）；`02-gaia-maker:src/planet/sim.rs:95-99`（`Sim.rng` 不存档）；`07-keeperrl:main.cpp:354`（`Random.init(time(nullptr))`）；`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`；`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:112-130`（主机 `rand()` + GPU 原子游标） | 显式种子 PRNG 或 `derive_seed(world_seed, sys, entity, tick, salt)`/`stream(...)`（`salt` 为固定 `SaltTag`、非计数器；〔R0:C-02/HASH-01〕）；`world_seed` 入档（段 5；〔R0:C-03/SAVE-05〕）；禁止 `thread_rng`/`Math.random`/全局替换；`rand` 不进内核（〔R0:C-03/ENV-01〕） | D-02、K-01；T43/T44；§1.4 lint；§1.6 |
 | C-10 | **事务顺序/批内可观察性**：第 40 步交付赶不上当步饥荒判定；批内短动作从未出现在快照；事件消息 10 秒淡出不入档 → 因果不可复盘 | 前作 `L-05`（`current-architecture.md:31-39`）；`03-worlds:Assets/Scripts/WorldEngine/World.cs:2272-2280`（`AddEventMessage` 淡出不入档）；`03` `EventMessagePanelScript.cs:15-47` | 单步阶段表 + 每系统读写集/截止点；事实流独立于快照（开始/结束/转移都记 tick/op/from/to）；批内取放可查；为“交付 vs 饥荒”“批内短动作”“商路退粮”各留反例测试 | `L-05`、`K-10`；T12/T102；§1.3 阶段表；第 03 册 |
 
 ### 4.3 架构（A-01…A-09）
@@ -831,11 +833,11 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | D-01 | **数据驱动缺加载期校验**：原型失败仍注册、字符串函数名契约无校验、文件名拼写错 → 半成品进入运行期，玩家看到空功能 | `10-project-porcupine` 原型失败仍注册、`ModsManager.cs:127` 文件名拼写错 `[报告]`；`27-neighborly:src/neighborly/defs/defaults.py:758-762`；正例 `14-space-station-14:Content.YAMLLinter/Program.cs:81-92`、`18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`、`36-df-structures` 生成器非法 XML 直接 die | 严格 schema + 引用完整性 + 枚举处理器覆盖 + 图标存在性；加载失败即停并指出 ID/字段/文件:行；内建严格、Mod 禁用并显示原因 | G21 裁决；C6；§1.8；PL-19 |
 | D-02 | **字符串弱类型参数树当长期数据层** → 多键只写首键、每次 `TryParse`、缺键自动插入、类型错误运行时才爆 | `10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`；`11-porcupine-fork:Assets/Scripts/Models/Functions/Parameter.cs:195-208`；`11` `Parameter.ToFloat` 每次 `TryParse` `[报告]` | 强类型 RON/结构体 + schema 版本 + 往返属性测试；热路径不解析字符串；序列化走 `serde`/生成的编解码 | `T124`；C-05；T-05 契约；§1.5 |
 | D-03 | **用数组下标/表下标当稳定 ID** → 增删/排序/内容更新后旧档引用错位；`DefId` 存下标导致存档不能跨 Def 数据迁移 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:8-10`（“saves cannot be moved between different Def data”）；`10` `Room.ID` 为列表下标 `[报告]`；`08` 任务以 `Name` 当 ID `[报告]`；正例 `31`/`w06` 稳定字符串 ID + 实例/原型分离 | 单调 u64 `PersonId`/`EntityRef` + 稳定字符串内容 ID；读档按名重映射；`Table<T>` 世代槽位；内容 ID 变更走迁移表 | `L-03`、T31/T51；DR-06；§1.3 `wb_core` |
-| D-04 | **`serde(default)`/缺字段静默忽略当迁移；未读字段不审计** → 配置项被静默丢弃、旧档缺字段悄悄变默认；作者以为改了有效 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`（指纹只含 defName）；`02-gaia-maker` RON 冗余项被忽略 `[报告]`；正例 `18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`（`report_unvisited()`） | 单一版本头 + 显式 `migrate_vN_to_vN+1` 链 + 旧档金样；未读字段报告；`#[serde(default)]` 只在迁移中间结构；`data_hash`/`content_hash` 入档 | `L-06`、C9；T47/T48；DR-04；§1.6/§1.8 |
+| D-04 | **`serde(default)`/缺字段静默忽略当迁移；未读字段不审计** → 配置项被静默丢弃、旧档缺字段悄悄变默认；作者以为改了有效 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`（指纹只含 defName）；`02-gaia-maker` RON 冗余项被忽略 `[报告]`；正例 `18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`（`report_unvisited()`） | 段 0–22 + TOC/逐段 hash + footer `file_hash` + 显式 `migrate_vN_to_vN+1` 链 + 旧档金样（〔R0:C-03/SAVE-00..22〕）；未读字段报告；`#[serde(default)]` 只在迁移中间结构；`data_hash`/`content_hash` 入段 4（〔R0:C-03/SAVE-04〕） | `L-06`、C9；T47/T48；DR-04；§1.6/§1.8 |
 | D-05 | **表格/模型/文档漂移**：文档写 zlib 实际 Zstd、文档写 256 实际 16384、README 宣称雨影未实现、资源字段与模型不匹配 | `17-project-alice` `docs/save_file_formats.md` 写 zlib 实际 Zstd `[报告]`；`35-dfhack:library/LuaTools.cpp:506-512`（实际 16384 文档写 256）；`26-worldengine:worldengine/simulations/precipitation.py:31-45`（降水只读温度与噪声）；`11` `default.json` 资源字段不匹配 `[报告]` | 数据与模型同源生成；文档头 `last_verified_commit`；关键数字进 `evidence-ledger` 带构建戳；引用前回代码核对；`check-anchors` 进 verify | `L-12`、`DR-07`；E-7；§1.9 |
 | D-06 | **零引用配置/设计表与“看起来存在”的死代码** → 改了无效果、测试仍绿、快照分区数与自检期望不一致 | `33-zhulu-rebuild:Scripts/Core/ZhuluCompatibilityReport.cs:41-44`（期望 23 分区，注册 25 `[报告]`；`Offices.json`/`UiLayout.json`/`Traits.json` 零引用 `[报告]`）；`28-cultivation-world-sim` `history_influence` 死配置 `[报告]`；`26-worldengine` 8 个 `is_applicable()` 未调用 `[报告]` | CI 配置键 ↔ 调用点/测试引用双向核对；死代码要么接入要么删除；注册表 vs 期望值一致性门禁；删除/禁用需 Note | `L-01`、C-02；`PL-19`；§1.8；§6 Q-09 |
 | D-07 | **内容指纹只含名字不含字段值 / 生成器变更坏旧档** → 改了字段值指纹不变，旧档“看起来兼容”实际错位；生成器改动让旧档编辑恢复到新地形 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`（指纹只含 defName）；`01-ashfolk:src/generation/generation-fingerprint.ts:45-60`（32 位生成指纹 + 知情 UI；0.6.4 河流改造坏旧档 `[报告]`） | 指纹至少覆盖“影响模拟的字段值”；`world_gen_version` + `content_hash` + `data_schema_version` 入头；指纹不符提供“旧生成器副本/拒绝并保留原档”两条路，不静默修补 | T48；`L-06`；专题 12；§1.8 |
-| D-08 | **单文件多版本号并存/白名单漏字段** → World V1/Agents V5/Population V3 各自演进，旧档缺字段靠默认值补；读档后部分场消失 | 前作 `L-06`（审查 `00-architecture.md:76-84,91,103`）；`06-rim-rs` `SAVE_VERSION=1` 无迁移 `[报告]`；`16-veloren:rtsim/src/data/mod.rs:35-40`（`CURRENT_VERSION=11` 不符硬清空） | 单一 `SaveHeader` + 各段版本 + 迁移链 + 段目录/CRC；样例档库进 CI（每个历史版本 + 恰好达上限 + 8 种损坏变体）；读档完整校验、失败不覆盖原档 | `L-06`、C9；`K-04`；§1.3 `wb_save`；§7 M0 |
+| D-08 | **单文件多版本号并存/白名单漏字段** → World V1/Agents V5/Population V3 各自演进，旧档缺字段靠默认值补；读档后部分场消失 | 前作 `L-06`（审查 `00-architecture.md:76-84,91,103`）；`06-rim-rs` `SAVE_VERSION=1` 无迁移 `[报告]`；`16-veloren:rtsim/src/data/mod.rs:35-40`（`CURRENT_VERSION=11` 不符硬清空） | `〔R0:C-03/SAVE-00..22〕` 段表 + `header_toc` + 逐段 `section_hash` + footer `file_hash` + 显式迁移链；未知/禁用 Mod pin 保留（段 17/19）；旧档（草案 12 编号）必须经迁移器重编号；样例档库进 CI（每个历史版本 + 恰好达上限 + 8 种损坏变体）；读档完整校验、失败不覆盖原档 | `L-06`、C9；`K-04`；§1.3 `wb_save`；§7 M0 |
 | D-09 | **实例强引用可热替换原型/静态原型被原地改写** → 热重载后旧实例仍指旧原型；多局并存互相污染；字段覆写不更新引用 | `w06-modloader-wiki` `AssetLibrary<T>::Add` 覆写不更新既有引用 `[报告]`；`28-cultivation-world-sim` `world_lore_rewrite/apply.py` 原地改全局原型表 `[报告]`；`02-gaia-maker` `OnceLock` 双 `get_or_init` `[报告]` | 句柄/稳定 ID 间接引用；原型只读；热重载后重建引用或重建运行时实例；全局静态表按世界隔离（`wb_narrative` 的静态原型只读） | `T127`、T96；专题 13/17；§1.8（Mod 热重载默认 `NewWorldOnly`） |
 
 ### 4.5 多人（M-01…M-06）
@@ -928,7 +930,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | `K-05` | 固定种子/命令序列复跑脚本 | `wb_headless scenario/longrun/bench` + `seeds.ron`（135/136/3271/1024² 仅复现命名，不作验收阈值）；长跑与基准分开 | §1.7/§1.8；DA-03；M0 |
 | `K-06` | 分块/活跃集/LRU/RLE 的工程手法（与身份解耦后保留） | 活跃块/脏块跳过（EV-P03/04）；分频相位分组（EV-P15）；RLE 只用于派生/地形层；名册/事实不可压缩丢字段；空间索引增量维护 | §1.7；DA-11；H-11；M0/M4 |
 | `K-07` | 多源整数桶 Dijkstra 疆域 + 局部重算 + version | 08/09 章既有骨架 + 整数距离场疆域；局部重算带 version；与 `rehydro` 溢出升级一致 | 第 04 册；H-36；M4 |
-| `K-08` | 分层寻路：短途 A* + 32×32 分区走廊 + 共享路径缓存 + 编辑失效 | 8×8 空间桶；同模拟线程跨 tick 分帧 A*（384/2048）；流场共享目标；`Reach::Unknown`；断桥/修桥/改岸重验 | D-06；§1.6/§1.7；EV-P10…12；M3/M4 |
+| `K-08` | 分层寻路：短途 A* + 32×32 分区走廊 + 共享路径缓存 + 编辑失效 | 8×8 空间桶；同模拟线程跨 tick 分帧 A*（384/2048，单片 64 扩展）；流场共享目标；未知 ≠ 不可达（09 章 `Reach` 口径）；断桥/修桥/改岸重验 | D-06；§1.6/§1.7；EV-P10…12；M3/M4 |
 | `K-09` | 观察者“原因可查”：动作、理由、候选、被拒、所知、家庭、一生 | 个人史 `Event` 带 `cause_ids`；观察器两栏“所知 vs 世界事实”；候选/被拒/失败理由为强制事实；死者可查；可解释 UI | 第 04 册；V4/OE-01…03；AR-13；M3 |
 | `K-10` | V2 统一循环与关系表：事实→线索→观察→判断→意图→可行性→裁决→提交→事实 | 8 阶段管线 + 关系表 `when`（冷却/互斥/候选索引）；感知/决策/裁决/提交固定顺序；三组测试 | §1.3；H-03/05；M2/M3 |
 | `K-11` | 实物保管事务与工单状态机：唯一写入者、Receipt、Claim/Phase、地面货堆 | 07 章 `transfer` 七步事务 + `Receipt{accepted,blocked,wake}` + 工单 10 阶段；`Location::Ground` 有取回工单；取消/拆毁落残料 | 第 04 册；H-14…H-24；M3/M4 |
@@ -1049,16 +1051,16 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | Q-08 | **1000 年长跑与百万/千万事件存储** | 400,000 tick × P95 4 ms ≈ 26.7 分钟纯模拟（`DEMO_VALIDATION_PLAN.md` §2.5）；事件热/冷存储、压缩率、查询延迟仅算术推导（专题 16） | 中；未跑 | M4 weekly 长跑 + `bench_chronicle_compact`；触发：M4 |
 | Q-09 | **内容规模 300+ 物种 / 万级规则 / 148 候选生物** | C0 基线 40 物种/1000 规则；Sandboxels 509 元素靠 48 行为预设+1320 reaction；WorldBox 209 Library/430 Behaviour；内容卡片/三组测试骨架未在真实规模跑过（GAP-02/15） | 中；量产管线未验证 | M2 用 C0→C1（120 物种）实测 `rules_evaluated_per_tick`/`validate` 耗时/图标唯一性；触发：M2 内容门 |
 | Q-10 | **货币总量/通胀/汇率/市场失效** | 42 份材料无任何项目实现央行/通胀/汇率；`17-project-alice` 固定货币存量+贷款/税收；市场失效/套利/泡沫无现成实现（专题 09） | 高（空白）；D-05 只做 T0–T3，不做一般均衡 | 若 T3 税—国库—稳定度不足再评估；触发：经济玩法反馈“价格无反馈/国库无意义” |
-| Q-11 | **PathQueue 与 planning 预算冲突、元素层预算、存档 8 MiB** | `PERF_BUDGET.md` `GAP-P17`：PathQueue 1.0 ms/tick（09 §10）vs planning 0.80 ms（含路径 ≤0.50 ms，13 §1.4）；`GAP-P18`：元素层 0.5–0.6 ms 是否单列（总预算 4→4.5–4.6 ms）；13 §1.3 存档 8 MiB 对 1024² 热层 16 MiB 的压缩前提 | 中；需主进程/13 章 owner 裁决 | 裁决后回写 `PERF_BUDGET.md`/蓝图 13；触发：M3/M4 基准实测超预算 |
+| Q-11 | **预算冲突已关闭，遗留三处实测缺口（2b/整档/存档压缩）** | **GAP-P17 已由 R0 §4.2.1 / R0-DEC-09 关闭**：1024² 常规 2.32 / 峰值 4.00 ms；Planning 峰值 0.80＝4u 0.30＋4p 0.50（常规 0.50＝0.20＋0.30）；`PathQueue` 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、规划内峰值子预算 0.50；2b 0.50 并入 Environment（2a 0.60＋2b 0.50＝1.10 峰值）；旧 PB 九行 deprecated（〔R0:C-04/STG-2A/2B/4/4P、GATE-08〕）。遗留：`GAP-P15`（2b 元素/气候 0.50 峰值 `[推算，待实测]`）、`GAP-P18`（GATE-09 整档步耗时/内存/文件大小 `[待实测]`）、`GAP-P13`（1024² 热层未压缩 16 MiB 压到 ≤8 MiB 存档上限的压缩前提 `[待实测]`，〔R0:C-04/MEM-06、GATE-11〕） | 口径已裁（高）；三处实测缺口为中 | `wb_headless bench` 实测回填 `PERF_BUDGET`/`evidence-ledger` 与 `〔R0:C-04/GATE-09/10/11〕`；触发：M1 生成/存档预算、M3/M4 整机基准 |
 | Q-12 | **远区 LOD：起因处预约事件 vs 分频+积分** | `Aevum` 全局事件时间线 + 因果锥 + “观察即提交”（`WS-09`、Q-WS-02）；`03-worlds` 无事件跳日期未实测；D-02：积分补结必须与逐步精算等价或通过独立等价测试，否则不启用（D12-08） | 中；等价测试未做 | 在 1024² 尾区做“预约事件 + 物化”原型与分频积分对比；触发：远区占比 >70% 且活跃块预算不足 |
 | Q-13 | **球面/拓扑无关世界** | `05-stella-dei` icosphere、`37` cube-sphere、`w01-gleba` 拓扑无关 tile 图；首版 1024² 方形瓦片（专题 18）；v1 不追 Voronoi/球面 | 中；球面成本未测 | Phase 2 用 `wb_api` 邻域接口做 cube-sphere 试验；触发：v1 世界生成/地块稳定后 |
-| Q-14 | **存档：种子+差分 vs 全量快照 + Mod 状态** | `01-ashfolk` 种子+稀疏差分+生成指纹（无按版本迁移，仅拒绝）；`14` 只存与原型差异；`33` 分区快照 v5；`31/33` 宿主 `custom_data` 曾串档；DR-02 批准全量分区 + 地形层可选种子差分 | 高（方向已裁）；Mod 数据段 20 / 未知段保留未实现 | M1 生成/存档金值 + M4 迁移样本；触发：存档体积超 8 MiB 或生成器升级 |
+| Q-14 | **存档：种子+差分 vs 全量快照 + Mod 状态** | `01-ashfolk` 种子+稀疏差分+生成指纹（无按版本迁移，仅拒绝）；`14` 只存与原型差异；`33` 分区快照 v5；`31/33` 宿主 `custom_data` 曾串档。R0 裁决：段 **0–22** 唯一权威（`jobs_ops` 段 11；`mod_data` 段 20、`narrative_log` 21、`external_inputs` 22；元素层 18C、天气/灾害 16C；旧 23–28 作废），地形层可选种子差分；`〔R0:C-03/SAVE-00..22、R0-DEC-08〕` | 高（方向已裁）；段 20 `mod_data`/段 21/22 与未知段保留在正式内核中未实现 | M1 生成/存档金值 + M4 迁移样本；按 `〔R0:C-03/SAVE-00..22〕` 建 TOC/逐段 hash/footer `file_hash`；触发：存档体积超 8 MiB（GAP-P13）或生成器升级 |
 | Q-15 | **WorldBox 内部机制不可见** | `32-worldbox-mcp` 只有 0.51.2 第三方反编译笔记与反射字段；`34`/`31`/`w06`/`33` 都是外部观测；WorldBox 的模拟 tick、AI、任务、寻路、生成、文化/宗教规则不可见；`wb-distillation` 给 2,906 类型/21,566 方法/430 Behaviour | 对“对象面/事件面”中；对“规则”低；只能写“公开声称/第三方观察” | 只把 WorldBox 当需求与对象面参照；触发：官方公开 API 或规则文档 |
 | Q-16 | **社区 AI 政策与外部贡献实践** | `14`/`13` 拒收整包 AI；`research-prior-lessons` 与本项目大量使用 AI 子进程；分级政策为裁决建议（专题 20 冲突 7）；真实外部 PR 效果未知 | 中 | 写进 `CONTRIBUTING.md` 与 PR 模板；触发：外部 PR 量增长或出现版权争议 |
 | Q-17 | **性能看板与历史趋势** | 原型/项目均无长期基准趋势库；`14` 有 BenchmarkDotNet 但只在仓库内；`PERF_BUDGET` 是单次基线；前作两套 bench 表漂移 | 高（缺口） | 夜跑 `bench` JSON 入库 + 按 commit 画趋势；触发：M3 起每里程碑对比 |
 | Q-18 | **观察者视角传播成本与关系剪枝上限** | `28` 重大事件只向 1 跳亲密关系追加观察（父母/子女/道侣 90、义兄弟/师徒 70），读取时重写文本；多跳成本、关系剪枝 32/64 对叙事丰富度影响未测（专题 16） | 中；设计为 `[设计]` | M4 编年史/个人史实测事件量与内存；触发：M4 或玩家反馈“历史里没有我关心的人” |
 | Q-19 | **宏观事件驱动/跳日期能否作运行时** | `03-worlds` 无事件跳日期，自述“1000 年/秒”未实测（Q01）；D-05/INBOX theme-08 裁决运行时主循环不跳日期，只 40/120/400 tick 周期 + `ScheduledEvent`；`12-mindustry` 2 分钟/回合仅作宏观对照 | 中；运行时收益未测 | M4 实测 400,000 tick 可行后，再评估“无事件加速”作为 UI 倍速伴生（不改变规则）；触发：M4 长跑耗时超每周预算 |
-| Q-20 | **脚本沙箱与小模型“直觉层”** | I-01 裁决 B（数据 DSL + overlay + 类型预留）adopted，C-lite 脚本 deferred（不建 crate、不公开 ABI），D 编程竞技场 deferred 后置；I-02 探索中；`script-bench` 不存在；`28` 的 LLM 成本下滑的替代是背景板 NPC/模板（`T151`） | 中；C-04 五条硬约束已冻结；API 面与预算未实测 | IDEAS LAB I-02 小实验；触发：数据 DSL 表达力不足或玩家要求可编程生物 |
+| Q-20 | **脚本沙箱与小模型“直觉层”** | I-01 **B adopted**（数据 DSL + overlay + 类型预留；C-lite/D deferred，不建 `wb_script`、不公开 ABI）；I-02 **B0 adopted**（离线调参→可读 `weights.ron`/`RuleDef` 权重表→纯 Rust 确定性求值→可解释理由；B1/C deferred、D rejected，无新 crate）；I-03 **分阶段 B adopted**（P0/P1 先行、P2 后置、C rejected、D 仅吸收编辑体验），WASM/脚本 deferred；`script-bench` 不存在、`BUD-SCRIPT` 保留 0 ms（〔R0:C-04/BUD-SCRIPT〕） | 中；I 裁决已回填；B0 权重表与预算未实测 | 按 I-02 B0 在 `wb_data` 落 `weights.ron` 并接 `wb_sim` 纯 Rust 求值（05/10/13/20 章回填）；`script-bench`/WASM 重访问 `C-04/BUD-SCRIPT` 与 I-01 触发条件 |
 
 ---
 
@@ -1126,13 +1128,13 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 ### 7.4 M0 第一周“最小开工”清单（把 §1 落成动作）
 
-1. **D1**：建 workspace 与 9 个必需 crate 空壳；`[workspace.lints]` + `[profile.*]` 落盘；依赖方向断言脚本；1 篇 Note（crate 边界与依赖方向）。
+1. **D1**：建 workspace 与 13 个 active crate 的 M0 核心子集空壳（`wb_core/wb_api/wb_data/wb_world/wb_path/wb_sim/wb_save/wb_render/wb_app/wb_headless`；`wb_mod/wb_net/wb_narrative` 后置；保留名 `wb_script` 不创建）；`[workspace.lints]` + `[profile.*]` 落盘；依赖方向断言脚本〔R0:C-03/CRATE-15〕；1 篇 Note（crate 边界与依赖方向）。
 2. **D2**：`scripts/verify.ps1` 最小版（fmt/clippy/deps/unit/notes）；`wb_headless` 命令骨架（`--help` 列出 `scenario/longrun/bench/replay/validate-content/gen/migrate-samples`）。
 3. **D3**：`wb_core` 的 `PersonId`/`EntityRef`/`Table<T>`/`OrderKey`/`stream()`；5 组 proptest 骨架。
-4. **D4**：`wb_world` 的 16 B `CellFields`（A-01/D-01）与 `size_of` 断言；`wb_headless bench ca` 最小读数（即使只跑简化沙/水也要按 PL-17 输出字段并标 `[原型未迁移]`）。
-5. **D5**：`wb_save` 的 `SaveHeader` + 段目录 + `encode/decode/encode` 往返 + 8 种损坏档夹具；`migrate-samples` 骨架。
+4. **D4**：`wb_world` 的 16 B `TerrainBase`（12 字段含 `resource`、`state[7:4]=stage`，`〔R0:C-01/H-01..H-12、INV-01〕`）与 `size_of`/`offset_of!` 断言；`wb_headless bench ca` 最小读数（即使只跑简化沙/水也要按 PL-17 输出字段并标 `[原型未迁移]`）。
+5. **D5**：`wb_save` 按 `〔R0:C-03/SAVE-00..22〕` 落 `magic/header_toc` + 段目录 TOC + `file_hash` footer + `encode/decode/encode` 往返 + 8 种损坏档夹具；`migrate-samples` 骨架。
 6. **D6**：`wb_data` 的 RON 最小原型集 + `validate()`（未知字段/悬空引用/无处理器/图标缺失/未读字段/死配置）+ `validate-content --strict` 报告。
-7. **D7**：`wb_replay` 的 `state_hash` 清单 + 双实例逐 tick 对拍 + `replay --verify/--diff` 骨架；`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希一致的最小场景。
+7. **D7**：`wb_save` 的 `world_hash`/`StateHash` 与回放日志/差分 + `wb_headless replay` 的 `--verify/--diff` 骨架 + 双实例每 50 tick 对拍；`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希一致的最小场景（无独立 `wb_replay` crate）。
 8. **D8**：`evidence-ledger.md` 样例 2–3 行（EV-P01/02/16）+ `check-digit-stamps`/`check-anchors` 最小脚本 + `docs/contracts.yaml` 3 条样例。
 9. **D9**：按 §1.8.2 的 M0 检查表干跑一次，输出证据包；写 2 篇决策 Note（本册草稿可作起点）；把 §4 红宝书转成 PR 模板勾选项。
 10. **D10**：M0 门评审（二值）：全绿则进入 M1，任一红则只修不扩范围。
@@ -1155,12 +1157,12 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 | # | 动作 | 技术方案 | 参考锚点/依据 | 预估/风险 |
 |---:|---|---|---|---|
-| MUST-01 | Workspace、依赖方向、profile 与工具链锁定 | 9 个必需 crate 空壳 + 6 个后置 crate 预留；`cargo tree` 断言 `wb_sim` 零 `bevy/wgpu/winit`、`wb_save` 不依赖 `wb_sim`；`unsafe_code=forbid`；`rust-toolchain.toml`、`Cargo.lock`、dev 重依赖 `opt-level=2`、release thin LTO/cgu=1/overflow-checks；文件行数预警 | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`23-thrive` 模拟/表现分离；D-03；§1.3–§1.4 | 1–2 人日；风险低 |
+| MUST-01 | Workspace、依赖方向、profile 与工具链锁定 | 13 个 active crate（M0 核心子集先建；`wb_script` 保留名不创建；不设 `wb_replay`/`wb_testkit`/`wb_engine`）；`cargo tree` 断言按〔R0:C-03/CRATE-15〕（`wb_sim` 禁边零出现、`wb_render` 不依赖 `wb_sim/wb_save`、`wb_path` 不依赖 `wb_world`、`wb_save` 不依赖 `wb_sim`、`wb_script` 不出现在任何依赖）；`#![forbid(unsafe_code)]`；`rust-toolchain.toml`、`Cargo.lock`、resolver 3、dev 重依赖 `opt-level=2`、release thin LTO/cgu=1/panic=unwind/核心 crate overflow-checks、禁 `-C target-cpu=native`、`bincode`/`rand` 不进内核；文件行数预警 | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`23-thrive` 模拟/表现分离；D-03；§1.3–§1.4；〔R0:C-03/CRATE-01..14、ENV-01、BEVY-01〕 | 1–2 人日；风险低 |
 | MUST-02 | `verify` 最小流水线 + `wb_headless` 命令骨架 + 证据包 | fmt/clippy/deps/unit/content/determinism/save/golden/bench-smoke/notes/docs；`wb_headless scenario/longrun/bench/replay/validate-content/gen/migrate-samples` 与 `wb_app` 共用 `World::new`；证据包 `{git_sha,data_hash,rustc,host,results}` | `13-widelands:regression_test.py:178-181`；`33-zhulu-rebuild:Tests/TestRunner.cs:38-50`；E-2/E-3；§1.8.2 | 2–4 人日；风险中（入口分叉用 2000 tick 同哈希测试锁死） |
-| MUST-03 | 确定性三件套（L1）与回放验证 | 固定 10 Hz；`state_hash` 覆盖清单与排除清单（`docs/state-hash.md`）；双实例逐 tick（threads 1/8、batch 1/2/5）；`replay` 格式 + `--verify`/`--diff` + `FirstDivergence` 五项；`seeds.ron` | `17-project-alice:tests/determinism_tests.cpp:95-119`；`13-widelands:src/logic/game.h:67-107`；D-02；§1.6 | 3–5 人日；风险中（浮点/`HashMap` 迭代/镜头耦合） |
-| MUST-04 | 存档头、段目录、往返、损坏变体与迁移骨架 | `SaveHeader{magic,format_version,world_gen_version,content_hash,data_schema_version,tick,world_seed,sections}`；分段 CRC32/blake3（禁 FNV-1a）+ zstd；`encode→decode→encode` 逐字节；8 种损坏档拒绝且原档不变；`migrate-samples` | `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`；`12-mindustry:...EntityIO.java:47-60`；`PERF_BUDGET.md` EV-P14；§1.6/§1.8 | 3–5 人日；风险中（尽早冻结核心 schema） |
+| MUST-03 | 确定性三件套（L1）与回放验证 | 固定 10 Hz；`world_hash`/`StateHash` 覆盖清单与排除清单（`docs/state-hash.md`）；双实例每 50 tick 逐 tick 对拍（threads 1/8、batch 1/2/5；1T vs 8T 另验）；`replay` 格式 + `--verify`/`--diff` + `FirstDivergence` 五项；`seeds.ron`；按〔R0:C-04/GATE-03、GATE-15〕 | `17-project-alice:tests/determinism_tests.cpp:95-119`；`13-widelands:src/logic/game.h:67-107`；D-02；§1.6 | 3–5 人日；风险中（浮点/`HashMap` 迭代/镜头耦合） |
+| MUST-04 | 存档段 0–22、TOC、往返、损坏变体与迁移骨架 | 按 `〔R0:C-03/SAVE-00..22〕` 落 `magic`(0)、`header_toc`(1)、`world_id`(2)、`rule_hash`(3)、`data_hash/content_hash`(4)、`clock_rng_root`(5，无 salt 计数器)、`id_highwater`(6)、`roster`(7)…`mod_data`(20)、`narrative_log`(21)、`external_inputs`(22) + footer `file_hash`；逐段 `section_hash` + 分段 CRC32/blake3（禁 FNV-1a）+ zstd；`encode→decode→encode` 逐字节；8 种损坏档拒绝且原档不变；`migrate-samples`；旧档（草案 12 编号）经迁移器重编号 | `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`；`12-mindustry:...EntityIO.java:47-60`；`PERF_BUDGET.md` EV-P14；§1.6/§1.8；〔R0:C-03/SAVE-00..22、C-04/GATE-05〕 | 3–5 人日；风险中（尽早冻结核心 schema） |
 | MUST-05 | 内容 schema、严格校验与未读字段/死配置审计 | RON + 继承/变体/标签；`deny_unknown_fields`；引用完整性、处理器覆盖、图标存在、重复 ID、数值范围；未读字段 + 配置键↔调用点双向核对；`validate-content --strict` 进 verify；Mod 宽松档显式 | `14-space-station-14:Content.YAMLLinter/Program.cs:81-92`；`18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`；`27-neighborly:src/neighborly/defs/defaults.py:758-762`；§1.8.1 | 3–5 人日；风险中（旧数据迁移窗口） |
-| MUST-06 | 数字唯一来源、六档戳与文档防漂移检查 | `evidence-ledger.md` 样例（EV-P01/02/16 等）；`check-digit-stamps`、`check-anchors`、`gen-docs --check`、`verify-agent-note-*` 进 verify；文档头 `last_verified_commit` | `DR-04`、`PL-09`、`PL-17`；`35-dfhack:library/LuaTools.cpp:506-512`；`26-worldengine:worldengine/simulations/precipitation.py:31-45`；§1.9.2 | 1–2 人日；风险低 |
+| MUST-06 | 数字唯一来源、六档戳与文档防漂移检查 | `evidence-ledger.md` v1.1（EV-P01…P16 已合入 §7.2）样例引用；预算/字段/段号/类型引用 `〔R0:…〕`；`check-digit-stamps`、`check-anchors`、`gen-docs --check`、`verify-agent-note-*` 进 verify；文档头 `last_verified_commit` | `DR-04`、`PL-09`、`PL-17`；`35-dfhack:library/LuaTools.cpp:506-512`；`26-worldengine:worldengine/simulations/precipitation.py:31-45`；§1.9.2 | 1–2 人日；风险低 |
 | MUST-07 | 契约清单驱动测试 + 属性/快照最小集 | `docs/contracts.yaml`（≥12 条：存档往返、队列不丢任务、规则可逆、配置键有调用点、需求可达、图标唯一…）；proptest 5–10 组；insta 快照 5 个 + `INSTA_UPDATE=no`；缺测 CI 检查；测试禁私有构造器 | `33-zhulu-rebuild` 契约测试；`27-neighborly:src/neighborly/helpers/relationship.py:204-208`；`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`；§1.5 | 2–4 人日；风险中（契约要写到“可失败”） |
 | MUST-08 | 红宝书进 PR 模板 + M0 干跑 + 停止规则/诚实表 | 66 条 RB 编号进 `CONTRIBUTING`/PR 模板；M0 检查表逐项勾选并出证据包；§7.5 停止/回退规则写入 16 章评审规则；当前状态诚实表进 `docs/evidence/` | 本册 §4/§7；`DEMO_VALIDATION_PLAN.md` §8.5；`L-13`/`L-18`；`K-15` | 1 人日；风险低 |
 | MUST-09 | 43 矩阵与学习路径作为 onboarding 资产 | 03 行矩阵摘要 + §3.3 六周计划进 `docs/onboarding.md`；每读完一项写 L0–L3 记录；每季度更新矩阵 | 本册 §2/§3；43 份 `SUMMARY.md`；`README` 的 `last_verified_commit` | 0.5 人日；风险低 |
@@ -1353,7 +1355,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | 67 | `17-project-alice:tests/determinism_tests.cpp:95-119` | 双实例逐 tick 对拍；MUST-03 |
 | 68 | `20-powder-toy:src/simulation/SnapshotDelta.cpp:5-25` | 快照差分；§1.6 |
 | 69 | `20-powder-toy:src/common/tpt-rand.cpp:10-24` | RNG 入快照；C-09 |
-| 70 | `20-powder-toy:src/simulation/Simulation.cpp:3132-3136` | 热路径 `new char[235KB]`；P-02 |
+| 70 | `20-powder-toy:src/simulation/Simulation.cpp:692-702`（调用点 3132–3136） | 热路径 `new char[235KB]`；P-02 |
 | 71 | `24-alien:source/Engine/Impl/GarbageCollectorKernelsService.cu:25-32` | 每 tick 同步 GC 读回；§6 Q-05 |
 | 72 | `24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:112-130` | 主机 rand 不可复现；C-09 |
 | 73 | `25-fantasy-map-generator:src/model/graph/grid-generator.ts:30-34` | 全局替换 `Math.random`；C-09/§3.1.4 |

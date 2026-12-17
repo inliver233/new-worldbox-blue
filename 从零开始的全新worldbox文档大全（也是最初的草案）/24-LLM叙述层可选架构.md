@@ -370,14 +370,14 @@ pub fn harvest_narrative_proposals(sim: &mut Sim, inbox: &mut ProposalReceiver, 
         let view = sim.snapshot_view_for(p.tick);                  // 只读快照（与 12 截止点一致）
         let res = Adjudicator::new(&sim.task_registry, &sim.narrative_cfg, &view)
             .adjudicate(&p, tick);                                  // 纯函数、可单测、无 IO
+        let nid = sim.narrative_log.next_narrative_id();            // 段 6 高水位单调发放（〔R0:C-03/ID-02〕）
         for act in res.accepted {
             match act {
                 NarrativeAction::AppendRecord(rec) => sim.narrative_log.append(rec), // 唯一写入点
                 NarrativeAction::UpsertBrief(b) => sim.narrative_log.upsert_brief(b),
                 NarrativeAction::EnqueueCmd(cmd) => sim.cmd_queue.push(Command {
                     seq: sim.next_seq(), commit_tick: tick,
-                    issuer: Issuer::Narrative(p.recording_key_to_id()), // NarrativeId（稳定）
-                    kind: CommandKind::Narrative(cmd),
+                    issuer: Issuer::Narrative(nid), kind: CommandKind::Narrative(cmd),
                 }),
             }
         }
@@ -900,3 +900,115 @@ prompt_hash = blake3(rendered_prompt_bytes)      // 进 NarrativeRecord.prompt_h
 - 不宣称叙事文本是"世界事实"；UI 必须可区分 AI 生成与规则产生；
 - 不把 LLM 写成 MUST/默认开启；不把 `Narrative` 写入 `world_hash`；不把"失败静默归零"当目标；不省略模板 fallback；不建 `wb_script` 当叙事脚本 VM（I-01 裁决 B；[依据: synthesis/ideas/I-01-scriptable-creature-api/verdict.md:3-18]）。
 
+## 11. 调研依据
+
+> 配套长表见同目录 `24-LLM叙述层可选架构.fusion-notes.md`：§1 锚点台账；§2 RON/JSON 样例全集（≥2 RON + ≥2 JSON + JSONL）；§3 录制键公式与样例；§4 28/29/30 死路径全表；§5 成本/并发/超时/熔断表；§6 测试清单与向量集；§7 改动清单与移交。
+
+| 项目 / 专题 / 研究稿 / 契约 | 结论（落到本章哪一节） | 证据等级 | 锚点 |
+|---|---|---|---|
+| `CONTRACTS-R0.md` v0.2 §1–§4 | 三层/段 21/22/ID 高水位/`SystemId::NARRATIVE`/`wb_narrative` crate 依赖/阶段 8/预算不含叙事 IO（全章引用，不复制） | 契约冻结 | `CONTRACTS-R0.md:250（SYS-0084）、469（CRATE-12）、495（CRATE-15）、521（TYPE-15）、558（ID-02）、594-595（SAVE-21/22）、730（GATE-15）` |
+| `CONFLICT_ADJUDICATION.md` | 专题 06 C-04「LLM 同理条款」：仅宏观领袖/外交/编年史提案 + 候选集约束 + 规则裁决 + 模板 fallback + 落档；DR-06/DR-07 证据与原型戳；A-01/A-03 与本节无冲突 | 裁决 | `synthesis/CONFLICT_ADJUDICATION.md:19-24,39-48,55` |
+| `00-baseline-review.md` GAP-16 | LLM/外部 AI 的定位与边界（叙事层 vs 规则裁决），P2 可选；「Cultivation 的 LLM 只提案 + 规则裁决 + 合法候选 ≤20 + 提交再校验」与「zhulu 的 LLM 史官异步队列 + 熔断 + 必落档」，禁止 LLM 直接改状态（§0/§2/§12/§13/§14/§15） | 基线缺口 | `synthesis/blueprint/00-baseline-review.md:288,331` |
+| R-MM §0、§4 全部、§5.2/§5.4/§5.5/§5.6 | 定位与边界（§4.1）、28/29/30/33 可抄模式与死路径（§4.2）、架构与线程（§4.3）、schema/提案/裁决/事件日志（§4.4）、录制回放/`test_mode`/`schemaVersion`（§4.5）、成本预算/降级（§4.6）、安全（§4.7）、测试 LLM-T01…T16 与风险（§4.8）、对 02 的 crate/线程/确定性/CI 建议（§5.2）、MM 清单（§5.4）、开放问题 O-01…O-10（§5.5）、跨主题风险（§5.6）→ 全章 | 研究稿（主进程已采纳为建议；公开源码 + 设计） | `research-multiplayer-mod-llm.md:931-1289,1334-1451` |
+| 专题 17（done） | 一句话结论与 12 条共识；K17-1…K17-7；参数总表；P1–P10；决策树与任务→形态表；避坑 22 条；Must M1–M10 / Should S1–S8 / Nice N1–N6；与 CONTRACTS-R0 对齐核验（§0–§3） | 专题（A-，源码级锚点复核） | `synthesis/themes/17-llm-agent-world-sim.md:7-143,147-219,223-615` |
+| 28-cultivation-world-sim | 单次 JSON 提案 + 规则裁决（`can_possibly_start`/`param_options` ≤20/`can_start` 二次校验）；相位管线 + finalize；事实/故事分离（`is_major`/`is_story`）与 1 跳观察者投影；统一网关 + 信号量 + `test_mode` 失败封闭；世界观分块重写；六层阀门；死路径（死配置/孤儿任务/显示名/不回灌/绕过网关） | 源码核验（强，转引报告） | `reports/28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns.md:49-60,92-137,140-157,178-217,246-257,262-308,354-380,636-700`；静态锚点 `src/classes/ai.py:50-120`、`actions.py:39-58`、`action_mixin.py:74-124`、`utils/llm/client.py:281-293,444,473-496`、`test_mode_fallbacks.py:41-77`、`static/config.yml:59-122`（转引 专题 17 证据地图与锚点汇总） |
+| 29-phos | 增量 JSON + 解析层/引擎层双 clamp；`PendingConsequence` 延迟后果（升级为事件 DAG：`id`/`caused_by_event_id`）；`nation_brief + dynamic_brief`；外交表演/独立裁判双调用及缺陷（裁判不看世界、枚举漂移致奖励恒 0） | 源码核验（强，转引报告） | `reports/29-phos/ESSENCE.md:8-48`；`reports/28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns.md:100-106,619-625` |
+| 30-worldbox-llm | 双 System 内容/格式隔离与单测；三级降级解析 + `{state, raw, warnings}` 诊断；强度语义化；反面：LLM 即状态转移函数、开放 schema 全量替换失忆、无持久化/无超时/无 `max_tokens`、公共部署共享 Key、双端 sanitize 漂移 | 源码核验（强，转引报告） | `reports/30-worldbox-llm/DEEP_DIVE_lineage_28_29_30.md:6-23,35-42`；`reports/28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns.md:107-113,289-300,627-634` |
+| 33-zhulu-rebuild | AI 史官：主线程 Enqueue（幂等键/每局上限 100/熔断不耗额度/全局串行）→ 后台 HTTP+解析 → 主线程 `Pump()` 落库 → 进快照；401/403 立即熔断；候选集 + 确定性笔法；无 Key 本地模板兜底 | 源码核验（强，转引报告） | `reports/33-zhulu-rebuild/ESSENCE.md:105-118`；静态锚点 `Scripts/Interop/LlmEmperorService.cs:68-96,220-262`、`LlmClient.cs:39-160`、`LlmCommentStore.cs:25-27`、`LlmPromptBuilder.cs:8-124`、`LlmResponseValidator.cs:60-92`（转引 R-MM §4.2.1） |
+| `CONTENT_WORLD_LORE.md` §5.3/§5.4 | 编年史模板字段（`text_key + args + event_seq`，24 章只读）、模板纪律（key+args 不写句子）、`ChronicleEntry` 分层与永久/重要类；故事筛选 12 条自建模式（`StoryCard`/`StoryThread`，与 24 的扩写边界）；历法/季/账期月/`DAY_TICKS` 口径 | 内容设计稿（已落盘） | `synthesis/blueprint/CONTENT_WORLD_LORE.md:645-803` |
+| `I-01` 裁决 | 方案 B adopted：数据 DSL，不建 `wb_script`；C-lite/D deferred；LLM 仅叙述层、不进规则、不建脚本 VM 当叙事层 | 裁决 | `synthesis/ideas/I-01-scriptable-creature-api/verdict.md:3-18`；`synthesis/CONFLICT_ADJUDICATION.md:70-73` |
+| 02/12/13/16/01 已落盘章 | crate/线程/类型登记簿 #56；`Issuer`/`NarrativeCmd` 占位/段 21/22/回放 `--llm-replay`/D11/`FD-56`/C6/S5/X8 | R1 现行契约 | `02-技术栈与架构.md:80-104,303,337-341,378-388,672`；`12-确定性存档与重放.md:254-274,336-344,462-476,547-556,611-616,668-672`；`13-性能工程与基准.md:362`；`16-里程碑路线图.md:30,44`；`01-需求与约束.md:110,180,315` |
+
+> 证据等级说明（DR-07）：项目结论均为**公开源码 > 官方文档**级别，但本章引用时主要通过已核验的 `reports/<id>/DEEP_DIVE_*.md`、`ESSENCE.md` 与专题 17 转引源码锚点；`[设计估算]` 均为蓝图设计默认，不是实测；`[未运行]` 均指尚无实现/基准；`【推算】` 仅用于单位换算（如 Q12）。
+
+## 12. 决策记录
+
+| 编号 | 决定 | 被否方案及最强论据 | 重访触发条件 | 来源 |
+|---|---|---|---|---|
+| `D-24-01` | LLM 叙述层 = 可选 crate `wb_narrative`，默认关闭（feature + 配置 + `--no-llm`），**SHOULD/非 MUST**（16 章 C6 的 P2 后置） | 默认开启/写入主线：最强论据是"每个生物/人都有自己的理由"的产品卖点与差异化体验；但成本随人口线性增长、不可回放、三项目 10¹ 尺度才成立（28 报告 §12.8），且 01/16 未授权升主线 | 用户/主进程书面要求升主线（先改 01/16 与 R0）；或本地模型成本/延迟低到可忽略 | R-MM §4.1；GAP-16；01 X8；16 C6；专题 17 K17-2；28 报告 §12.8 |
+| `D-24-02` | 三层分离：`Fact`（进 `world_hash`）/`Narrative`（段 21、不进 `world_hash` 但进 `file_hash`）/`Proposal·ExternalInput`（段 22）；`Narrative` 绝不写入 `world_hash` | 叙事文本进 `world_hash` 防读档翻变：最强论据是 `world_hash` 全量一致；但叙事不影响模拟裁决，模板/语言/模型差异会破坏 L1 与联机哈希，`file_hash` 已防篡改；若效果进裁决，只把已裁决 `Command` 入哈希 | 若叙事结果反向影响模拟（如 LLM 效果进裁决）→ 把其已裁决效果以 `Command`/登记槽入 `world_hash`，而非哈希文本 | R0 SAVE-21/22；12 D-12-06；12 §8；33 `LlmCommentStore.cs:25-27` |
+| `D-24-03` | 唯一通路 `NarrativeProposal → Adjudicator（纯函数）→ NarrativeLog / NarrativeCmd（白名单 `Issuer::Narrative`）→ 事件日志`；LLM 永不直接写状态、不当状态转移函数 | 30 式 LLM 即状态转移函数：最强论据是 1.7k 行换来"任何输出可渲染 + 主题零代码可换"的极简与灵活性；但没有时间/历史/规则/存档/成本上限，键漂移与失忆不可控，不能支撑长期文明/可回放/多人 | 仅当目标退化为"无规则、无存档、单机一次性文字推演"小玩具时 | 28 DEEP_DIVE §1.4/§6.3；30 lineage §1–§2；专题 17 K17-1 |
+| `D-24-04` | 候选集封闭、单次 ≤20、稳定 ID 与显示名分离、排序分页而非硬截断；提交时 `⊆` + `can_start` 二次校验 | 开放式参数/显示名直传（28 现状）：最强论据是开发快、动作扩充无需候选构造；但重名/改名破坏计划、截断前 20 条造成头部偏置、模型可编造不存在的实体（29 反例） | 若某任务确需开放式创作（设定/传说）→ 用分块 + 强校验 + 逐块 fallback（`LoreRewrite`），而非放开参数候选 | 28 `param_options.py:11,15-40,220-247`、`actions.py:39-58`；专题 17 共识 2；R-MM §4.4 |
+| `D-24-05` | 双 System 隔离（风格/人格 vs 格式契约 vs 事实候选）+ 枚举/范围与校验共用单一常量源；回归测试锁定隔离 | 单消息或 prompt 写死枚举：最强论据是省 token、实现短；但玩家/Mod 文本可注入格式指令，双份枚举必然漂移（29 裁判枚举 vs 引擎枚举 → 条约奖励恒 0） | 更换 provider 提供原生 JSON Schema/工具调用时仍保留隔离（只作辅助） | 30 `server.js:326-348`、`test/server.test.js:370-378`；29 `ai_service.py:868` vs `game_engine.py:624-625`；专题 17 共识 7/8 |
+| `D-24-06` | `sanitize` 不做全量替换：核心层闭集 + 扩展层别名表 + 与 `prev` 键并集合并 + delta 钳制 + 每类键数 ≤12 + 变化率上限；warnings 为 raw↔sanitized 差分 | 30 式全量替换 + 旧值继承 + 仅类型 warnings：最强论据是"结构上永不失败、任何输出可渲染"；但键漂移（"食物" vs "粮食产量"）、缺键失忆、双端 sanitize 漂移、告警文案与实际不符 | 若引入玩家自定义世界的开放数值层（另立可选模式），仍须保留并集合并与变化率上限 | 30 DEEP_DIVE §9.2/§6.3；28 DEEP_DIVE §9.2；专题 17 共识 3/9 |
+| `D-24-07` | 录制键 = `blake3(task ‖ schema_version ‖ template_hash ‖ canonical_json(context) ‖ model ‖ params)`；四策略 `ReplayPolicy`；`ExternalInput` 进段 22 且 `seq` 与 Command 共用命名空间；读档不重调 LLM；`test_mode` 单局字段入档 | 靠 temperature 复现/读档重算：最强论据是无需录制体积、无需额外段；但不可复现、CI 不能断言、读档后评语翻变（33 原话），三项目共同空白 | 录制体积超预算 → 大体积 `body` 外置到 `recordings/`，段 22 只留 key 索引与校验 | 33 ESSENCE 精华 8；12 §10.4；R-MM §4.5；专题 17 共识 11/P6 |
+| `D-24-08` | 预算/熔断/限额不改世界：超限通知写 `NarrativeNotice`（段 21 侧车 + UI），**不写 `Fact`、不进 `world_hash`** | 照 R-MM 记 `Fact::LlmBudgetExhausted`：最强论据是审计统一、规则/编年史可见；但预算消耗依赖实时/运营状态，写 `Fact` 会让 `world_hash` 与回放被成本状态污染（L1/D11 失败） | 若 22 章规定"运营事件"属于 `Fact` 且定义 `#[not_hashed]` 字段；或主进程裁决预算必须进事件史 | R-MM §4.6.1；12 D-12-06；本章 §1.2 INV-24-15 |
+| `D-24-09` | 外交 = 表演（`DiplomacyReply`，可流式）+ 独立裁判（`DiplomacyJudge`，Fast/15s/200 tokens）双调用串行；裁判**必须**带世界状态摘要；枚举从 08 常量渲染；引擎层双 clamp | 单调用一次到底：最强论据是省一半成本、回复与效果天然一致、延迟低；但表演模型易夸大让步/编造协议，数值随表演漂移（29 的反例与修复轨迹） | 纯聊天/情报交流（无状态后果）可单调用；只要"达成协议→改关系/经济/条约"必须双调用 | 29 ESSENCE 精华 4；专题 17 K17-3；R-MM §4.4 |
+| `D-24-10` | 模板 fallback 永远存在（每个 `TaskSpec` 必有 `template_fallback`）；`test_mode` 零网络、已注册任务走 `test_fallback`、未知任务与 `None` 失败封闭 | `test_mode` 对所有任务静默给模板：最强论据是永不报错、整局好跑；但新任务会绕过注册/契约偷偷联网，未知任务失败不可见；28 对 `world_lore/roleplay` 显式抛错、未知任务抛 `TestModeUnsupported` 是正确先例 | 新增任务时若确无确定性 fallback，须在 `TaskSpec` 显式 `None` 并在测试中列白名单 | 28 `test_mode_fallbacks.py:41-77`、`runtime_mode.py:10-28`；R-MM §4.5.3；专题 17 共识 6 |
+| `D-24-11` | 仅四类高频以外岗位：叙述扩写/编年史/外交双调用/命名；低频策略提案默认关；绝不在每 tick/每实体调用；高频氛围走零 LLM 模板事件层 | 每角色/每单位 LLM Agent：最强论据是"每个角色有真实目标/情绪/行动链"（28 卖点、Generative Agents 25 智能体）；但成本随人口线性增长、限流挂起、不可回放，28 报告自认仅 9 NPC 尺度；本作默认档 2,000 具名个体 | 仅作为独立"小剧场模式"（≤10¹ 角色、步进存档/分叉/回放）或本地模型可廉价承担时评估 | 28 报告 §12.8；37-procgen-links 证据卡；专题 17 K17-2；R-MM §4.1/§4.6 |
+| `D-24-12` | 请求携带 `generation=(world_id, epoch)`；读档/换世界/撤销/重置 `generation += 1` 并 `cancel_all()`；可取消任务表；IO 后台线程无锁，`prepare（持锁快照）→ LLM（无锁）→ commit（持锁）` | 读档后靠请求 ID/版本号丢弃而不取消：最强论据是实现简单；但 28 的 `create_task` 不取消、抢占只清 `current_action` 留下孤儿任务并可能写回过期对象，29/30 无超时/取消 | 若网关迁到独立进程/服务化，保留 `generation` 与取消语义，另评估任务队列背压 | 28 DEEP_DIVE §4.1/§9.6；`mutual_action.py:358-388`；R-MM §4.3；专题 17 共识 5 |
+| `D-24-13` | 不提供外部 AI 控制面（32 式另议）、不建 `wb_script` 当叙事/脚本层（I-01 裁决 B）、Mod 不能注册新的 LLM 写规则路径；`NarrativeCmd` 白名单闭集、默认 `effects_enabled=false` | 把外部 AI 导演/多 AI 玩家纳入本章（复用 32 的权限/回合/消息总线）：最强论据是同一 `WorldView`/`Command` 入口、可复用；但超出可选叙述层范围与 23 章联机/Mod 边界，且本章核心是"不可信输出接确定性世界" | 若产品需要 AI 导演/外部 AI 玩家，作为独立模块设计（权限位 + 回合门 + 消息总线 + `Intent` 经 `Adjudicator`），与 23 章联合评审 | 专题 17 K17-7；I-01 verdict；R-MM §4.7 |
+| `D-24-14` | `test_mode`/`effects_enabled`/`budget` 等单局字段入段 21 `NarrativeMeta` 随存档保存；`NarrativeLog.records` 行字段严格等于 R0 SAVE-21；`briefs`/`meta` 作为段 21 侧车（待 R0 登记） | 仅全局配置不落档：最强论据是存档更小、实现简单；但回放/读档后测试模式与效果开关会变、`NarrativeLog` 不一致，且 `test_mode` 是单局语义（28 随 `run_config_snapshot` 保存） | 若 R0 owner 否决段 21 侧车 → `briefs` 改由 22 章从 `Fact` 派生重建，`meta` 降级为宿主配置（不保证跨档） | R-MM §4.6.4；28 DEEP_DIVE §9.5；本章 O-24-03/O-24-12 |
+
+## 13. 验收与测试
+
+### 13.1 启用叙述层时的实现 MUST（`M-24-*`；**产品层仍为 SHOULD/可选，不进 01 MUST 覆盖矩阵**）
+
+| ID | MUST 验收 | 测试 ID / 验收方式 |
+|---|---|---|
+| `M-24-01` | 默认关闭：`narrative.enabled=false`、feature 关闭、`--no-llm` 默认；`--no-llm` 整局零网络且模板可读 | `no_llm_default_run`、`LLM-T21` |
+| `M-24-02` | 三层分离且 `Narrative` 不进 `world_hash`（进段 21 + `file_hash`）；`ExternalInput` 进段 22 且不进 `world_hash` | `narrative_not_in_world_hash`、`LLM-T17`、`save_roundtrip_with_narrative` |
+| `M-24-03` | LLM 无写权：`wb_narrative` 不依赖 `wb_sim`、无 `&mut World`/直接写接口；效果只经 `Adjudicator` + `Command{issuer: Issuer::Narrative}` | `llm_no_state_write_api`、`LLM-T18`；`cargo tree` 门禁 |
+| `M-24-04` | 提案→裁决→落档：`Adjudicator` 纯函数；`rejected` 回灌 ≤3；`NarrativeRecord` 唯一写入点在裁决接受分支；失败可观测（告警 + 重试 + 记录），不静默归零 | `adjudicator_vector_set`、`reject_feedback`、`LLM-T08/T09/T24` |
+| `M-24-05` | 候选集封闭：单次 ≤20、稳定 ID、分页不截断；提交 `⊆` 校验；`can_start` 二次校验 | `candidate_cap_20`、`candidate_out_of_set_rejected`、`LLM-T19` |
+| `M-24-06` | 双 System 隔离：玩家/Mod 文本只进风格消息；格式契约与枚举由引擎渲染且单源 | `prompt_injection_isolation`、`enum_single_source`、`LLM-T10/T12` |
+| `M-24-07` | 录制键可复算；四策略回放；`--llm-replay strict` 命中 100%；D11 `replay_llm_recorded` 逐字节一致 | `record_key_recomputable`、`LLM-T02/T03/T04`、`replay_llm_recorded` |
+| `M-24-08` | `test_mode` 整局零网络（transport 计数 0）、已注册任务确定性 fallback、未知任务/`test_fallback=None` 失败封闭 | `test_mode_zero_network`、`test_mode_unknown_task_fails`、`LLM-T05` |
+| `M-24-09` | 超时/并发/预算：超时 abort + 模板；全局信号量 4（1–16）；每世界预算 `400/300k`；熔断到模板且不写 `Fact`；并发不串世界 | `timeout_fallback`、`concurrency_no_cross_world`、`budget_breaker`、`LLM-T06/T07/T14/T23` |
+| `M-24-10` | 读档不重调 LLM：`NarrativeLog`/`ChronicleBrief`/`test_mode` 从段 21 恢复，文本逐字节不变；`generation` 丢弃过期结果 | `load_no_llm_recompute`、`generation_discard_stale`、`LLM-T11/T13` |
+| `M-24-11` | `schemaVersion` 全覆盖 + `migrate_narrative` 纯函数 + golden 夹具 | `schema_migrate_golden`、`LLM-T20` |
+| `M-24-12` | `NarrativeCmd` 白名单闭集；默认 `effects_enabled=false` 只接受展示性变体；效果性变体经 08 规则二次校验/clamp | `narrative_cmd_whitelist`、`effects_disabled_rejects_effect_variants`、`LLM-T08` |
+
+### 13.2 C / GAP / 建议处置
+
+| 编号 | 处置 | 落点 |
+|---|---|---|
+| 专题 06 C-04（LLM 同理条款） | 采纳：仅宏观领袖/外交/编年史提案 + 候选集约束 + 规则裁决 + 模板 fallback + 落档；写入 §0/§1/§4/§6 | §0、§1.2、§4.1–§4.3、§13.1 |
+| `GAP-16` | 闭合：定位/边界/可选 crate/默认关/提案裁决落档/录制回放/预算熔断/安全/死路径/测试全量落地 | 全章；§11 |
+| `DR-06` | 遵守：无原型数字；本章不引用任何未迁移的原型基准；`[设计估算]`/`[未运行]` 标注 | §6.5、§9 |
+| `DR-07` | 遵守：闭源/无实测结论不写"内部实现"；项目结论均标"转引报告/专题"；34/30 等只作对照 | §11 及其注释 |
+| `MM-02/03` | 采纳并冻结：段 21/22 与 `--llm-replay`（12 章已落盘，12 开放问题 #8 由本章冻结录制格式） | §5.2–§5.4、§8 |
+| `MM-06/07/08` | 采纳：`wb_narrative` crate 依赖、线程模型、确定性第 9 条（LLM 不入规则/随机流） | §2.1、§8、§12 D-24-12 |
+| `MM-15` | 采纳并扩写为本章骨架（定位→不变量→架构→schema→裁决→录制→预算→安全→衔接→测试→风险→四节） | 全章 |
+| `MM-16/17/18` | 部分采纳：测试 `LLM-T*` 入 §9；审计/配置入 §6.6；UI 原始/规范化对照与「AI 生成文本」标注入 §6.6/§7（具体 UI 布局归 11 章） | §6.6、§7、§9 |
+| 任务卡旧号「段 20–22 / 21/22」 | 按 v0.2 现行表：20 `mod_data`（23 章）、21 `narrative_log`（24 章）、22 `external_inputs`（24/14）；本章无段 20 主张 | §0、§3、§8 |
+| `R-MM O-07/O-08/O-10` | 采纳建议：多人由排序者统一调用并广播（O-07）；录制随回放包携带、存档只存索引与文本（O-08）；单机默认不限内容、公开部署加审核开关（O-10） | §2.2、§5.3、§7 |
+
+### 13.3 性能与内容门槛
+
+- **模拟单步**：叙事层不占 8 阶段预算（`C-04/STG-*` 不变）；`Phase::Command` 非阻塞收割与 `Adjudicator` 计入 `BUD-EVT`/`BUD-CMD` 余量；实测门禁 `sim_step_unaffected_by_llm`（`[未运行]`）。
+- **后台线程**：LLM IO/解析/录制不占模拟线程时间；并发由信号量限制；取消/abort 有界。
+- **内容/版本门槛**：`NarrativeLog` 与 `ExternalInput` 存档体积 `[待实测]`（段 21 记录行随条数线性；默认档 8 MiB 上限下叙事层应只占小头，若超限由 `meta.budget` 与裁剪策略约束）；`wb_headless narrative-dry-run` 估算调用量；`schema_migrate_golden` 全过。
+- 测试矩阵完整表见 `24-LLM叙述层可选架构.fusion-notes.md` §6；`LLM-T01…T24` 全部 `[未运行]`。
+
+## 14. 开放问题
+
+| # | 问题 | 状态/戳 | owner | 验证方式 |
+|---:|---|---|---|---|
+| 1 | 22 章（R1 进行中）`Fact`/`HistoryEvent`/`StoryCard`/`ObserverView` 字段与 `ChronicleBrief.source_event_ids` 对齐；`NarrativeRecord.cited_fact_ids` 的 `⊆` 校验需 22 章 `StoryCard.cited_event_ids` 冻结 | `[待对照]` | 22 / 24 | 22 章落盘后逐字段比对；`narrative_citations_subset` 夹具 |
+| 2 | 23 章（R1 进行中）联机：排序者统一调用并广播 `NarrativeRecord` 的线格式、`ExternalInput` 的 `seq` 顺序、断线重连后 `generation` 处理 | `[待对照]` | 23 / 24 | 23 章落盘后接口评审 + `net-loopback` 跨段用例 |
+| 3 | 本章新增类型（`LlmTaskKind`/`NarrativeLog`/`AdjudicationResult`/`NarrativeCmd`/`Budget`/`ReplayPolicy`/`SanitizeWarning`/`NarrativeNotice`/`ChronicleBrief`）在 02 类型登记簿追加行；`NarrativeLog` 的 `briefs`/`meta` 侧车与 `NarrativeCmd` 变体表获得 R0 owner 确认（INBOX `[CONTRACT-CHANGE]`） | `[待裁决]` | 主进程 / 02 / 24 | INBOX 条目 + R2 类型登记簿检查；未获接受则 `briefs` 改由 22 派生、`meta` 降级宿主配置 |
+| 4 | `--no-llm`/`--llm-replay strict|if-miss|off|template` 的 CLI 名称与 12/14/26 章一致；`wb_headless narrative-dry-run` 是否新增子命令 | `[待确认]` | 12 / 14 / 24 / 26 | 14/26 章命令行对齐；CI 增加 `--llm-replay strict` 可选回归 |
+| 5 | 一游戏年调用量/成本（§6.5，`F` 未知、`[设计估算]`）与 `step_ms` 不受叙事层影响 | `[未运行]` | 13 / 24 | 实现后 `wb_headless narrative-dry-run --year` + `sim_step_unaffected_by_llm` |
+| 6 | provider 传输与 abort 的 Rust 生态选型（如 `reqwest` timeout/abort handle 或 `ureq`）、依赖版本/许可证未核对 | `[待验证]` | 17 / 24 | 17 章参考资料核对 + `cargo deny` |
+| 7 | `canonical_json` 中模型参数（`temperature` 等）的十进制规范字符串表示与 provider 参数映射；不同 provider 的参数集合差异 | `[待验证]` | 24 | 录制键向量集扩到 `params` 变体；`record_key_recomputable` |
+| 8 | `effects_enabled`（`NarrativeCmd` 效果性变体：`DiplomacyAgreement`/`PolicyIntent`）是否首发启用，或首发只做展示性（默认 `false`） | `[待裁决]` | 主进程 / 08 / 24 | 主进程裁决；若启用需 08 章 `DIPLOMACY`/`TREATY` 二次校验接口就绪 |
+| 9 | 内容安全/公开部署审核策略与 AI 生成内容标识合规（中国《AI 生成合成内容标识办法》2025-09-01、Steam 披露）落点 | `[待验证]` | 主进程 / 24 / 25 | 上线前合规清单核对；与 25 章 AP 登记对齐 |
+| 10 | 预算窗口口径（每游戏年 400 tick 滚动 vs 每会话日 UTC 日）与 `NarrativeMeta.budget` 是否入档；`NarrativeNotice` 保留条数 | `[待裁决]` | 主进程 / 24 | 主进程裁决后更新 §5.7/§6.3；`budget_breaker` 用例 |
+| 11 | 专题 17 已为 done（`synthesis/themes/17-llm-agent-world-sim.md`）；其"与 CONTRACTS-R0 对齐核验"提到的 `wb_script` 旧表述已由 I-01/M-05 修正，本章按 I-01 写 | 已核 | 24 / 27 | R2 复核；无需改专题 |
+| 12 | 26 章（R1 在飞）用例总表引用 `LLM-T01…T24` 与 `R-25`；26 需登记 `EV-DEMO` 可选叙事用例 | `[待对照]` | 26 / 24 | 26 章落盘后核对用例 ID 清单 |
+
+## 读完必须能回答
+
+1. LLM 叙述层为什么是可选 crate、默认关闭、不进 MUST？开关有哪几道（feature / 配置 / `--no-llm`）？无 Key 时世界还能不能完整运行？
+2. `Fact` / `Narrative` / `Proposal·ExternalInput` 三层分别写到哪里、谁写、进不进 `world_hash` 与 `file_hash`？为什么 `NarrativeLog` 不进 `world_hash` 却必须进存档？
+3. 提案 → 裁决 → 事件日志三段各自负责什么？`Adjudicator` 为什么必须是纯函数？`NarrativeCmd` 白名单有哪些变体、默认允许哪些、效果性变体为什么要 `effects_enabled=true` 且由 08 章二次校验？
+4. 为什么 LLM IO 不能在模拟线程持锁？`prepare（持锁）→ LLM（无锁）→ commit（持锁）` 与 `generation=(world_id, epoch)` 各防什么错？
+5. 候选集为什么要 ≤20、用稳定 ID、排序分页而不是硬截断？提交时为什么还要 `can_start` 二次校验？被拒原因为什么要回灌 `last_rejected`（≤3）？
+6. 双 System 隔离是哪三条消息？为什么格式契约与枚举必须由引擎从同一常量源渲染？29 的枚举漂移导致什么后果，本章怎么防？
+7. `sanitize` 为什么禁止做成"全量替换状态"？扩展字段的别名表、与 `prev` 键并集合并、delta 钳制与变化率上限分别解决什么问题？
+8. 录制键由哪些域构成、为什么不能含时间戳/主机名/渲染帧？`ReplayPolicy` 四策略与 `--llm-replay strict` 何时用？回放等式里为什么必须加 `ExternalInput`？
+9. `test_mode` 为什么是单局字段而不是全局静态开关？零网络、已注册 fallback 与未知任务失败封闭分别怎么验？
+10. 六层阀门是哪六层？预算超限熔断时为什么写 `NarrativeNotice` 而不是 `Fact::LlmBudgetExhausted`？一游戏年估算里最贵的是哪类任务？
+11. 28 / 29 / 30 / 33 各自的死路径是什么？本章用什么门禁防它们（注册表↔调用点、稳定 ID、失败可见、写者/读者/触发/测试四列、单一 sanitize、快照必持久化）？
+12. 本章与 12 / 22 / 02 / 13 / 16 / 23 章的接口各是什么？哪些是占位（22/23 在飞）？「`Narrative` 不入 `world_hash` 却必须进存档」与「`NarrativeCmd` 效果入哈希」如何并存？

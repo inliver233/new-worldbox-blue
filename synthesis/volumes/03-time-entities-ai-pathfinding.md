@@ -59,7 +59,7 @@ pub const TICK_MS: u32 = 100;
 pub const MAX_TICKS_PER_ADVANCE: u32 = 40;
 pub const MAX_WALL_MS_PER_ADVANCE: u32 = 250;
 
-pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport {
+pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[ScheduledOp]) -> AdvanceReport {
     let mut wall_left = wall_ms.min(MAX_WALL_MS_PER_ADVANCE);
     let mut ran = 0u32;
     for seg in split_by_command_times(cmds, sim.wall_clock_ms, wall_left) {
@@ -152,7 +152,7 @@ pub enum Stagger { None, IdMod, Hash(u32) }                 // Hash 的 u32 为�
 
 ### 1.5 4096 桶时间轮（`〔R0:C-02/WHEEL-01〕`）
 
-**结论**：所有延迟工作（工单超时、冷却结束、消息过期、路径重试、生长事件、自动存档、剧情定时）统一为可序列化 `ScheduledOp`，按到期 tick 排入时间轮：**`WHEEL_BUCKETS = 4096`**（2¹²；1 桶 = 1 tick，覆盖 4096 tick = 10.24 游戏年；v0.2 冻结，旧 1024 桶口径作废）；超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆），随 `now` 推进迁回；桶内按 `(due_tick, category, serial)` 全序；`serial` 单调并入档；到期项在阶段 1 `Command` 的 `pop_due` 取出（`〔R0:C-02/STAGE-01〕`）。**桶数组不单独存档**：读档后由段 16C `world_state` 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建（`〔R0:C-03/SAVE-16〕`）；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`。
+**结论**：所有延迟工作（工单超时、冷却结束、消息过期、路径重试、生长事件、自动存档、剧情定时）统一为可序列化 `ScheduledOp`，按到期 tick 排入时间轮：**`WHEEL_BUCKETS = 4096`**（2¹²；1 桶 = 1 tick，覆盖 4096 tick = 10.24 游戏年；`〔R0:C-02/WHEEL-01、R0-DEC-11〕` 冻结；旧稿其他桶数口径一律作废）；超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆），随 `now` 推进迁回；桶内按 `(due_tick, category, serial)` 全序；`serial` 单调并入档；到期项在阶段 1 `Command` 的 `pop_due` 取出（`〔R0:C-02/STAGE-01〕`）。**桶数组不单独存档**：读档后由段 16C `world_state` 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建（`〔R0:C-03/SAVE-16〕`）；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`。
 
 ```rust
 pub const WHEEL_BUCKETS: usize = 4096;
@@ -226,7 +226,7 @@ pub enum SliceResult { Pending, Done, Cancelled }
 
 场层同样分三档（与第 02 册活跃块规则对齐）：**活跃块**（火/水/元素/具名个体所在或最近编辑，精算每 tick 或每 2 tick）、**积分块**（`SimMode::Integrated { last_tick }`，闭合积分，每 8 tick 错相推进，恢复精细时补结）、**rtsim 表**（远离区域，季节/事件驱动）。原型实测 1024² 全图 CA 1.79 ms/tick（EV-P01）与 2048² 7.74 ms/tick（EV-P02）**禁止作为常态**（`〔R0:C-04/§4.2.1、ENV-06〕`）；2a 常规 0.30 ms / 峰值 0.60 ms，活跃块 >10%（≈100/1024）或 2a >0.60 ms 触发 `DEG-01`（脏块跳过→8T 并行→分帧），2048² 更迫使命中“活跃块精算 + 远区积分”（`prototype-results.md` 结果表条目 1–2；`〔R0:C-04/DEG-01〕`）。
 
-**切换条件与迟滞**：`hot(chunk)` 由模拟状态计算（六条判定见草案 13 §4.1），进入 L0 需连续 2 次检查为热，退出需连续 4 次为冷；L2↔L1 按“群体进入活跃块/被攻击/被猎”；L3→L1/L0 在“聚落被激活/商队抵达/玩家命令/灾害”时触发。每次切换产生 `TierChanged` 事实并写入该实体的 `tier` 列（随名册入段 7，`〔R0:C-03/SAVE-07〕`）；每块 `SimMode/last_tick/revision` 入段 10 `chunks_state`（`〔R0:C-03/SAVE-10〕`）；档位由逻辑规则固定或存档保存，切换带迟滞（进 2 次热、退 4 次冷），回放/联机锁定同一档位序列（`〔R0:C-04/§4.7 第 3 条、D12-08〕`）。锚点：`16-veloren:rtsim/src/data/actor.rs:43`（`ActorId` 跨 Loaded/Simulated 保持）、`server/src/rtsim/tick.rs:521-537,653-670`（提升/降级）；`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89` 是反例（相机写 `update_rate`，同存档换窗口结果不同）；`03-worlds:Groups/CellGroup.cs:2265-2391` 是“自适应更新跨度”的正面公式但仅作宏观层参考。
+**切换条件与迟滞**：`hot(chunk)` 由模拟状态计算（六条判定见草案 13 §4.1），进入 L0 需连续 2 次检查为热，退出需连续 4 次为冷；L2↔L1 按“群体进入活跃块/被攻击/被猎”；L3→L1/L0 在“聚落被激活/商队抵达/玩家命令/灾害”时触发。每次切换产生 `TierChanged` 事实并写入该实体的 `tier` 列（随名册入段 7，`〔R0:C-03/SAVE-07〕`）；每块 `SimMode/last_tick/revision` 入段 10 `chunks_state`（`〔R0:C-03/SAVE-10〕`）；档位由逻辑规则固定或存档保存，切换带迟滞（进 2 次热、退 4 次冷），回放/联机锁定同一档位序列（`〔R0:C-04/§4.7、D12-08〕`）。锚点：`16-veloren:rtsim/src/data/actor.rs:43`（`ActorId` 跨 Loaded/Simulated 保持）、`server/src/rtsim/tick.rs:521-537,653-670`（提升/降级）；`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89` 是反例（相机写 `update_rate`，同存档换窗口结果不同）；`03-worlds:Groups/CellGroup.cs:2265-2391` 是“自适应更新跨度”的正面公式但仅作宏观层参考。
 
 ### 2.2 提升/降级的“流入/流出/补算”三闸门
 
@@ -344,7 +344,7 @@ pub fn kill_entity(w: &mut World, id: PermId, cause: DeathCause, ev: EventId) {
 }
 ```
 
-规则（`〔R0:C-02/STAGE 边界规则、SYS-0054/008D〕`）：① 死亡只有 `kill_entity` 一个入口（人/动物共用；`COMBAT` 0x0052 阶段 6 提交死亡事务）；② 迭代中禁止增删实体：阶段 3/4/6 只写 `DeferredOps`，阶段 6 末/阶段 8 按稳定 ID 排序应用（`DEFERRED` `SYS-0054`）；③ 死亡事务保证“一具尸体一次、一件物品一个去向”；④ 移除时级联释放他人对死者的预留（`06-rim-rs:reservation.rs:251-348`）并写事实；⑤ `spawn` 需确定性分配 `PermId`（单调计数器入档）与派生相位；⑥ 任何 `WorldMap::edit` 必须 bump `Chunk.revision` 并进 `EditLog`（见 §8.8）。
+规则（`〔R0:C-02/STAGE-01..08、SYS-0054、SYS-008D〕`）：① 死亡只有 `kill_entity` 一个入口（人/动物共用；`COMBAT` 0x0052 阶段 6 提交死亡事务）；② 迭代中禁止增删实体：阶段 3/4/6 只写 `DeferredOps`，阶段 6 末/阶段 8 按稳定 ID 排序应用（`DEFERRED` `SYS-0054`）；③ 死亡事务保证“一具尸体一次、一件物品一个去向”；④ 移除时级联释放他人对死者的预留（`06-rim-rs:reservation.rs:251-348`）并写事实；⑤ `spawn` 需确定性分配 `PermId`（单调计数器入档）与派生相位；⑥ 任何 `WorldMap::edit` 必须 bump `Chunk.revision` 并进 `EditLog`（见 §8.8）。
 
 ### 3.5 活跃集与脏传播
 
@@ -889,18 +889,18 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 
 ### 9.1 预算与指标
 
-**性能数字唯一来源**为 `synthesis/blueprint/PERF_BUDGET.md`（EV-P01…EV-P16，【原型实测·开发机】口径，含“50% 背景负载/3 次中位”限制）；该文件规定“逻辑预算 = 固定工作量（活跃块数、元素格数、A* 扩展节点数、请求条数），墙钟预算（1 ms/tick、4 ms/步、8 ms/帧）只做遥测与展示层守卫”，与本册 §1.6 一致。未出实测的项（整机 AI 效用/规则求值、10/14 代价 Dijkstra 流场、32×32 分区长途、CSR 重建、脚本决策耗时）一律写 `[待实测]`，不得用估算冒充实测。
+**性能数字唯一来源**为 `synthesis/blueprint/PERF_BUDGET.md` v1.0 与 `evidence-ledger.md` v1.1（EV-P01…EV-P16 已合入 §7.2；【原型实测·开发机】口径，含“50% 背景负载/3 次中位”限制）；**预算口径与阶段分配唯一权威**为 `〔R0:C-04〕` v0.2：**逻辑预算 = 固定工作量（活跃块数、元素格数、A* 扩展节点数、评估次数、请求条数），墙钟毫秒仅作验收目标/降级触发/遥测**（`〔R0-DEC-13〕`、`〔R0:C-04/§4 引言〕`）。旧 `PERF_BUDGET.md` §3.3 九行阶段分配（含 2b 单列、总 4.5–4.6 ms、路径 ≤0.50 常读）**已废弃**（GAP-P17 由 `〔R0:C-04/§4.2.1〕` 关闭）；GAP-P15（2b 元素层 0.50 ms/粗格气候 <2 ms）与 GAP-P18（整机基准）仍 `[待实测]`。未出实测的项（整机 AI 效用/规则求值、10/14 代价 Dijkstra 流场、32×32 分区长途、CSR 重建、脚本决策耗时）一律写 `[待实测]`，不得用估算冒充实测。
 
 以草案 13 §1.3 的四档（小/默认/大/压力）为外框，新增内容档 C0（约 40 物种/1,000 规则）、C1（150/5,000）、C2（300+/10,000+）；规则求值成本应随“每 tick 实际求值的规则条数”线性增长而不是随规则表总条数。过程指标写进 bench JSON：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier{L0,L1,L2,L3}`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`job_accounting`。
 
-| 档 | 地图 | 具名个体 | 统计群体/抽象人口 | 物种/规则 | 单步 P95 | 单步 P99 | 稳态内存 |
+| 档 | 地图 | 具名个体 | 统计群体（单位）/抽象人口（仅压力档） | 物种/规则 | 单步 P95 | 单步 P99 | 稳态内存 |
 |---|---|---|---:|---|---:|---:|---:|
 | 小 | 512² | 500 | 5,000 | C0 | ≤2 ms | ≤4 ms | ≤192 MiB |
-| 默认 | 1024² | 2,000 | 20,000 | C1 | ≤4 ms | ≤8 ms | ≤512 MiB |
+| 默认（`TIER-02`） | 1024² | 2,000 | 20,000 统计群体（单位） | C1 | ≤4 ms | ≤8 ms | ≤512 MiB |
 | 大 | 2048² | 8,000 | 80,000 | C2 | ≤8 ms | ≤16 ms | ≤1 GiB |
-| 压力 | 2048² | 20,000 | 200,000（显式标注抽象） | C2 | ≤12 ms（尽力） | ≤24 ms | ≤2 GiB |
+| 压力（`TIER-04`） | 2048² | 20,000 | 200,000 抽象人口（AbstractCitizen，仅本档显式标注） | C2 | ≤12 ms（尽力） | ≤24 ms | ≤2 GiB |
 
-阶段预算见 §1.3；规划阶段 0.80 ms 内拆“路径请求（含流场分片）≤0.50 ms + 效用/规则求值 ≤0.30 ms”（初始值 `[设计]`）。回归门槛：相对上一已接受基线 P95 退化 >10%，或 `alloc_per_step.p95` 从 0 变非 0，或 `unknown_rate > 5%`，或 `rules_evaluated_per_tick` 异常放大 → CI 失败，必须同提交附决策笔记。`ctx` 无界面基准须标注 CPU/GPU/RAM/OS/电源模式/构建哈希/线程数/种子/是否 release。
+阶段预算见 §1.3 与 `〔R0:C-04/STG-*〕`：1024² 默认档**常规负载 2.32 ms（各阶段典型之和）/ 峰值负载 4.00 ms（单步 P95 上限，P99 ≤8 ms）**；`Planning` 峰值 0.80 ms = **4u 0.30 + 4p 0.50**（常规 0.50 = 0.20 + 0.30）；`PathQueue` **1.0 ms/tick P95 为峰值上限/硬守卫**、常规 0.20–0.40 ms 摊销（`〔R0:C-04/§4.2.1、STG-4U/4P、BUD-PATH、GATE-08、DEG-03/04〕`）；旧“路径 ≤0.50 常读 + 规划 1.00”写法不得再引。降级触发 `DEG-01..07`（`〔R0:C-04/§4.2.3〕`）：路径 `path_ms >0.40`（常规）或 `>0.50`（规划峰值）节流/分帧，`path_ms_p95 >1.00` 熔断新请求，不产生非法步。回归门槛（`〔R0:C-04/GATE-09/10〕`）：相对上一已接受基线 P95 退化 >10%，或 `alloc_per_step.p95` 从 0 变非 0，或 `unknown_rate > 5%`，或 `rules_evaluated_per_tick` 异常放大 → CI 失败，必须同提交附决策笔记。`ctx` 无界面基准须标注 CPU/GPU/RAM/OS/电源模式/构建哈希/线程数/种子/是否 release。
 
 ### 9.2 测试与验收清单
 
@@ -910,19 +910,19 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 | 快照（insta） | RON 校验错误文本、A* 路径、事件日志片段、tick trace、`world_hash` 稳定值 | 每次提交 |
 | 因果成对 | 每关系/物种自动生成“触发/阻止/迟到失败”三组场景；狼追鹿+人避险（V1） | 每次提交 |
 | 守恒不变量 | 四本账 + 预留不变量（无孤儿/无重复占用/无泄漏）+ 空间索引不变量（桶内 ID 升序、覆盖层一致）+ 任务账目守恒 | `debug_assert!` + `--audit N` |
-| 重放确定性 | threads 1/8、batch 1/2/5、step-callback、跨进程；双实例逐 tick checksum；阶段 checksum；LOD 切换顺序不同终态哈希一致；跨 `data_hash` 必须失败 | `wb_headless replay/determinism` |
+| 重放确定性 | threads 1/8（1T vs 8T 同哈希，`GATE-03`）、batch 1/2/5、step-callback、跨进程；双实例逐 tick checksum；阶段 checksum；LOD 切换顺序不同终态哈希一致（`GATE-04`）；跨 `data_hash` 必须失败（`GATE-15`） | `wb_headless replay/determinism` |
 | 长跑 | 三种子 20,000 tick；观察者一致性（一直观察 vs 从未观察摘要一致）；LOD 提升/降级一致性；rtsim 与精算边界 | 每晚 + 发布前 |
 | 混沌/故障注入 | 随机命令流 + 随机地形编辑（拆桥/点火/筑墙）+ 随机死亡/出生/LOD 切换/请求风暴；断言不 panic 且不变量成立 | 每晚 + 发布前 |
 | 寻路专项 | 分帧结果与整次 A* 一致；`Unknown` 不产生非法步；“改一格 → 缓存/流场/分区失效”属性测试；命中路线缓存后地形变化仍正确；`alloc_per_step` 零分配 | `wb_path` 测试集 |
 | demo 剧本 | V1（狼追鹿+人避险）、V2（采集→搬运→入仓，满仓拒绝有原因）、V3（拆桥绕行与修桥回归：下一 tick 失效并绕行、修桥后 ≤3 tick 回归）、V4（龙掠城 600 tick + 读档续跑逐字段一致）、V6（300 物种/10,000 规则 2,000 tick 过 `validate` 且在预算内） | `wb_headless scenario --run` |
 
-**验收通过判据**：① `cargo tree -p wb_sim -e normal` 无 Bevy/IO/脚本依赖；② `validate-content` 全过且无未读字段；③ 默认档 1 万格 + 2,000 具名个体 10 Hz 单步 P95 ≤4 ms（目标，按实测记录差距）；④ 同种子 2,000 刻哈希一致、`--threads 1/8` 一致；⑤ 寻路 P95 ≤1.0 ms、`unknown_rate ≤5%`；⑥ 任务账目守恒与预留不变量长跑零违例；⑦ LOD 顺序无关测试通过。
+**验收通过判据**：① `cargo tree -p wb_sim -e normal` 无 Bevy/IO/脚本依赖且 `wb_script` 不出现在任何 crate 依赖（保留名门禁，`〔R0:C-03/CRATE-15、GATE-02/13〕`）；② `validate-content` 全过且无未读字段（`〔R0:C-03/CRATE-03〕`）；③ 默认档 **1024²（1,048,576 格）** + 2,000 具名个体 + 20,000 统计群体（单位）10 Hz 单步 P95 ≤4 ms（峰值；常规 2.32 ms；目标，按实测记录差距，`〔R0:C-04/TIER-02、GATE-09〕`）；④ 同种子 2,000 刻哈希一致、`--threads 1/8` 一致（`GATE-03`）；⑤ 路径 P95 ≤1.0 ms（峰值上限/硬守卫）、常规 0.20–0.40 ms 摊销、`unknown_rate ≤5%`（`〔R0:C-04/GATE-08、DEG-03/04〕`）；⑥ 任务账目守恒与预留不变量长跑零违例；⑦ LOD 顺序无关测试通过（`GATE-04`）；⑧ `wb_headless bench` 指标见 `〔R0:C-04/§4.7〕`（含 `path_backlog`、`deferred_evals`、`speed_achieved`、`backlog_ticks`、`elem_backlog`）。
 
 ### 9.3 避坑清单（时间/实体/AI/寻路合并）
 
 1. 用帧间隔/墙钟/`ElapsedGameTime.Milliseconds` 驱动规则或自动保存（`13-widelands:game.cc:883-886`、`08-dwarfcorp:WorldTime.cs:71`、`02-gaia-maker:manage_planet.rs:79`）→ 固定 tick + 世界钟 + 时间轮。
 2. 倍速放大 dt（`23-thrive` `WorldTimeScale`、`12-mindustry` 可变 delta）→ 只多跑 tick + 上限 + 欠账钳制 + `achieved_speed`。
-3. 每 tick 全量扫描/全图分配（`01-ashfolk:docs/plan.md:48-79`、`20-powder-toy` 热路径 `new char[235KB]`）→ 活跃集 + 脏区 + 分频 + 复用缓冲。
+3. 每 tick 全量扫描/全图分配（`01-ashfolk:docs/plan.md:48-79`；`20-powder-toy:src/simulation/Simulation.cpp:692-702`（700 行 `new char[XRES*YRES]`，612×384=235,008 B，非 3132–3136 的 `flood_water` 调用）→ 活跃集 + 脏区 + 分频 + 复用缓冲。
 4. 同刻全实体触发（无错峰）→ `(stable_id, tick)` 纯函数相位；禁运行时 `rand()%N`。
 5. 时间轮桶宽/回绕不入档；`sleep` 协程做延迟（`28-cultivation-world-sim` 跨月 Task 不取消）→ 定时事件可序列化、带到期与代号。
 6. 相机 LOD 破坏可复现（`06-rim-rs:camera.rs:30-42`）→ 模拟 LOD 由持久状态决定，回放锁档位。
@@ -950,15 +950,13 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 
 ## 10. 开放冲突与重访信号
 
-本册未发现与 `CONFLICT_ADJUDICATION.md` 相抵触的新冲突；以下为需主进程在后续审校中确认的口径/边界（列入 open_conflicts）：
+本册已按 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（19:11 终稿）** 对齐并做 R0 引用补齐（字段 §1.2–1.4、`SystemId` §2.2、分频/时间轮 §2.3、crate §3.1、存档段 §3.4、预算 §4.2/§4.2.1/§4.2.3、类型 TYPE-13/14/15/17/19/31）；原“时间轮桶数”与“流场切片按节点还是按墙钟”两项已分别由 `〔R0-DEC-11、R0:C-02/WHEEL-01〕` 与 `〔R0-DEC-13〕` 关闭，不再列为开放冲突。当前遗留 3 项（open_conflicts = 3）：
 
-1. **时间轮桶数口径**：研究稿 `research-sim-ai-pathfinding-perf.md` §1.3 与初版草案建议 1024 桶；专题 05 P3 与本次裁决口径为 **4096 桶**（覆盖 10.24 年）。本册按 4096 编写；若主进程改回，须同步 `freq.ron`/存档桶宽与 `data_hash`。
-2. **流场切片“按节点数还是按墙钟”**：`prototype`/`Mindustry` 用 `maxUpdate=8 ms` 墙钟；但专题 04 坑 16 与 D-02 要求“固定工作量切片”以免跨机器完成 tick 不同。本册折中为“每 tick 固定节点分片（如 4096 节点）为规则完成条件，墙钟仅作保险上限并在 bench 报告”。若主进程裁定“墙钟只作诊断、不限制完成”，须改 `BudgetCfg` 并把 `flow_fields_built` 纳入 `world_hash` 输入版本。
-3. **LOD“玩家聚焦某聚落”实现**（研究稿 Q-03）：镜头不得改规则档位；若玩家想高保真观察某聚落，本册建议用显式“关注”命令（进命令日志与存档）。这涉及第 05/13/19 册（渲染/UI/性能），待主进程确认命令语义与 UI 入口。
-4. **影响图覆盖薄弱**（T69）：仅有避让势场/文档旁证，参数为 `[设计]` 低置信；若首版实现成本高，可推迟到 P2 并退回简单距离/威胁打分（不影响寻路与 AI 主干）。
-5. **`26-…` 等未实测项**：`03-worlds` “1000 年/秒”、`14-space-station-14` 大气/HTN 实战 P95、`16-veloren` 离屏 NPC 总量均为未验证 `[推断]`；本册引用仅作机制对照，不作验收依据。
+1. **LOD“玩家聚焦某聚落”实现**（研究稿 Q-03，仍开放）：镜头不得改规则档位；若玩家想高保真观察某聚落，本册建议用显式“关注”命令（进命令日志与存档）。这涉及第 05/13/19 册（渲染/UI/性能），待主进程确认命令语义与 UI 入口。
+2. **影响图覆盖薄弱**（T69）：仅有避让势场/文档旁证，参数为 `[设计]` 低置信；若首版实现成本高，可推迟到 P2 并退回简单距离/威胁打分（不影响寻路与 AI 主干）。
+3. **未实测项**：`03-worlds` “1000 年/秒”、`14-space-station-14` 大气/HTN 实战 P95、`16-veloren` 离屏 NPC 总量、2b 元素层 0.50 ms/2048² 1.50 ms、整机 `wb_headless bench`（GAP-P15/P18）等均为 `[推断]/[待实测]`；本册引用仅作机制对照，不作验收依据。
 
-**重访信号**：① 基准显示寻路 P95 >1.0 ms 或长距 `Unknown` 比例升高 → 调 `SLICE_EXPANSIONS`/分区粒度/流场目标集，仍不行再评估 HPA* 粗路线缓存或专用服务器后台发布；② 出现大量 `Stale`/穿墙/走进火 → 检查三类失效源与 `Blockers` 哈希；③ 玩家高频改地形卡帧 → 分区/流场改固定节点分片 + 脏块；④ 分频注册表周期与 04/06/08/13 冲突 → 只改 `frequencies.ron` 并 bump `data_hash`；⑤ 若 L2 跨平台确定性立项 → 把 §4 需求/效用/转向的查表与 Q12 全面定稿并跑 libm 容差对拍；⑥ 若引入 3D 体素/洞穴核心玩法 → `Layer`+稀疏层升级为体素分块 3D `poll` 并保留能力表。
+**重访信号**：① 基准显示寻路常规摊销 >0.40 ms 或峰值 `path_ms_p95 >1.0 ms`、长距 `Unknown` 比例升高 → 先按 `DEG-03/04` 节流/分帧并调 `SLICE_EXPANSIONS`/分区粒度/流场目标集，仍不行再评估 HPA* 粗路线缓存或专用服务器后台发布；② 出现大量 `Stale`/穿墙/走进火 → 检查三类失效源与 `Blockers` 哈希；③ 玩家高频改地形卡帧 → 分区/流场改固定节点分片 + 脏块；④ 分频注册表周期与 04/06/08/13 冲突 → 只改 `wb_data/freq.ron` 并 bump `data_hash`（先走 `〔R0:C-02/§2.3〕` 表）；⑤ 若 L2 跨平台确定性立项 → 把 §4 需求/效用/转向的查表与 Q12 全面定稿并跑 libm 容差对拍；⑥ 若引入 3D 体素/洞穴核心玩法 → `Layer`+稀疏层升级为体素分块 3D `poll` 并保留能力表；⑦ 若 I-01 C-lite 重访通过 → 按 `〔R0:C-03/CRATE-06、C-04/BUD-SCRIPT、GATE-13〕` 建 `wb_script` 并补 `prototype/script-bench`；⑧ 若 `2048²` 2b 或整机基准实测超 `〔R0:C-04/STG-*〕` 设计值 → 走 R0 §5.3 变更流程调数不改行号。
 
 ---
 
@@ -968,40 +966,40 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 
 | # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
 |---|---|---|---|---|
-| M1 | 冻结 `TimeConfig` + 8 阶段骨架 + 常量表 | `TICK_HZ=10`、`DAY_TICKS=240`、`YEAR_TICKS=400`、速度档 `[1,2,4,8,16]`、阶段表 `reads/writes/budget` | `01-ashfolk:tick.ts:1-3`；`06-rim-rs:sim.rs:729-882`；草案 13 §1.4 | 1 人日/低 |
+| M1 | 冻结 `TimeConfig` + 8 阶段骨架 + 常量表 | `TICK_HZ=10`（100 ms）、`YEAR_TICKS=400`、`SEASON_TICKS=100`、`MONTH_TICKS=40`（账期月）、`DAY_TICKS=240`（仅相位/光照）、速度档 `[1,2,4,8,16]`、8 阶段表（名称/预算逐字取 `〔R0:C-02/STAGE-*、C-04/STG-*〕`） | `〔R0:C-02/§2.1、C-04/STG-SUM〕`；`01-ashfolk:tick.ts:1-3`；`06-rim-rs:sim.rs:729-882` | 1 人日/低 |
 | M2 | 固定步双时钟 `advance` + 命令队列 | §1.2 伪代码；`cmd{seq,epoch,kind}`、去重/校验、失败仅告警；`achieved_speed` | `01-ashfolk:simulation.ts:578-659`；`06-rim-rs:sim.rs:654-682`；`13-widelands:cmd_queue.h:53-73` | 2 人日/中 |
-| M3 | 分频注册表 + 哈希/取模相位 | `FreqSpec/due` + `wb_data/frequencies.ron` + `data_hash`；相位纯函数 | `06-rim-rs:hash.rs:8-39`、`sim.rs:1356-1460`；`16-veloren:npc_ai/mod.rs:97` | 1.5 人日/中 |
-| M4 | 4096 桶时间轮 + `TimedKind` | §1.5；桶/溢出/序列号入档；取消墓碑；同键合并 | `13-widelands:cmd_queue.cc:73-129`；`07-keeperrl:time_queue.h:49-74` | 2 人日/中 |
+| M3 | 分频注册表 + 哈希/取模相位 | `FreqSpec/due`（`variant`/`Hash(u32 salt)`/`phase_in_step 1..=8`/`budget_key`）+ `wb_data/freq.ron` + `data_hash`；`SystemId` 数值只取 `〔R0:C-02/§2.2〕`（含 `PATH_TIE` 0x008E 等；不自造） | `〔R0:C-02/§2.2–§2.3〕`；`06-rim-rs:hash.rs:8-39`、`sim.rs:1356-1460`；`16-veloren:npc_ai/mod.rs:97` | 1.5 人日/中 |
+| M4 | 4096 桶时间轮 + `ScheduledOp` | §1.5；`WHEEL_BUCKETS=4096`；桶数组不单独存档、由段 16C `ScheduledOp` 按 `due_tick % 4096` 重建；`serial` 单调入档；取消墓碑；同键合并 | `〔R0:C-02/WHEEL-01、C-03/SAVE-16〕`；`13-widelands:cmd_queue.cc:73-129`；`07-keeperrl:time_queue.h:49-74` | 2 人日/中 |
 | M5 | 预算续跑基础设施 | `Budgeted/Resumable`；固定节点分片；接入 1–2 个最重系统 | `14:AtmosphereSystem.Processing.cs:620,682,700`；`33:ZhuluYearDriverPatch.cs:19-149` | 3 人日/中 |
 | M6 | 实体双轨 ID + `Table<T>` + 热列/旁表 | `Handle{idx,gen}`、`PermId(u64)`、`Roster/Fauna/SideTable`、`DeferredOps`、`kill_entity` 唯一入口 | `24-alien` 稳定 ID；`16-veloren:actor.rs:43`；`23-thrive:WorldSimulation.cs:447,822` | 3–4 人日/中 |
 | M7 | 四档 LOD + 持久分区 + 提升/降级三闸门 | `tier` 列入档、迟滞、守恒断言、`TierChanged` 事实；镜头不动规则 | `16-veloren:tick.rs:521-537,653-670`；反例 `06-rim-rs:camera.rs:30-42` | 3–5 人日/中高 |
 | M8 | 个体心智内核（需求/Thought/技能/信念/Intent） | 千分比/Q12；阈值表；Thought 可逆；Belief ≤32；抢占表 0–4；`reason`/`think_trail` | `36-df-structures:df.personality.xml:1326-1414`；`08-dwarfcorp:DwarfThoughts.cs:58-66` | 3–5 人日/低中 |
-| M9 | `AgentFacts → Selector → Job → Driver → Reservation` 五件套 | 效用/权重选择 + 纯数据 Job 阶段枚举 + JobKind 分桶 driver + 三件套预留；`(owner, job_id)` 释放；先匹配后移除 | `06-rim-rs:think.rs:48-97,288-314`、`work.rs:129-173`、`reservation.rs:48-348`；`07-keeperrl:monster_ai.cpp:1224-1262`；`01-ashfolk:job.ts:77-84` | 5–8 人日/中高 |
+| M9 | `AgentFacts → Selector → Job → Driver → Reservation` 五件套 | 效用/权重选择 + 纯数据 Job（`JobStep` 8 变体）+ JobKind 分桶 driver + 声明式预留（`Reservation` 六类，`RESERVE_TTL=400`，16 tick `JOB_CYCLE` 巡检）+ `(owner, job_id)` 对称释放 + 先匹配后移除；权重表按 I-02 B0 入 `wb_data` `weights.ron` | `〔R0:C-03/TYPE-31、C-02/SYS-0034/0053/0066、R0-DEC-12〕`； `06-rim-rs:think.rs:48-97,288-314`、`work.rs:129-173`、`reservation.rs:48-348`；`07-keeperrl:monster_ai.cpp:1224-1262`；`01-ashfolk:job.ts:77-84` | 5–8 人日/中高 |
 | M10 | `wb_path` crate：`PassGrid`、8×8 CSR 空间桶、位图、占用表 | `SpatialIndex`、`BlockPresence`、`Occupancy`、排序输出、覆盖层重建阈值 | 草案 09 §2；`24-alien:ObjectGrid.cuh:62-63`、`OccupancyGrid.cuh:11,24-29`；`prototype/sim-core/src/spatial.rs` | 3–5 人日/中 |
 | M11 | 局部 A* `poll(64)` + 三态 + 预算 384/2048 | 整数代价、octile、`Node` 全序、`DIR8`、穿角、`stamp/epoch`、`Unknown≠No` | `06-rim-rs:path.rs:14,71,218,350-355`；`16-veloren:astar.rs:47,158`；`prototype/sim-core/src/path.rs:132,151,244` | 4–6 人日/中 |
-| M12 | `PathQueue` + 失败降级梯 + `BlockedReason` | 4 桶、1 ms/tick、每实体 ≤1、退避/黑名单、调试面板 | 研究稿 §4.9；`14:PathfindingSystem.cs:71,78,123`；`01-ashfolk:movement.ts` 的 `futileReplans` | 4–6 人日/中 |
-| M13 | 确定性测试基线 | 同种子两次/`--threads 1,8`/batch 1,2,5/双实例/跨进程；周期 StateHash；`alloc_per_step==0` | `17-project-alice:tests/determinism_tests.cpp:95-119`、`system_state.cpp:5592-5627`；`13-widelands:game.h:67-107` | 2–3 人日/低 |
+| M12 | `PathQueue` + 失败降级梯 + `BlockedReason` | 4 桶、`BUD-PATH` 常规 0.20–0.40 ms 摊销/规划峰值 0.50 ms/1.0 ms 峰值上限硬守卫、每实体 ≤1、退避/黑名单、`path_backlog`、调试面板 | `〔R0:C-04/STG-4P、BUD-PATH、GATE-08、DEG-03/04〕`；`14:PathfindingSystem.cs:71,78,123`；`01-ashfolk:movement.ts` 的 `futileReplans` | 4–6 人日/中 |
+| M13 | 确定性测试基线 | 同种子两次/`--threads 1,8`（1T vs 8T 同哈希，GATE-03）/batch 1,2,5/双实例/跨进程；每 50 tick StateHash（`SYS-0086`）；`alloc_per_step==0`（GATE-07） | `〔R0:C-04/GATE-03/07/15〕`； `17-project-alice:tests/determinism_tests.cpp:95-119`、`system_state.cpp:5592-5627`；`13-widelands:game.h:67-107` | 2–3 人日/低 |
 
 ### Should（P1，首个可玩版本内）
 
 | # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
 |---|---|---|---|---|
 | S1 | 32×32 分区连通 + Portal 粗图 + 粗路线缓存 | §8.5；分区 rev 懒重算；Portal ≤4；段内 256 预算；近似标注 | `06-rim-rs:region.rs:22,152,202,442`；`12-mindustry:ControlPathfinder.java:88`；`01-ashfolk:land-areas.ts:499` | 5–8 人日/中高 |
-| S2 | 反向流场发布器 + 共享目标集 | §8.6；固定节点分片；`Arc<FlowField>`；`FLOW_CACHE_MAX=8`；查询复核 `grid.step` | `12-mindustry:Pathfinder.java:26,28,111,217,545`；原型 `path.rs:273,292` | 4–6 人日/中 |
+| S2 | 反向流场发布器 + 共享目标集 | §8.6；固定节点分片（完成 tick 由节点数决定，`〔R0-DEC-13〕`）；`Arc<FlowField>`；`FLOW_CACHE_MAX=8`；查询复核 `grid.step` | `12-mindustry:Pathfinder.java:26,28,111,217,545`；原型 `path.rs:273,292` | 4–6 人日/中 |
 | S3 | 动态障碍与三类失效源 | §8.8；`Chunk.rev`/`Blockers.hash`/`RouteKnowledge.v`；`RouteCache` 校验；派生不入档 | `14:PathfindingSystem.cs:227`；`35-dfhack:MapCache.h:332-336`；`36-df-structures:df.world.xml:717` | 4–6 人日/高 |
 | S4 | 宏观人生事件系统（补五件事） | 注册式 `LifeEvent`；冷却/互斥/候选索引/每周期 N=1/`parent_event_id`；事件史先写后执行 | `27-neighborly:systems.py:782-835`、`life_event.py:288-331`；`plugins/default_events.py:607-725`（反例） | 4–6 人日/中 |
 | S5 | 有界匹配 + 小队/派系触发器 | 每桶 ≤20 匈牙利 + 代价堆；`Squad/Order` 轮转；触发器表 + 冷却 | `09-goblin-camp:JobManager.cpp:376-518`、`Squad.hpp:31-52`；`07-keeperrl:village_behaviour.cpp:169-256` | 4–6 人日/中 |
-| S6 | 数据驱动规则 DSL + 行为模板 + `validate()` | `RuleDef/Condition/Effect` 闭合枚举；`ev_index/tag_index/pair_cache`；标签位集；覆盖率体检 | `research-content-creature-rules.md` §3–4；`14-space-station-14:EntityEventBus.Directed.cs:533,562`；`07-keeperrl:effect_type.h:435-543` | 4–6 人日/中 |
+| S6 | 数据驱动规则 DSL + 行为模板 + `validate()`（I-01 B adopted；I-02 B0 权重表） | `RuleDef/Condition/Effect` 闭合枚举；`weights.ron`；`ev_index/tag_index/pair_cache`；标签位集；覆盖率体检；不建 `wb_script` | `〔R0:C-03/CRATE-03、§3.1.1、R0-DEC-12〕`； `research-content-creature-rules.md` §3–4；`14-space-station-14:EntityEventBus.Directed.cs:533,562`；`07-keeperrl:effect_type.h:435-543` | 4–6 人日/中 |
 | S7 | 影响图 + Context Steering 12 方向 | 粗格 i16 双缓冲、事件写入、衰减；只打分/steering | `15-ss14-docs:npcs.md:113-114`；`12-mindustry` `AvoidanceProcess`；`18-cataclysm-dda:scent_map.cpp:59,81` | 3–5 人日/中高（低置信） |
 | S8 | `KnownGrid` 个人知识 + 多 Z 稀疏层 | 已知桥/路/火/分区；`Layer` 6 层 + `Transfer`；Cave/Sky 稀疏 | 草案 09 §9；`07-keeperrl` `KnownTiles`；`08-dwarfcorp:MoveType.cs:9` | 5–8 人日/中 |
-| S9 | 脚本层 L0 数据 DSL，L1 沙箱后置 | `wb_script` 仅依赖 `wb_core+wb_api`；`OnThink/OnEvent`；只读 `Observation`→白名单 `Intent`；失败回退原生 | `14:HTN`/`13-widelands` 生产 DSL 对照；`research-content-creature-rules.md` §3.2 | L0 1–2 人日；L1 5–10 人日/高 |
+| S9 | 数据 DSL + I-02 B0 权重表（I-01 B adopted；`wb_script` 保留不建） | 行为/规则以 RON `RuleDef` 数据 DSL + `weights.ron` 承载；仅 `wb_api` 端口预留 `Observation`/`Intent`/`HookHost`；L1 沙箱脚本（`wb_script`/VM）deferred，不建 crate、不公开 ABI；若 C-lite 重访通过再按 §5.7 表约束实现 | `〔R0:C-03/CRATE-06、§3.1.1、C-02/SYS-0004、C-04/BUD-SCRIPT/GATE-13、R0-DEC-12〕`；`research-content-creature-rules.md` §3.2；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md` | L0/B0 1–2 人日；L1 5–10 人日/高（deferred） |
 | S10 | 调试可观测面 | `think_trail`、任务账目、心情来源、`BlockedReason`、`path_bench`、`--tier-bench`、`--content` | `06-rim-rs` `--play`；`33-zhulu-rebuild:KingdomStateVm.cs` `MainReason/DetailedFormula` | 2–3 人日/低 |
 
 ### Nice（P2，按需/实验）
 
 | # | 动作 | 说明 |
 |---|---|---|
-| N1 | 关键个体 HTN 可选模块 | 后台 4 ms 队列、≤128 配额、显式栈回滚、计划/黑板入档（`14:HTNPlanJob.cs:39-60`、`HTNSystem.cs:26,178,342`）；先有 M8–M9 |
+| N1 | 关键个体 HTN 可选模块 | `HTN` `SYS-0033`（阶段 4，`BUD-PLAN`）；后台 4 ms 队列、≤128 配额、显式栈回滚、计划/黑板入档（`14:HTNPlanJob.cs:39-60`、`HTNSystem.cs:26,178,342`）；先有 M8–M9（`〔R0:C-02/SYS-0033〕`） |
 | N2 | 局部行为树壳 | 仅对“动作序列需 running/并行/重试”的小片段使用，执行状态必须进 Job 阶段/黑板 |
 | N3 | 宏层“无事件跳期”原型（默认关） | 仅 `Aggregated` 区域；TICK_TRIGGERS 保护 + 计数器补偿；先写“跳过 vs 逐刻”等价测试（`35-dfhack:timestream.cpp:100-135,731-755`） |
 | N4 | HPA* 粗路线缓存与误差上界 CI | 32×32 分区上 LRU + Dijkstra 对拍 1.5×/1.2×；观察器标“近似” |
@@ -1024,7 +1022,9 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
    - 主题：**实体表示、LOD 持久分区与脚本/决策边界**——场层/实体层/视图层三层混合；`Handle{idx,gen}`+`PermId` 双轨与 `Table<T>`；`DeferredOps`+`kill_entity` 唯一入口；四档 LOD 只由模拟状态决定、切换迟滞、三闸门、累计 dt 与离散概率、积分补结等价性；脚本层只依赖 `wb_core+wb_api`，只读 `Observation`→白名单 `Intent`，四类扩展面，不进每 tick 热路径；影响图只打分不进寻路代价。
    - 对应裁决：C-03、C-04、D-02、D-03、D-09。
 
-**其他可沉淀要点**：若主进程合并为总纲条目，建议在 00 总纲/02 章登记：`SystemId` 总表、`freq.ron` 周期表、时间轮桶宽（4096）与 `data_hash` 关系；在 05 章登记本期 §4/§5/§7 的字段与校验门；在 09 章登记 §8 的参数表与 `BlockedReason` 枚举；在 13/14 章登记 §9 的预算/门槛/demo V1–V6。
+**R0 v0.2 对齐说明**：上述两篇 Note 草稿已同步修订为引用 `CONTRACTS-R0.md` v0.2（`〔R0:…〕`、`SystemId` 全表、`freq.ron`、4096 桶时间轮与 16C 重建、`derive_seed` 固定 `SaltTag`、`TYPE-14/17/31`、`SAVE-07..18`、`R0-DEC-09/11/12/13`、I-01 B / I-02 B0、L1/GATE-03 口径），修订后重跑 verify 为 `ok`。
+
+**其他可沉淀要点**：若主进程合并为总纲条目，建议在 00 总纲/02 章登记：`SystemId` 总表、`freq.ron` 周期表、时间轮桶宽（4096）与 `data_hash` 关系；在 05 章登记本期 §4/§5/§7 的字段与校验门（`Intent`/`Observation` 逐字引 `〔R0:C-03/TYPE-13/14〕`）；在 09 章登记 §8 的参数表与 `BlockedReason` 枚举（`JobStep`/`Reservation` 引 `〔R0:C-03/TYPE-31〕`）；在 13/14 章登记 §9 的预算/门槛/demo V1–V6（预算逐字引 `〔R0:C-04/STG-*、GATE-*、DEG-*〕`，不得再引旧 PB 九行）。
 
 ---
 
@@ -1039,13 +1039,17 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 - `synthesis/themes/12-save-determinism-replay.md`（C12-01…C12-12、D12-03/D12-08、A9 分频/累计 dt、确定性回归矩阵）
 
 **蓝图研究/裁决/原型**
+- `synthesis/blueprint/CONTRACTS-R0.md`（**v0.2，2026-12-17 19:11 终稿，唯一权威**：C-01 字段/16 B/STATE/FLAG/W-01/W-02、C-02 8 阶段/`SystemId` 全表/`freq.ron`/WHEEL-01 4096 桶/`derive_seed`、C-03 CRATE-01..14/TYPE-01..34/ID-01..06/SAVE-00..22、C-04 常规/峰值预算/`DEG-*`/`GATE-*`、§6.1 `R0-DEC-01..13`）
+- `synthesis/blueprint/r0-v02-changes.md`、`synthesis/qa/volumes-review-round1.md`（本轮 VR-02/05…18 对齐依据）
+- `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`、`synthesis/ideas/I-02-tiny-decision-models/verdict.md`（I-01 B / I-02 B0 裁决）
 - `synthesis/CONFLICT_ADJUDICATION.md`（A-03、C-01…C-04、D-02、D-03、D-06、D-09、D-10、DR-05）
 - `synthesis/blueprint/SHARED_CONTEXT.md`（§1、§5–§8）
 - `synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§1.3 tick 模型、§1.4 确定性、§1.5 线程、§2 实体/LOD、§3 AI、§4 寻路、§5 性能、§6 测试、§7 SA-01…SA-46）
 - `synthesis/blueprint/research-content-creature-rules.md`（§3 规则 DSL、§4 交互矩阵、§6 内容校验、§7 性能估算）
 - `synthesis/blueprint/ext-research-sim-foundations.md`（§4.2 `pathfinding 4.17` 仅对拍、§5 空间索引、§6.4 浮点确定性）
 - `synthesis/blueprint/prototype-results.md`（CA、空间哈希、A* 长/短距、流场、调度 D、存档、RNG 实测数字与 `[待验证]` 清单）
-- `synthesis/blueprint/PERF_BUDGET.md`（性能数字唯一来源：逻辑预算=固定工作量、墙钟仅遥测；EV-P01…EV-P16 实测汇总与 `[待实测]` 清单）
+- `synthesis/blueprint/PERF_BUDGET.md`（性能数字唯一来源 v1.0：逻辑预算=固定工作量、墙钟仅遥测/降级触发；EV-P01…EV-P16 实测汇总与 `[待实测]` 清单；**其 §3.3 九行阶段分配已按 `〔R0:C-04/§4.2.1〕` 重分配，旧口径 deprecated**）
+- `synthesis/blueprint/evidence-ledger.md`（v1.1，EV-P01…EV-P16 已合入 §7.2）
 - `synthesis/TERMINOLOGY_GLOSSARY.md`（T01–T16、T53–T71、T87–T100、K2 禁止混用词对）
 - 草案（只读参考）：`05-生物与神话生物AI.md`（统一循环、感知、效用、抢占）、`09-寻路与空间索引.md`（常量、CSR、A*、流场、分区、缓存、KnownGrid）、`13-性能工程与基准.md`（预算表、阶段分解、活跃块、分频）
 

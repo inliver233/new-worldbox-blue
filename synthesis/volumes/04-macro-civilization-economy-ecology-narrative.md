@@ -152,9 +152,9 @@ wb_app / wb_headless (L4: 装配/视图/无头 CLI；依赖不含 wb_script)
 
 ### 2.1 原则：具名名册 + 派生聚合，不做逐格人口群对象
 
-**结论（C1）**：所有居民（默认 2,000 具名 + 20,000 有 ID 抽象乡民）都是名册条目；`Settlement.derived.members: BTreeSet<PersonId>`、`Realm` 只引用 `SettlementId/PersonId`；`population == members.len()`、库存汇总 `Σ custody.held`、劳动力 = 名册派生，均只经 `recompute`/`panel()` 读取（`草案:08-文明经济与政权.md:23-50`）。不建立 `03-worlds` 式每格 `CellGroup`（其作者自述“没有个体人口”，`reports/03-worlds/REPORT.md:295`），也不建立 `16-veloren` 式独立离屏表（本作没有区块卸载，玩家可随时缩放任意格；且其存档版本不符即清空 NPC，与迁移要求相反）。`18-cataclysm-dda:src/horde_entity.h:18-45` 的离屏代理与 `36-df-structures:df.region.xml:449-466` 的人口直方图只作为“离线摘要器”的参考，不作为运行态。
+**结论（C1）**：人口分两层——默认档 2,000 具名个体（`PersonId` 名册行）＋ 20,000 **统计群体（单位）**（聚合层、无个体名册行；压力档为 200,000 抽象人口，`〔R0:C-04/TIER-02/04〕`）；具名个体是名册条目；`Settlement.derived.members: BTreeSet<PersonId>`、`Realm` 只引用 `SettlementId/PersonId`；`population == members.len()`、库存汇总 `Σ custody.held`、劳动力 = 名册派生，均只经 `recompute`/`panel()` 读取（`草案:08-文明经济与政权.md:23-50`）。不建立 `03-worlds` 式每格 `CellGroup`（其作者自述“没有个体人口”，`reports/03-worlds/REPORT.md:295`），也不建立 `16-veloren` 式独立离屏表（本作没有区块卸载，玩家可随时缩放任意格；且其存档版本不符即清空 NPC，与迁移要求相反）。`18-cataclysm-dda:src/horde_entity.h:18-45` 的离屏代理与 `36-df-structures:df.region.xml:449-466` 的人口直方图只作为“离线摘要器”的参考，不作为运行态。
 
-**为什么**：产品承诺是“每个生物/人都有自己的理由，可点开查一生”；政权、军队、议案、继承、战争伤亡都必须指向真实 `PersonId`，否则叙事空心化。**代价**：名册存储/更新比格级聚合贵；所有派生量必须有 `recompute` 守卫测试；2 万抽象乡民只参加聚落/政权聚合与抽样事件，不逐人跑 LifeEvent 全量（每季按 `person_id % 4` 抽具名与精英；抽象乡民按聚落成批事件，写聚落级 `Fact`，需要时“晋升”为具名）。
+**为什么**：产品承诺是“每个生物/人都有自己的理由，可点开查一生”；政权、军队、议案、继承、战争伤亡都必须指向真实 `PersonId`，否则叙事空心化。**代价**：名册存储/更新比格级聚合贵；所有派生量必须有 `recompute` 守卫测试；统计群体不建个体名册行、只参加聚落/政权聚合与抽样事件，不逐人跑 LifeEvent 全量（每季按 `person_id % 4` 对具名/精英抽样；统计群体按聚落成批写聚落级 `Fact`；压力档抽象人口同此口径并在 HUD 显式标注）。
 
 ### 2.2 核心数据结构（Rust 草图，可直接转代码）
 
@@ -255,7 +255,7 @@ fn territory_dijkstra(seeds: &[(SettlementId, Cell, u8 /*r0*/)], world: &World) 
 
 **局部重算（事件驱动，绝不每 tick 全图）**：地形代价变化 → 登记本格/邻格所属聚落；聚落新建/消亡/改归属/半径变化 → 取新旧影响范围 + 一格接边范围，递归纳入可能互相影响的聚落，只清空并重算这组聚落的旧属地。每次写 `Fact::TerritoryRecompute{recompute_count, visited_cells, border_len, affected}`；测试断言 `重算聚落数 ≤ 直接受影响聚落数 × 常数`（草案 08 §10）。密集城市群可能整组重算，这是已知代价，需 `TerritoryStats` 监控。
 
-**内存与存储口径（重要，见 §10 O-04-01）**：热层 16 B 已含 `owner u32`；`TerritoryField` 是暖层 `TerritoryChunk`（按 32×32 块懒分配，`dist u8 + settlement_owner u32 = 5 B/格`）：1024² 若所有块都分配为 +5 MiB、2048² 为 +20 MiB，仍在 `PERF_BUDGET.md` §3.1 的 512 MiB/1 GiB 预算内，但该文件的内存列目前只列了 `grazed+recover` 2 B 与元素 4 B，未把 5 B 列进合计列（正文提及）。**建议**：`settlement_owner` 入档并进 `world_hash`，`dist` 作为派生缓存**不落盘、读档重算**（生成/读档一次全量 Dijkstra ≈ 百万格级，可接受 `[待验证]`）；由此哈希与存档体积只多 `settlement_owner` 的 4 B/占用格。主进程需在 `PERF_BUDGET.md` 与 D-01 中确认此口径（INBOX vol-04 条目）。
+**内存与存储口径（O-04-01 已由 R0 v0.2 关闭；〔R0:C-01/W-03、C-01/D-06、C-04/MEM-*〕）**：热层 16 B/格已含 `owner u32`（`C-01/H-12`）；`TerritoryChunk` 为可选暖层（仅聚落块分配，**5 B/格** = `settlement_owner u32` + `dist u8`；`C-01/W-03`）。**仅 `settlement_owner` 入档（段 18B）并进 `world_hash`；`dist` 为传播距离缓存，不入档、不入哈希（`C-01/D-06`），读档/聚落变化后重算**（生成/读档一次全量 Dijkstra ≈ 百万格级，可接受 `[待验证]`）。`C-04/MEM-01…04` 表列热/暖(`grazed+recover`)/元素/冷层；5 B/格领土暖层按 `C-04/MEM` 引言“仅聚落块”另计（全分配 1024² +5 MiB、2048² +20 MiB，仍在 512 MiB / 1 GiB 上限内）。`world_hash` 覆盖范围见 `C-01` 存档口径与 `C-04/GATE-06`。
 
 **省份 / 文化 / 宗教 / 聚落选址的派生层**：用 `25-fantasy-map-generator` 的“统一 `FlatQueue` 最小堆 + 每格边际成本 + 总预算”`grow` 内核（专题 08 P2；`25-fantasy-map-generator:src/model/political/states-generator.ts:456-522`、`25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080`），但**只作为低频派生层生成器**，不抢 `owner`/`settlement_owner` 语义：
 - 省份：在**聚落图**（节点=聚落，边=道路/邻接）上以省为单位划分，`Province` 只存 `settlements: BTreeSet` 与引用；省界由 `settlement_owner` + `Province.settlements` 派生；省形态自增强 +10；新省只能由议案/任命总督触发。
@@ -363,13 +363,13 @@ fn add_opinion(a: RealmId, b: RealmId, cause: Cause, amount: i16) {
 
 ### 2.6 战争与和约：真实人、真实粮、唯一 `kill`
 
-**结论（C8）**：动员从各聚落按 `(16..=50 岁) 且 health > 50` 抽 60%、至少 3 人，全部写进 `Army.roster: Vec<PersonId>`；补给每 40 tick 从首都粮仓真实扣（走 `custody::transfer`），断粮降战力/撤退/饿死走唯一 `kill` 入口；接触战是抽象轮次，但只对真实成员抽人扣血（草案 08 §8）。
+**结论（C8）**：动员从各聚落按 `(16..=50 岁) 且 health > 50` 抽 60%、至少 3 人，全部写进 `Army.roster: Vec<PersonId>`；补给每 40 tick 从首都粮仓真实扣（走 `custody::transfer`，阶段 6 `CUSTODY` 0x0051），断粮降战力/撤退/饿死走唯一 `kill` 入口；接触战是抽象轮次，但只对真实成员抽人扣血（草案 08 §8）。按 R0：**战斗结算/伤害/死亡属阶段 6 `Phase::Move` 的 `COMBAT`（0x0052，周期 1）；战争评估/动员/和谈属阶段 7 `Phase::Cycle` 的 `WAR`（0x006B，周期 40）与 `DIPLOMACY`/`TREATY`**——旧 `BATTLE` 单号已废弃（`〔R0:C-02/SYS-0052/006B、C-02/ALIAS〕`）。
 
 ```text
-// 草案 08 §8 resolve_round；每 20 tick（=2 s）一轮；只在 Battle 活跃格
+// 草案 08 §8 resolve_round；由阶段 6 COMBAT(0x0052) 按 Battle 状态每 20 tick（=2 s）推进一轮；只在 Battle 活跃格
 fn resolve_round(bid: BattleId) {
     let r = battles[bid].round;
-    let mut rng = stream(seed, SystemId::BATTLE, bid.raw(), tick, r);
+    let mut rng = stream(seed, SystemId::COMBAT, bid.raw(), tick, r);   // R0: COMBAT 0x0052（阶段 6）
     for side in [Attacker, Defender] {
         let foes: Vec<PersonId> = alive(other(side));         // PersonId 升序（稳定）
         if foes.is_empty() { continue }
@@ -419,7 +419,7 @@ fn trade_diffusion(route: RouteId, at: SettlementId) {
 ```
 
 - **文化定义**：`Culture` 只是数据对象（名称/语言/颜色/称号/`NameBase`），不存逐格文化场；knowledge/discoveries 不随 `Culture` 存，归 `Person` 技能与政权 `TechState`（避免 `03-worlds` 文化 `Merge/Unmerge` 不守恒，`reports/03-worlds/SUMMARY.md:26`）。
-- **宗教机构化（可选，默认关）**：`Religion{kind, parent, expansion, doctrine_tags}`；传教/改宗只由议案、使节、交付回执、圣地朝圣触发；异端只在“信仰边界聚落”生成并带冷却；扩张在**聚落图/路线图**上按 `grow` 内核计算（不逐格扩散）；`FaithExpansion ∈ {Global, State, Culture}` 限定可触达聚落（FMG 三值）。`Religion.members` 与 `Person.faith` 只能有一个写入口（哲学上 `Person.faith` 为准，`members` 为可校验缓存）。
+- **宗教机构化（可选，默认关）**：`Religion{kind, parent, expansion, doctrine_tags}`；传教/改宗只由议案、使节、交付回执、圣地朝圣触发；异端只在“信仰边界聚落”生成并带冷却；扩张在**聚落图/路线图**上按 `grow` 内核计算（不逐格扩散）；`FaithExpansion ∈ {Global, State, Culture}` 限定可触达聚落（FMG 三值）。`Religion.members` 与 `Person.faith` 只能有一个写入口（哲学上 `Person.faith` 为准，`members` 为可校验缓存）。**按 `R0-DEC-06`/〔R0:C-02/SYS-006E、C-03/SAVE-16〕：信仰结算 owner＝21 章 `FAITH` 系统（阶段 7、周期 40、`IdMod(faith_id)`、`BUD-CYC`）；08 章只引用/读结算事实，`FaithState` 入段 16D；文化扩散归 `CULTURE`（0x006D，阶段 7、周期 40）。**
 - **语言**：不实现完整语法/音变系统；每文化一份 `NameBase`（音节词库 + 连写/音变规则 + 3–5 词缀）+ 可选方言变体（`divergence_tick`，只影响 `NameBaseId` 选择）。`03-worlds` 程序化语言“一次性整格替换、无演化”（`reports/03-worlds/SUMMARY.md` 避坑 24）证明投入产出低。
 - **文化/信仰覆盖层**：只在 `Overlay` 刷新（16–40 tick 或按需），只读派生；与行政边界不重合是预期行为，UI 需给出图例说明。
 
@@ -443,7 +443,7 @@ def name_object(kind, id, base_id, ctx) -> (String, Meaning):
 ```
 
 - **参数（FMG 默认，起步只取前 5 项）**：pattern 权重 `modifier-generic 40 / owner-generic 35 / generic-of 10 / compound 8 / feature 3 / relative 5 / proper 0`；`CAPITAL_ROOT 0.2`（国名 20% 取首都词根）；`NEIGHBOR_SHARE 40`（40% 借用邻国/邻文化词根制造边界感）；`MIN_NAME 3`；`TRIES 12`、`LAND_TRIES 48`；`NUMBERED 0.12`。
-- **确定性**：`FMG` 用 FNV-1a + mulberry32 的 `seededRandom(f"{base.id}|{pattern}|{tokens}|{salt}")`；本作统一改为 `stream(seed, SystemId::NAMING, kind_id*2^20 + object_id, salt)`，**不消耗全局 PRNG**（反例：`25-fantasy-map-generator` 首行 `Math.random = Alea(seed)`，`reports/25-fantasy-map-generator/SUMMARY.md:88`；`33-zhulu-rebuild` 中文命名用 FNV 稳定映射避开 Unity 全局随机，`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40`）。
+- **确定性**：`FMG` 用 FNV-1a + mulberry32 的 `seededRandom(f"{base.id}|{pattern}|{tokens}|{salt}")`；本作统一改为 `stream(world_seed, SystemId::NAMING (0x0083), entity = kind_id*2^20 + object_id, tick = Tick(0), salt = SaltTag::NameSalt(salt) as u64)`（`〔R0:C-02/SYS-0083、HASH-01〕`；`NAMING` 事件驱动，阶段 8 `Event`），**不消耗全局 PRNG**（反例：`25-fantasy-map-generator` 首行 `Math.random = Alea(seed)`，`reports/25-fantasy-map-generator/SUMMARY.md:88`；`33-zhulu-rebuild` 中文命名用 FNV 稳定映射避开 Unity 全局随机，`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40`）。
 - **最低可行内容**：2 个 `NameBase`（“音节词库型”先做 english/chinese 两类最小 lexicon，“模板型”中文姓+字辈/年号/国号）；15–25 个 `ConceptId`；每文化 100 词。80 个词库/426 概念是内容成本而非技术成本，后补。
 - **级联改名**：被征服聚落可按征服者 `NameBase` 重拼（简化 beam 5 候选，N1）；`Meaning.owner/after` 保留原义，历史事件记旧名；`Meaning` 独立于 `name` 保存，改名只换渲染、不扰动其他随机流（专题 08 N1；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:91-98`）。`NameBase` 继承链加载期展平并校验 id 存在，防旧档 `culture.name_base` 失配。
 
@@ -452,7 +452,7 @@ def name_object(kind, id, base_id, ctx) -> (String, Meaning):
 | 维度 | 具名名册 + 派生聚合（首选） | 格级 `CellGroup` 聚合 | 独立离屏表 Loaded/Simulated | 混合 LOD（玩家关注区具名、远区摘要） |
 |---|---|---|---|---|
 | 与“点开查一生”一致 | ✓ 唯一完全一致 | ✗ 无个体 | ✓ 有身份但跨表 | ✓（须 ID 协议） |
-| 1024² 以内成本 | ✓ 2,000 具名 + 2 万抽象乡民可承载 | ⚠️ 有人的格数×字典 | ⚠️ 双模型同步 | ⚠️ 降级丢状态风险 |
+| 1024² 以内成本 | ✓ 2,000 具名 + 20,000 统计群体可承载（`〔R0:C-04/TIER-02〕`） | ⚠️ 有人的格数×字典 | ⚠️ 双模型同步 | ⚠️ 降级丢状态风险 |
 | 确定性/存档 | ✓ 单一名册、稳定 ID | ✓ 但无叙事 | ✗ 版本不符即清空（Veloren 教训） | ⚠️ 需定义可丢弃字段白名单 |
 | 适用边界 | 默认 512²–2048² | 仅离线快进/摘要模拟器 | 仅 RPG 式区块卸载 | 仅 2048² 压力档（N5） |
 
@@ -495,12 +495,12 @@ def name_object(kind, id, base_id, ctx) -> (String, Meaning):
 
 | 层 | 内容 | 关键机制 | 何时启用（里程碑） | 预算/周期 |
 |---|---|---|---|---|
-| **T0** | 库存与补货 | `floor/target/ceiling`、`held/reserved/free`、四条 `trusted_inbound` 过滤、`RecipeDef`+`RecipeState`、最低库存派单 `plan_restock`、按人配额 `distribute_food`、饥荒状态机、救济 | M9 即有（草案 08 §2） | ≤0.10 ms/40 tick/聚落 `[推断]` |
-| **T1** | 每聚落市场与价格 | 16 商品定长 `GoodMap`；Q12 定点 `price`/`ema_price`/`confidence`；`exp_pb/act_pb` 双概率出清；`DELAY=0.1`；需求看昨日价；消费 2 层（生存/发展） | M10（有剩余产品与跨聚落贸易时） | ≤0.05 ms/40 tick（≤200 市场） |
+| **T0** | 库存与补货 | `floor/target/ceiling`、`held/reserved/free`、四条 `trusted_inbound` 过滤、`RecipeDef`+`RecipeState`、最低库存派单 `plan_restock`、按人配额 `distribute_food`、饥荒状态机、救济 | M9 即有（草案 08 §2） | 见 §1.6 `BUD-CYC` 子分配 `[推断]`（`〔R0:C-04/BUD-CYC、STG-7〕`） |
+| **T1** | 每聚落市场与价格 | 16 商品定长 `GoodMap`；Q12 定点 `price`/`ema_price`/`confidence`（置信度 `+410 Q12/周期`，`R0-DEC-05`）；`exp_pb/act_pb` 双概率出清；`DELAY=0.1`；需求看昨日价；消费 2 层（生存/发展） | M10（有剩余产品与跨聚落贸易时） | 见 §1.6 `BUD-CYC` 子分配（≤200 市场）`[推断]` |
 | **T2** | 贸易路线、商队、Coin | `TradeRoute`（距离/地形/容量/关税/风险）；价差 > 运输+关税+风险才发车；`volume` 温和调整；在途 `TradeCaravan` 抵达才入账；传播挂“交付回执”；`Coin` 作普通商品；工资 | M11（两聚落有稳定价差） | 稀疏邻接表；每路线每周期 ≤1 次发车 |
-| **T3** | 税收—国库—稳定度 | `TaxPolicy`（人头/土地/贸易/关税）→ `Treasury` → 预算（军费/工程/救济/祭祀/俸禄）→ 稳定度（惯性 0.8/0.2 + 连续管道）；税负过高→忠诚降、迁徙/逃亡增；`treasury<0`→`Debt/Bankruptcy` | M12 政权建立后 | 400 tick 年度；0.05 ms 摊帧 |
+| **T3** | 税收—国库—稳定度 | `TaxPolicy`（人头/土地/贸易/关税）→ `Treasury` → 预算（军费/工程/救济/祭祀/俸禄）→ 稳定度（惯性 0.8/0.2 + 连续管道）；税负过高→忠诚降、迁徙/逃亡增；`treasury<0`→`Debt/Bankruptcy` | M12 政权建立后 | 400 tick 年度（`TAX` 0x0071 周期 40 记账、`YEAR_LEDGER` 0x0075 年度结算）；摊帧 `[推断]` |
 
-**总原则**：① 经济是“慢系统”，只挂 40/400 tick 周期；② 周期内“昨日输入冻结”，所有“旧值/新值”成对保存、算完统一 swap，避免同周期顺序耦合（Alice 的 `expected/actual` 更新顺序坑）；③ 商品/库存/价格全部整数或定点，`f32` 不参与裁决；④ 随机只来自 `stream(seed, SystemId::{ECON_JOB, MARKET, PRICE, TAX, RECIPE_PROD}, ...)`。
+**总原则**：① 经济是“慢系统”，只挂 40/400 tick 周期；② 周期内“昨日输入冻结”，所有“旧值/新值”成对保存、算完统一 swap，避免同周期顺序耦合（Alice 的 `expected/actual` 更新顺序坑）；③ 商品/库存/价格全部整数或定点，`f32` 不参与裁决；④ 随机只来自 R0 `stream(world_seed, sys, entity, tick, salt)`，本册经济用 `SystemId::{ECONOMY 0x0068, TRADE 0x0067, SETTLEMENT 0x0065, TAX 0x0071, JOB_EXEC 0x0053}`（〔R0:C-02/SYS-*、HASH-01〕；无 `MARKET/PRICE/ECON_JOB/RECIPE_PROD` 等自造名）。
 
 ### 3.2 T0：库存池、保管视图、配方与最低库存派单
 
@@ -565,7 +565,7 @@ pub const GOOD_COUNT: usize = 16;
 #[derive(Clone, Copy, Default)] pub struct GoodMap<T>([T; GOOD_COUNT]);
 #[derive(Clone, Copy, Default)] pub struct MarketGood {
     pub stock: i32, pub reserved: i32, pub price_q12: i32, pub ema_price_q12: i32,
-    pub confidence_q16: u16, pub exp_pb_q16: u16, pub act_pb_q16: u16,
+    pub confidence_q12: u16, pub exp_pb_q16: u16, pub act_pb_q16: u16,   // R0-DEC-05: +410 Q12/周期
     pub demand: i32, pub supply: i32,          // 本周期冻结的昨日/本周期量
 }
 pub struct Market { pub goods: GoodMap<MarketGood>, pub labor: [LaborBand; 5], /* 可选；工资也可简化 */
@@ -590,7 +590,8 @@ fn price_change_q12(cur: i32, supply: i32, demand: i32) -> (i32 /*next*/, u16 /*
     let delta = expm1_trunc_q12(x as i32) as i64;  // Q12
     let next = cur as i64 + (cur as i64 * delta / 4096) * SPEED_Q16 / 65536;
     let next = next.clamp(1, 1 << 24) as i32;
-    // confidence: conf = clamp(conf * min(r,1/r) + 1/365, 1e-4, 1) 的 Q16 定点版；r = old/next 先算再写
+    // confidence (R0-DEC-05): conf_q12 = clamp(conf_q12 * min(r,1/r) + 410, 1, 4096)；每 40 tick 周期 +410，
+    //   10 周期/年回满 4096（等价原 +1/365 日）；r = old/next 先算再写；预模拟加速 ×3 仅调试
     (next, conf)
 }
 // 注：alice 原文 p_sell = min(demand/supply,1)（“卖方成交概率”），p_buy = min(supply/demand,1)；
@@ -641,11 +642,11 @@ pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64, 
 
 | 参数 | 原始值 / 来源 | 自研建议（`[推断]`） |
 |---|---|---|
-| 经济周期 | 40 tick（草案 08 §2） | 保持 40 tick；价格/出清/税每周期一次 |
+| 经济周期 | 40 tick = 1 账期月（草案 08 §2；〔R0:C-02/SYS-0068〕） | 保持 40 tick；价格/出清/税每周期一次；10 周期/年 |
 | 价格速度 / 加性平滑 | 0.02 / 0.0075（`17-project-alice:src/economy/price.hpp:59-88`） | 0.02 / 0.0075；先调 speed |
 | 劳动价格速度 / 平滑 | 0.02 / 1.0 | 0.02 / 1.0；工资可改用岗位缺口线性近似 |
 | 价格范围 | `[1e-12, 1e12]` | Q12 夹 `[1, 2^24]` |
-| 置信度 | 每周期 `+1/365`，clamp `[1e-4, 1]` | Q16 实现；预模拟加速 ×3；仅 UI/调试，不参与硬门 |
+| 置信度 | 原 `+1/365` 每日 | **`R0-DEC-05`：`+410 Q12/经济周期`**（40 tick/周期，10 周期/年回满 4096；`C-02/SYS-0068`；参数入 `wb_data` 并计入 `data_hash`）；Q12 实现 clamp `[1, 4096]`；预模拟加速 ×3 仅调试；仅 UI/调试，不参与硬门 |
 | 期望概率平滑 `DELAY` | 0.1（`alice_sat_delay_factor`） | 0.1；周期变长可 0.2 |
 | 商品数 | veloren 24；本作首批 16 | `GOOD_COUNT=16`，上限 24 |
 | 库存策略 | 草案 08 `floor/target/ceiling`（如 Grain 40/120/240） | 保留 + `reserved` 不计 free |
@@ -702,7 +703,7 @@ pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64, 
 |---|---|---|---|---|
 | L-A 物种目录 + 表型 | `SpeciesPrototype`（数据表，只读）；`SpeciesVariant{id, species, lineage, genome, traits, generation, extinct}`；`GenomeLite = [i8;12] + u16 特性位` | `wb_data` + `wb_sim::eco` 变体表 | 目录加载期；变异在个体出生/代际/Auto-Evo 时 | 变体表（已生成实例）是；目录由 `content_hash` 覆盖 |
 | L-B 植被/NPP 慢层 | `TerrainBase.veg/tree/biome`（热层）；`EcoDynamic{recover,grazed}`（暖层 64×64）；`ClimateGrid.npp`（粗格冷层）；`RegionEcology.stocks`（区域存量） | `wb_world` + `wb_sim::eco` | 植被再生 10 tick（活跃块）；演替/承载量 100 tick（季）；NPP 每季；生态事件 100/400 tick | 热/暖层是；`ClimateGrid`/缓存派生否 |
-| L-C Auto-Evo-lite | `NicheNode` 扁平数组、`EvolutionJob`、`ExternalEffect` | `wb_sim::eco` 后台 Job（或编辑器/时间跳跃时同步） | 每 1–5 游戏年或显式触发；默认关 | 结果（变体表/存量/灭绝墓碑）是；树缓存可重建 |
+| L-C Auto-Evo-lite | `NicheNode` 扁平数组、`EvolutionJob`、`ExternalEffect` | `wb_sim::eco`（阶段 7 `Cycle` 的 `EVO` 0x0076，`BUD-CYC`；以固定工作量分片的后台/可取消任务执行） | **周期 400 tick（1 年，可经 `freq.ron` overlay 配长）；默认关（`enabled=false`）** | 结果（变体表/存量/灭绝墓碑）是；树缓存可重建；〔R0:C-02/SYS-0076〕 |
 
 ### 4.2 物种目录与表型变异（数百物种的最低成本路线）
 
@@ -725,19 +726,19 @@ pub struct ExternalEffect { pub variant: VariantId, pub region: RegionId, pub co
                             pub reason: EffectReason }   // 局内击杀/繁殖/神力改种群 → 下轮 Auto-Evo 前合并
 ```
 
-- **目录内容**：首批 40 种（草案 04 §9），目标 300–500，分三批；每个原型是“一行属性”而非一个模块（`01-ashfolk:docs/plan.md:685-694` 的“数据表而非模块”原则）。`evolve_from` 是加权 DAG：只有命中数据表里的父→子边，才可能演化出目标物种（`02-gaia-maker:src/planet/sim.rs:198-240`；基线概率 `0.01 × 滑块`，`needed_evo_exp=100`，`assets/planet.params.ron:200-217`）。
+- **目录内容（M-01 / M-04）**：**档位容量** C0=40 种/≈1,000 规则、C1=150/5,000、C2=300+/10,000（`〔R0:C-04/TIER-01…03〕`、基准 `PB-07a…c`）；**里程碑门槛** 首批 40 → 二批 ≥120 → 三批 300–500（120 为最低门槛、C1 容量 150 给余量）；**编译后可求值规则** 20,000–50,000（模板×标签展开，非手写），基准档 C2 至少 10k、最终以 20k 为达标线（`SHARED_CONTEXT.md` §9 M-01）。每个原型是“一行属性”而非一个模块（`01-ashfolk:docs/plan.md:685-694` 的“数据表而非模块”原则）。`evolve_from` 是加权 DAG：**权威文件为 `assets/species/_lineage.ron`，与 `SpeciesPrototype.evolve_from` 双向校验（M-04）**；只有命中数据表里的父→子边，才可能演化出目标物种（`02-gaia-maker:src/planet/sim.rs:198-240`；基线概率 `0.01 × 滑块`，`needed_evo_exp=100`，`assets/planet.params.ron:200-217`）。
 - **“物种”与“变体”边界（防物种爆炸）**：默认变异只产生 `VariantId`（沿用父 `SpeciesId`，就地继承）；只有**食性跨档、栖息地跨档、体型跨档**（或累计 `GenomeLite` 距离 ≥ 阈值 0.25，借鉴 `24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` 的 `newLineageThreshold`）才新建 `SpeciesId` 并写永久编年史（“某地出现新物种”）。物种总数设上限（默认 512，含变体 2,048）；灭绝物种保留**墓碑**（ID + 摘要 + 最后出现 tick）N 代后归档释放槽位（`24-alien` 的 stats 只删历史、`27-neighborly` 只 `deactivate` 不销毁都是反例，专题 10 避坑 13）。
 - **表型代价闭环**：8–12 个连续性状每一项都必须有玩法回路与代价（速度↔代谢、体型↔食物需求、攻击↔繁殖阈值、耐温↔栖息地宽度、警觉↔群居、寿命↔成熟期）；UI 点开变体显示“差异项 + 原因”（专题 10 避坑 15）。性状是否可遗传与在何处生效由 `variant_bands` 限定，不能“全开放”（ALIEN 难平衡）也不能“只换皮”。
-- **个体层**：在场/被点选/精英个体引用 `VariantId` + `GenomeLite` 的实例化；出生时按父代基因组 + `hash(seed, VariantMut, parent_variant, birth_id)` 做小变异（±1–2 档，概率可配）；死亡/繁殖/被击杀写 `ExternalEffect` 与事件（§4.5）。
+- **个体层**：在场/被点选/精英个体引用 `VariantId` + `GenomeLite` 的实例化；出生时按父代基因组 + `stream(world_seed, SystemId::ECOLOGY (0x0060), entity = parent_variant, tick, salt = SaltTag::VariantMut)` 做小变异（±1–2 档，概率可配；`〔R0:C-02/HASH-01〕`）；死亡/繁殖/被击杀写 `ExternalEffect` 与事件（§4.5）。
 
 ### 4.3 植被功能型、演替与 NPP 慢层
 
-**(a) PFT 不额外占每格字节**：用派生函数 `pft_mix(biome, veg, tree) -> [u8;4]`（草/灌木/针叶/阔叶权重，0–255 归一）供生态（食草食物、NPP）与渲染（色板）查询；参数在 `biomes.ron`（每群系 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。`04-songs-of-foss` 四功能型乘子模型与月度弛豫 `v += (ideal − v)×0.005`（e 折 ≈16.7 年，`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60`、`04-songs-of-foss:sote/game/entities/world.lua:412-415`）；本作 `veg` 再生按第 02 册的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生。**群系表**：`04-songs-of-foss` 的 42 个群系有序表实为“后匹配覆盖前者”（`rocky-wasteland` 必须首位；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`、`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`）；自研按 D-07 改为**显式 `priority`（大者优先）+ 命中即 `break` + 必须有 fallback**，加载期断言 priority 唯一与覆盖可达性（专题 02 §1）。
+**(a) PFT 不额外占每格字节**：用派生函数 `pft_mix(biome, veg, tree) -> [u8;4]`（草/灌木/针叶/阔叶权重，0–255 归一）供生态（食草食物、NPP）与渲染（色板）查询；参数在 `biomes.ron`（每群系 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。`04-songs-of-foss` 四功能型乘子模型与月度弛豫 `v += (ideal − v)×0.005`（e 折 ≈16.7 年，`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60`、`04-songs-of-foss:sote/game/entities/world.lua:412-415`）；本作 `veg` 再生按第 02 册/〔R0:C-02/SYS-0061 `VEGETATION`、周期 10、`IdMod(活跃块)`〕的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生（不新增每格字节；`〔R0:C-01/H-07/H-08〕`）。**群系表（M-02，维持 D-07）**：`04-songs-of-foss` 的 42 个群系有序表实为“后匹配覆盖前者”（`rocky-wasteland` 必须首位；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`、`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`）；自研**采用后者覆盖**——`priority` **升序**匹配，无条件兜底 `meadow`/`rocky-wasteland` 置首 `priority=0`，命中继续、**后匹配覆盖前者**；加载期校验可达性/唯一 priority/遮蔽报告（`SHARED_CONTEXT.md` §9 M-02；04 章 §2.6 为 owner 写法）。**不得写成“priority 降序 + 命中即 `break`”**。
 
 **(b) 演替状态机（融合 recover 规则 + 迟滞相变 + 顶极哈希思想）**：
 
 ```rust
-// state[7:4] = stage（0 稳定；1..=7 退化链深度；8..=15 恢复阶段）；暖层 EcoDynamic.recover: u8 = 剩余季度
+// state[7:4] = stage（0 稳定；1..=7 退化链深度；8..=15 恢复阶段；〔R0:C-01/STATE-03〕）；暖层 EcoDynamic.recover: u8 = 剩余季度（〔R0:C-01/W-01〕64×64 懒分配）
 pub fn succession_tick(cell: &mut CellFields, warm: &mut ChunkWarm, biome_def: &BiomeDef, tick: Tick) {
     if tick.0 % 100 != 0 { return }                       // 每季一次（100 tick）
     if let Some(r) = warm.recover_mut(cell.idx) {
@@ -782,11 +783,11 @@ pub fn habitat_score_q10(sp: &SpeciesDef, v: &CellView) -> u16 {
 - **能量账本口径**（专题 10 共识 3/8；`23-thrive:src/auto-evo/simulation/MichePopulation.cs:399-447`）：`newPop = energy_share / individual_cost`，`individual_cost = 静止消耗 + 运动消耗 × 活动度/MAX`；`newPop < AUTO_EVO_MINIMUM_VIABLE_POPULATION(5)` → 清零（灭绝）；`04-songs-of-foss` 的 `foraging_efficiency` 在超过承载量时 `CC/foragers`、低于时 `2 − exp(−0.7×(CC−foragers)/CC)` 可作采集效率乘子（查表）。
 - **食物网 = 食性掩码 + 能量层级配额**：植物（PFT）→ 食草 → 食肉/分解者；专性捕食/寄生可挂“配对压力”（类似 Thrive 的 `PredationEffectiveness`，`23-thrive:src/auto-evo/steps/GenerateMiche.cs:43-73`），默认只做层级配额。**不做运行期 Lotka–Volterra 连续方程**（参数难解释、显式欧拉易振荡/负值，无法表达“灭绝后填生态位”；仅远期“深度时间/可视化模式”可作装饰场并用半隐式 + 钳 `c≥0`，`37-procgen-links:external/_extracted/50.md:140-152`）。
 - **动物存量（02-gaia 式）仅在“物种目录层”作粗粒度存量**：每区域每变体一个 `stock_q16`（或 n∈0..1 的存量档）+ `evo_exp`；Logistic `dn = growth·ratio·(1−ratio)` + 5×5 拥挤核 + 梯形适宜度（`02-gaia-maker:src/planet/animal.rs:58-73,212-260`），运行期每 5 周期（50 tick）结算一次；存量低于 `extinct_threshold`（0.04）清槽并写灭绝事件；分区灭绝后相邻连通区每年 1% 再引入（草案 04 §8.2）。
-- **最小可存活/灭绝阈值参数**：`min_viable_pop = 5`（Thrive `Constants.cs:1576`）；`animal_extinction_threshold = 0.04`（gaia `planet.params.ron:200`）；`growth_speed = 0.01`、`growth_speed_max = 0.2`、`animal_sim_interval = 5`（gaia，专题 02 §4）。所有物种随机用 `stream(seed, ECO_*, region, variant, tick)`。
+- **最小可存活/灭绝阈值参数**：`min_viable_pop = 5`（Thrive `Constants.cs:1576`）；`animal_extinction_threshold = 0.04`（gaia `planet.params.ron:200`）；`growth_speed = 0.01`、`growth_speed_max = 0.2`、`animal_sim_interval = 5`（gaia，专题 02 §4）。所有物种随机用 R0 `stream(world_seed, sys, entity, tick, salt)`，`sys ∈ {ECOLOGY 0x0060, VEGETATION 0x0061, GRAZE 0x0062, EVO 0x0076}`（`salt` 为固定 `SaltTag`、非计数器；`〔R0:C-02/HASH-01〕`）。
 
 ### 4.5 Auto-Evo-lite：生态位树 + 相对分 + 定向小突变（默认关闭，可选种子层）
 
-**定位**：仅对**离屏/区域级**、每 1–5 游戏年（或玩家进入“纪元/编辑器/时间跳跃”）触发一次；后台 `EvolutionJob` 单步 5–20 ms、可取消、带进度条；默认 `auto_evo.enabled = false`（D-07）。启用时也不进每 tick 主循环。
+**定位（R0 对齐）**：仅对**离屏/区域级**；R0 把 `EVO` 登记在阶段 7 `Phase::Cycle`、周期 **400 tick（=1 年，可配置更长）**、默认关闭（`enabled=false`；`〔R0:C-02/SYS-0076、C-04/BUD-CYC〕`；D-07“默认不跑、显式种子层”不变）。启用时以可取消的 `EvolutionJob` 按固定工作量分片推进（单步 5–20 ms 仅作后台线程参考预算），未完成写 `deferred`、不得以墙钟决定步进；不进入阶段 1–6 的逐 tick 热路径。
 
 **(a) 生态位树（裁到 5–8 个压力）**：每区域一棵树，骨架 `Root(1) → 代谢稳定 → 抵御捕食 → 能量消耗 → 环境耐受 → 资源叶/温度叶 →（可选）捕食叶`；插入时任一节点 `Score <= 0` 立即裁掉整条分支；否则按相对分沿路径累加，累计 `> 0` 才替换叶占用者（`23-thrive:src/auto-evo/Miche.cs:213-309`、`23-thrive:src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`）。数据化映射：`Weight(1) / MetabolicStability(10) / GeneralAvoidPredation(1) / EnergyConsumption(0.4) / EnvironmentalTolerance(3) / 资源叶(0.03) / 捕食叶(8.0)`（`GenerateMiche.cs:43-73`、`AutoEvoGlobalCache.cs:48-109`），本作压到 `代谢稳定、环境耐受、能量消耗、资源叶×2–3、捕食/天敌×1–2`。
 
@@ -807,9 +808,9 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 ```
 
 - **突变预算**：`BASE_MUTATION_POINTS = 100 × AIMutationMultiplier`；`TotalMutationsToTry = 20`；递归上限 `3`；多细胞阈值（参考 `AUTO_EVO_CUTOFF_CELL_COUNT=25`，本作不启用多细胞）；常量来自 `23-thrive:simulation_parameters/Constants.cs:1331,1637,1661` 与 `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`。
-- **ExternalEffect 双账本**：局内击杀/繁殖/神力改种群只写 `ExternalEffect{coeff=1, constant=±N, reason}` 入队；下次 Auto-Evo 前按 `(variant,region)` 合并；应用后重建表现层（Thrive `ApplyResults` 最后 `DiscardGameplayPopulations`，`AutoEvoRun.cs:336-379`）；玩家物种可设保护系数（对应 Thrive `PlayerAutoEvoStrength`）。`ExternalEffect` 队列**入档**（否则读档丢失玩家造成的生态变化）。
-- **确定性修复 Thrive 的四处非确定点**（专题 10 冲突 5）：① 默认随机 `runSeed`（`AutoEvoRun.cs:53-60`）；② `CalculatePopulation` 未设种子（`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`）；③ `FullSpeed` 并发完成顺序影响归约（`AutoEvoRun.cs:673`）；④ 动态字典迭代。本作：所有随机 `hash(worldSeed, Purpose::AutoEvo, generation, regionId, speciesId, step)`；并行只读、结果按 `(variantId)` 排序归约；每区域独立缓存与子种子；测试“固定种子跑 100 代 → 状态哈希金值”。
-- **默认关闭的验收**：`auto_evo.enabled=false` 时，`AutoEvo` 不产生任何随机调用、不写任何字段、`world_hash` 与关闭前一致；`ExternalEffect` 仍可记录但仅在启用时才被消费（或直接丢弃并记 `Fact::AutoEvoSkipped`）。
+- **ExternalEffect 双账本**：局内击杀/繁殖/神力改种群只写 `ExternalEffect{coeff=1, constant=±N, reason}` 入队；下次 Auto-Evo 前按 `(variant,region)` 合并；应用后重建表现层（Thrive `ApplyResults` 最后 `DiscardGameplayPopulations`，`AutoEvoRun.cs:336-379`）；玩家物种可设保护系数（对应 Thrive `PlayerAutoEvoStrength`）。`ExternalEffect` 队列**入档**（否则读档丢失玩家造成的生态变化；随段落段 16/18 的现有子区保存，不新增段号，`〔R0:C-03/SAVE-16/18〕`；具体子区以 12 章迁移器为准）。
+- **确定性修复 Thrive 的四处非确定点**（专题 10 冲突 5）：① 默认随机 `runSeed`（`AutoEvoRun.cs:53-60`）；② `CalculatePopulation` 未设种子（`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`）；③ `FullSpeed` 并发完成顺序影响归约（`AutoEvoRun.cs:673`）；④ 动态字典迭代。本作：所有随机映射到 R0 唯一入口 `stream(world_seed, SystemId::EVO (0x0076), entity = (region_id << 32) | species_or_variant_id, tick = Tick(generation as u64), salt = SaltTag::Evo… as u64)`（`〔R0:C-02/HASH-01〕`；`salt` 固定标签、非计数器；`tick` 槽承载“代”）；并行只读、结果按 `(variantId)` 排序归约；每区域独立缓存与子种子；测试“固定种子跑 100 代 → 状态哈希金值”。
+- **默认关闭的验收**：`EVO` 在 `freq.ron` 中 `enabled=false`（`〔R0:C-02/§2.3、SYS-0076〕`）；关闭时 `EVO` 不产生任何随机调用、不写任何字段、`world_hash` 与关闭前一致；`ExternalEffect` 仍可记录但仅在启用时才被消费（或直接丢弃并记 `Fact::AutoEvoSkipped`）。
 
 ### 4.6 生态事件与文明/灾害的接口
 
@@ -820,7 +821,7 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 | 蝗灾 `Locust` | 移动“吃植被天气体”：每 4 tick 中心沿风漂移 1 格/4 tick，半径 12–40 格；覆盖格 `veg −= 40`、`grazed += 96`；`ttl` 600–1200 tick；不伤害个体 | `hazard Locust → EcoDynamic.grazed / veg` | 同上 §3.9 |
 | 瘟疫 `Plague` | **聚落级目标人口 + 传播概率**（每 100 tick 一步；`pop -= (pop − target/2)×0.08`；`immunity_until` 2 年）；经邻接聚落 0.08/季、经贸易交付回执 0.04/到达、经难民/商队携带；具名个体在疫区按 `infectivity/1000`/季 标记 `sick`（视觉与 `Cue`），死亡仍走 `kill(DeathCause::Environment(Plague))` | `hazard PlagueRun → settlement.pop/Demography + named sick` | 同上 §3.9 |
 | 野火/雪崩/滑坡 | 第 02/21 章：火改 `state/veg/tree` 与 `recover`；雪崩/滑坡改 `elev/moist/veg/tree`（经 `WorldMap::edit` 批提交） | `WorldMap::edit + rehydro` | `research-worldgen-climate-gridphysics.md` §3.6；`research-weather-disaster-powers.md` §3.10 |
-| 生态事件表（`eco_events.ron`） | 干旱/野火季/种群爆发/迁徙/灭绝/（可选）演化；数据驱动、整数阈值、在 `cycles` 阶段每年/季检查 | `eco_events.ron` → `Fact::EcoEvent` | `research-worldgen-climate-gridphysics.md` §3.7 |
+| 生态事件表（`eco_events.ron`） | 干旱/野火季/种群爆发/迁徙/灭绝/（可选）演化；数据驱动、整数阈值；在阶段 7 `Cycle` 按 `ECOLOGY`(4)/`SEASON`(100)/`YEAR_LEDGER`(400)/`EVO`(400, 可选默认关) 检查；天气/灾害参数以 21 章与 `research-weather-disaster-powers.md` 为 owner，本册只引接口与预算键（`〔R0:C-02/SYS-0015/0016/0060/0074/0075/0076、C-04/ENV-01〕`） | `eco_events.ron` → `Fact::EcoEvent` | `research-worldgen-climate-gridphysics.md` §3.7；R-WX §3 |
 
 > 关键接口纪律：**上游只提供输入，不写第二本账**；`Famine`/`Plague` 的唯一状态机分别在经济（§3.2）与灾害章（21 章），本册只定义“输入字段 + 事件 + 面板读取”。此跨章契约需主进程冻结（§10 O-04-06）。
 
@@ -834,13 +835,13 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 | `AUTO_EVO_CUTOFF_CELL_COUNT` | 25 | `Constants.cs:1637` | 多细胞不参与（本作不用） |
 | `TotalMutationsToTry` | 20 | `ModifyExistingSpecies.cs:30` | 每物种候选数 |
 | `AUTO_EVO_MAX_MUTATION_RECURSIONS` | 3 | `Constants.cs:1661` | 同层压力递归上限 |
-| Auto-Evo 单步 / 并发上限 | 5–20 ms / ≤1000 步（FullSpeed） | `AutoEvoRun.cs:673`、`Constants.cs:1690` | 本作后台 Job 可取消 |
+| Auto-Evo 单步 / 并发上限 | 5–20 ms / ≤1000 步（FullSpeed） | `AutoEvoRun.cs:673`、`Constants.cs:1690` | 本作 `EVO` 阶段 7 周期 400、默认关（`〔R0:C-02/SYS-0076〕`），可取消、固定工作量分片 |
 | `VEGETATION_GROWTH` 月度弛豫 | 0.005/月（e 折 ≈16.7 年） | `04-songs-of-foss:sote/game/entities/world.lua:412-415` | 本作用 10 tick 增量；仅离线参考 |
 | 演替恢复上限 | 72 天（参考）→ `recover ≤ 20` 季 | `01-ashfolk:src/simulation/nature/succession.ts:31` | u8 季度 |
 | `recover` 初值 | `years_to_mature×4`（最大 20） | 第 02 册 §6 | 留种成功/失败编码 |
 | NPP 权重 | `0.5/0.4/0.3/0.2`（草/灌/阔/针） | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113` | 查表整数化 |
 | 粗格 NPP | 每 100 tick 重算；`u16` | `research-worldgen-climate-gridphysics.md` §3.7 | 懒重建 + 脏块 |
-| 物种容量 | 首批 40；全局上限 512 种 / 2,048 变体 `[推断]` | 草案 04 §9；专题 02 R10 | 灭绝墓碑回收槽位 |
+| 物种容量 | C0=40 / C1=150 / C2=300+（档位容量）；里程碑 40→120→300–500；全局上限 512 种 / 2,048 变体 `[推断]` | M-01（`SHARED_CONTEXT.md` §9）；〔R0:C-04/TIER-01…03〕；草案 04 §9；专题 02 R10 | 灭绝墓碑回收槽位；`evolve_from` 权威 `assets/species/_lineage.ron`（M-04） |
 | `newLineageThreshold` | 0.25 | `24-alien:source/Data/SimulationParameters.h:133` | 谱系切分参考 |
 | 演化/灭绝阈值 | `base_evolution_prob 0.01`、`needed_evo_exp 100`、`extinct_threshold 0.04` | `02-gaia-maker:assets/planet.params.ron:200-217` | 存量层 |
 | 离屏错峰参考 | 10 tick 错峰；补员 32 tick | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-120`、`architect.rs:27` | 本作慢层不跳帧；个体 AI LOD 见第 03 册 |
@@ -866,7 +867,7 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 
 | 编号 | 用例 | 断言 |
 |---|---|---|
-| ECO-01 | 群系分类 | 显式 `priority` 唯一；命中即 `break`；fallback 覆盖全部格；标准种子集覆盖率 >0；`rocky-wasteland` 语义由 priority 体现（不再后匹配覆盖） |
+| ECO-01 | 群系分类（M-02） | **后者覆盖**：`priority` 升序；兜底 `meadow`/`rocky-wasteland` 置首 `priority=0`；命中继续、后匹配覆盖前者；`priority` 唯一；标准种子集覆盖率 >0；遮蔽报告可复现（不得断言“命中即 break”） |
 | ECO-02 | 演替与留种 | 火后留种成功 `recover=years×4` / 失败走 `degrade_to`；中途再着火清零；迟滞需连续 2 季；风媒补种概率千分比可复现 |
 | ECO-03 | NPP/承载量 | 同格同季 `habitat_score_q10` 与手算金值一致；无浮点；`env_version` 变化使缓存失效；`per_cell×格数≥1` 校验报错 |
 | ECO-04 | 能量守恒 | 存量层：`Σ stocks` 与 ExternalEffect 合并后符合预算账；灭绝阈值 0.04；再引入 1%/年 |
@@ -1340,7 +1341,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 | M5 | 命名最小语义壳 | `Meaning + NameBase`（lexicon + join_rules）+ 严格度阶梯 + 盐值重抽 + 编号兜底；2 个 NameBase（中文模板 / 音节词库）；独立 `NAMING` 流；`NameRef` 显示层与存储分离 | `25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`toponyms-generator.ts:717-725`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40` | 4–5 人日；低 |
 | M6 | 经济 T0 落地 | `StockPolicy(floor/target/ceiling)` + `plan_restock` + `distribute_food` + 饥荒状态机 + 四过滤 + 40 tick 截止点测试；`RecipeDef/RecipeState` + `efficiency=min(必需)` + 输出满保留 + 加载期校验 | `草案:08-文明经济与政权.md:52-129`；`09-goblin-camp:Source/Mechanism/StockManager.cpp:130-260`；`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950-2011` | 3–4 人日；低 |
 | M7 | 经济 T1 市场与价格 | `Market` 16 商品定长 `GoodMap`；Q12 定点 `price/ema/confidence`；`exp_pb/act_pb`（`DELAY=0.1`）；周期顺序固定、旧值冻结、最后 swap；`bench_price_200x8` | `17-project-alice:src/economy/price.hpp:13-51`、`economy.cpp:4338-4367,5776-5787`；`16-veloren:world/src/site/economy/mod.rs:886-910` | 3–4 人日；中 |
-| M8 | 生态 L-B 底座接入 | 群系 `priority+break+fallback`（照 D-07）；`pft_mix` 派生；演替状态机（暖层 `recover`、迟滞、留种/补种）；NPP 季度重算 + Q10 承载量 + `CapacityCache`；`eco_events.ron` | 第 02 册 §6；`04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113`；`01-ashfolk:src/simulation/nature/succession.ts:72,185-193`；`02-gaia-maker:src/planet/biome.rs:194-265` | 1–2 人周；中 |
+| M8 | 生态 L-B 底座接入 | 群系**后者覆盖**（`priority` 升序、兜底置首、后匹配覆盖前者；M-02）；`pft_mix` 派生；演替状态机（暖层 `recover`、迟滞、留种/补种）；NPP 季度重算 + Q10 承载量 + `CapacityCache`；`eco_events.ron` | 第 02 册 §6；`04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113`；`01-ashfolk:src/simulation/nature/succession.ts:72,185-193`；`02-gaia-maker:src/planet/biome.rs:194-265` | 1–2 人周；中 |
 | M9 | 物种目录 + 表型变异 | `SpeciesPrototype` 数据表（首批 40）；`evolve_from` 加权 DAG；`SpeciesVariant/GenomeLite`；变异带与代价；`VariantId` 默认就地继承、跨档才新建 `SpeciesId`；物种上限 + 墓碑；加载期校验 | `02-gaia-maker:src/planet/animal.rs:44-158`、`sim.rs:198-240`；`23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:82-117`；`24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` | 1–2 人周；中 |
 | M10 | 事件账本 + 编年史 + 个人史 | `EventRecord`（`seq` 提交分配、`parent_seq`、payload、text_key+args）；`execute→record→notify`；分层编年史（Permanent/Important/Minor、4000 tick 裁剪、软上限 600/2000、亡国归档）；`LifeArchive.milestones ≤12`；热/温/冷分段 | 专题 16 P3/P5；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`；`27-neighborly:src/neighborly/life_event.py:320-331`（反例顺序） | 1–2 人周；中 |
 | M11 | 关系边 + LifeEvent 内核（修补版） | `RelEdge` 有向双边索引 + 漂移/冲击/迟滞/回归；`SocialRule` 按 `source` 撤销 + 查询时评估；`LifeEventDef` 数据表 + `hard_guards` + 加权否决概率 + `P≥0.5` + 加权抽 1 + 冷却/互斥/索引/每季 ≤1；`LifeEventBlocked` | 专题 16 P1/P2；`27-neighborly:src/neighborly/life_event.py:288-318`、`systems.py:782-835`、`effects/effects.py:180-249`；`28-cultivation-world-sim:static/config.yml:147-175` | 1–2 人周；中高 |
@@ -1356,7 +1357,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 | S3 | 稳定度/合法性 + 继承法 + 王朝 | 惯性 + 连续管道 + 档位文案 + 10 年确认/60% 缓冲；继承法四选一；无嗣三结局；改朝清理清单；`Dynasty` | `33-zhulu-rebuild:Scripts/Domain/NoHeirResolver.cs:61-75`、`DynastyObserver.cs:90-104`；专题 08 S4 | 3–5 人日；中 |
 | S4 | 外交条约扩展 + 战争分数 | `Treaty` 全枚举（Alliance/NAP/Trade/RoyalMarriage/Vassalage/Tribute/Annexation）；附庸防链式；朝贡走 `transfer`；`WarGoal`/`WarScore`/白和/厌战/赔款分期/围城占领 | `33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71`、`VassalManager.cs:34-55,131-149`；专题 08 S3/S6 | 2–3 人日；中 |
 | S5 | 省份 + 宗教机构化（可选） | `Province` 只存引用集合，聚落图上预算 Dijkstra 划分 + 形态自增强；`Religion` 对象 + `FaithExpansion` + 异端边界聚落 + 每国上限/冷却；覆盖层只读 | `25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080,1215-1222`；专题 08 S1/S2 | 2–3 人周；中 |
-| S6 | 生态 L-C Auto-Evo-lite（可选、默认关） | `EvolutionJob` 后台；5–8 压力树；相对分插入；20 候选/递归 ≤3；叶能量→人口；`min_viable=5`；`ExternalEffect` 双账本；`hash(seed, AutoEvo, gen, region, species, step)` + 排序归约；`auto_evo_ms` 遥测；`enabled=false` 零副作用测试 | 专题 10 M3/M4/M5/M6；`23-thrive:src/auto-evo/Miche.cs:213-309`、`AutoEvoRun.cs:72-89`；`23-thrive:src/general/utils/WorldSeed.cs:33,46` | 2–4 人周；中高 |
+| S6 | 生态 L-C Auto-Evo-lite（可选、默认关） | `EvolutionJob` 后台；5–8 压力树；相对分插入；20 候选/递归 ≤3；叶能量→人口；`min_viable=5`；`ExternalEffect` 双账本；`stream(world_seed, EVO, entity, Tick(generation), salt)` + 排序归约（`〔R0:C-02/HASH-01、SYS-0076〕`）；`auto_evo_ms` 遥测；`enabled=false` 零副作用测试 | 专题 10 M3/M4/M5/M6；`23-thrive:src/auto-evo/Miche.cs:213-309`、`AutoEvoRun.cs:72-89`；`23-thrive:src/general/utils/WorldSeed.cs:33,46` | 2–4 人周；中高 |
 | S7 | Story Sifting MVP + 模板叙事 | 模式 DSL（`story_patterns.ron`）+ 增量匹配（位集预筛 + 角色索引 + 游标）+ Q12 salience + 5–10 条模式 + 模板渲染 + `StoryThread` 落库；`bench-sift` | 专题 16 P4；`reports/27-neighborly/DEEP_DIVE_social_events_story.md:649-701`；本册 §6 | 1–2 人周；中 |
 | S8 | 观察者投影 + `Belief` | 1 跳亲密传播（90/70）+ 读取时重写 + `BeliefStore` ≤16 + 决策只读 `belief` + “世界事实/他所知”双栏；多跳流言后置 | `28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58`、`event_renderer.py:10-42`；`草案:06-人类个体与家庭.md:404-425` | 5–8 人日；中 |
 | S9 | 季节/灾情与经济的上游接口 | 冻结 O-04-06：`Drought/Locust/Plague → short/target_pop/crop` 输入；`FamineState` 归经济；具名 `sick`/`kill` 归 06/15；面板/事件一致 | `research-weather-disaster-powers.md` §3.8–§3.9；`草案:08-文明经济与政权.md:113-127` | 3–4 人日；中 |

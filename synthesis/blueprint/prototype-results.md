@@ -393,3 +393,74 @@
 - 资产准入清单落地后的实际包体/纹理内存（按 `fx.ron` 的 `vram_bytes` 核算）；索引色/降帧/裁剪的压缩收益与解码耗时。
 - Painter 全部形状/坐标变换/配方（非仅 composite/Bayer）的 Rust 移植一致性与浮点跨平台差异；`act` 时序移植。
 - `--gif/--mp4` 导出、画廊构建与浏览器端表现（缺 ffmpeg/esbuild，未跑）。
+
+---
+
+## mini-sim-demo 集成原型（2026-12-17）
+
+- **原型路径**：`prototype/mini-sim-demo/`（独立 Cargo 项目，纯 std、**零第三方依赖**；`#![forbid(unsafe_code)]`；`edition=2024`；`[profile.release] opt-level=3, lto="thin", codegen-units=1`）
+- **目的与范围**：把已裁决核心设计串成最小可运行集成：C-01 16 B/格热层注册表 + 64×64 分块/活跃集 + 简易整数世界生成 + 草/树/水/火 CA + 任务书 8 阶段 tick + 分频注册表 + 固定计数预算 + 3 物种数据驱动规则（鹿/狼/人类）+ 确定性 RNG/StateHash + 人类聚落 Job/库存最小示例。不是游戏，不含渲染/完整玩法。
+- **构建/命令**：`export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup' CARGO_TARGET_DIR='E:\rust\target'`；`cd prototype/mini-sim-demo`；`cargo test --release`（**23 项全过**，0.06 s）→ `cargo run --release -- all`（默认 run + determinism + bench，约 10 s；stdout 存 `results/run_log.txt`）。单项：`run` / `determinism` / `bench`（`--seed --width --height --entities --ticks --out --hashseq`）。
+- **硬件**：`12th Gen Intel(R) Core(TM) i7-12700H`（14 核 / 20 逻辑线程，24 MiB L3）、RAM 15.8 GiB、Windows 11 Home China 10.0.26100；`rustc 1.100.1 (20ddd0171 2026-11-25)`、`cargo 1.100.1`、`x86_64-pc-windows-msvc`。共享开发机，**非空闲机**；与 sim-core 同一台。计时用 `std::time::Instant`，仅进报告不进状态/哈希。
+- **口径**：整步耗时含 8 个阶段计时（约 8 次 `Instant::now/elapsed` 开销）；median 为偶数样本取中两数均值，P95/P99 为 nearest-rank；基准每档 3 次试验（各 150 tick 预热 + 850 tick 实测，实测覆盖 tick 151..1000、含 17 个哈希 tick），报告 3 次试验 median/P95/P99 的中位数。哈希 tick 单独列出（每 50 tick 一次，各档占实测样本 2%）。默认场景 256×160 / 320 实体 / seed 135 / 1000 tick（含 tick 0 初始哈希与 tick 50..1000 共 21 条）。
+
+### 实现要点
+
+- **热层**：`TerrainBase` 按 C-01/H-01..H-12 逐字段（`biome, resource, elev, water, moist, temp, veg, tree, flags, flow_dir, state, owner`），`size_of==16`、`align_of==4`、偏移 0/1/2/4/5/6/7/8/9/10/11/12 编译期 `const assert!` + 测试断言通过。暖层 `EcoDynamic`（2 B/格）首次采食才分配；`Burns` 为 `BTreeMap<u32, BurnState>`。
+- **分块/活跃集**：任务书要求 64×64（契约 `CHUNK=32`、`ECO_BLOCK=64` 的差异见问题 1），本原型 64×64 同时作分块与暖层单元；活跃块 = 含存活实体的块 ∪ 含 Burns 的块 ∪ 淡水活跃块 ∪ `wake_until>tick` 的事件唤醒块，`wake_3x3` 唤醒 2 tick。
+- **世界生成**：简化 5 步（`MASK/DETAIL` 整数 fBm 高程 + 边缘衰减 → `CLIMATE` 纬向温度/lapse → `MOIST` → 13 群系有序阈值表 → `RESOURCE` 草/树/资源码；内陆低洼 `h<-50` 为淡水湖，其余 h<0 为浅海/深海）；全整数、无浮点；无侵蚀/填洼/汇流/河网/过渡/道路。
+- **8 阶段（任务书命名）**：Input/Cmd → Perception（8×8 CSR + 线索）→ AI（每 tick 需求结算 + 到期效用规则）→ Job/Move（JOB_CLAIM 认领 + 动作/A*/贪心移动/攻猎/进食/工作/阶段末 Deferred kills）→ Path（A*，单请求 384 扩展、总预算 4096 扩展/tick，服务下一 tick）→ World/CA（FIRE + VEGETATION + WATER）→ Climate/Eco（出生/派单/巡检/经济/季节计数）→ Stats/Hash（落定出生 + 统计 + 每 50 tick StateHash）。周期全部走 `due()` 注册表（20 条）：`FIRE/WATER/PATH/ADJUDICATE/MOVE=1`、`PERCEPTION/PLANNING=2/3/4 Hash`、`JOB_CLAIM/ECOLOGY=4 IdMod`、`VEGETATION=10 IdMod`、`SETTLEMENT/JOB_CYCLE=16 IdMod`、`ECONOMY=40 IdMod`、`SEASON=100`、`HASH=50`。
+- **计数预算（非墙钟）**：cmd 32、perception 2048 实体查询、ai 8192 工作单元、job_move 4096、path 4096 扩展、world_ca 262144 格访问（内部火 1024 条、植被 24 块、水 4 块）、climate_eco 8192、stats_hash 8192；本轮所有回归 `exhausted_ticks=0`。
+- **规则/聚落**：`SpeciesDef` 3 种（鹿 200/狼 40/人 80 @320；512 实体时 320/64/128）与 11 条 `DecisionRule`（条件+效用分）；人类聚落 1 个（库存 food/wood、Forage/Chop 单步工单、最近空闲人类认领、工位 1 格内逐 tick 推进、160 tick 超时回收、40 tick wealth 记账）；出生按物种上限/冷却/千分比概率，经 DeferredOps 阶段 8 落定。
+- **确定性**：自实现 SplitMix64（对齐标准向量 `0xE220A8397B1DCDAF…`）与 PCG32（对齐 `pcg32_srandom_r(42,54)` 前 6 输出）；`derive_seed/stream` 逐字照 C-02/HASH-01；salt 为固定标签。StateHash 用 FNV-1a 64（任务书指定；仅原型），覆盖热层 12 字段、已分配暖层、Burns、聚落、工单、实体权威列（PermId/物种/位置/hp/饥饿/能量/年龄/意图/目标/工单/家/冷却）与累计统计；不含 cues/路径/occ/active/计时等派生量。进程内两次运行 + 两个独立进程各一次，哈希序列均逐字节一致（`results/determinism.json`、`external_determinism_check.txt`）。
+
+### 结果表
+
+| 基准项 | 规模 | 实测耗时（中位数/统计） | 吞吐 / 备注 | 硬件 |
+|---|---|---|---|---|
+| **默认 1000 tick 回归** | 256×160，320 实体，seed 135 | 整步 **median 0.240 ms / P95 0.341 ms / P99 0.947 ms**，mean 0.250，max 1.133；非哈希 P95 0.322；哈希 tick 20 次 avg 0.933 / max 1.018 ms | 阶段均值 ms：perception 0.114、ai 0.013、job_move 0.009、path 0.049、world_ca 0.047、climate_eco 0.004、stats_hash 0.014；stage P95 见 `run_*.json` | i7-12700H/20T · Win11 |
+| 默认场景·人口/生态 | 同上 | 终 356（鹿 163、狼 72、人 121）；出生 258（185/32/41）、失败 2；死亡 222（全为鹿被狼捕食，饿死 0） | 活跃块 avg 9.92 / max 12（共 12 块）；Burns max 113/终 64；焦土 703 格；火处理 53,994 格次；水转移 2,926 格次；长草 1.22M 格；grazed 衰减 18,210 | 同上 |
+| 默认场景·行为/聚落/路径 | 同上 | 移动 45,819；采食 795；攻击 679、捕杀 222；人类进食 124；路径入队 19,745/成功 19,558/失败 0/过期 187/队列峰值 0；扩展 506,617 | 聚落：派单 53、认领事件 56、完成 50、重开 3、超时 3、取消 0；终库存 food 20/wood 34、wealth 720；采粮 276/采木 20 | 同上 |
+| **确定性（L1 单线程）** | 256×160/320 实体/1000 tick | 同种子 A/B：**21 条哈希、481 字节、逐字节一致**（first_diff=-1），最终人口/出生/死亡/工单均一致；独立进程 `cmp` 亦一致 | seed 136 在 tick 0 起不同（`0x45d463de0d1b74d9` vs `0x5a0770607ea31502`），终人口 [277,72,119]；序列 `0x5a0770607ea31502 → 0xc72223f4c3300eb3` | 同上 |
+| 世界生成（仅 `World::generate`） | 512² / 1024² | **37.6 ms / 152.6 ms**（单线程） | 简化 5 步（非完整 17 步）；land_fraction 0.8096；1024²：256 块、45.6 万格为水体（淡水 4,223 格/9 块）；默认初始化含 setup+初始哈希 7.27 ms | 同上 |
+| **基准整步**（150 预热 + 850 实测 ×3） | 512² / 512 实体 | median **0.302 ms**；P95 **0.431 ms**；P99 4.656 ms；非哈希 P95 0.407；哈希 tick avg 4.722 / max 5.218 ms | P95 门 2 ms **PASS**（余 1.57）；P99 门 4 ms **FAIL**（差 −0.66，由哈希 tick 决定）；终 628（鹿 420 封顶/狼 70/人 138）、出生 260、死亡 144；活跃块 28.2/34（64 块，44%）；内存 8.29 MiB | 同上 |
+| **基准整步**（同上） | **1024² / 512 实体** | median **0.376 ms**；P95 **0.503 ms**；P99 **17.296 ms**；非哈希 P95 0.479；哈希 tick avg 17.438 / max 20.730 ms | P95 门 4 ms **PASS**（余 3.50，占 12.6%）；P99 门 8 ms **FAIL**（差 −9.30，由哈希 tick 决定）；终 639（鹿 408/狼 72/人 159）、出生 299、死亡 172；活跃块 24.5/35（256 块，9.6%）；路径扩展 322,546、队列峰值 0；内存 **32.372 MiB** | 同上 |
+| 基准·阶段均值 / P95（1024²） | 同上 | 均值 ms：perception 0.217 / ai 0.019 / job_move 0.015 / path 0.039 / world_ca 0.087 / climate_eco 0.004 / stats_hash 0.342 / cmd 0.000；P95：0.261 / 0.022 / 0.023 / 0.070 / 0.149 / 0.006 / 0.001 / 0.000 | 相对 C-04 1024² 阶段预算：0.29× / 0.06× / 0.02× / 0.06× / 0.29× / 0.01×；**stats_hash 2.28×**（哈希 tick 均摊；非哈希 tick P95 0.001 ms） | 同上 |
+| 基准·计数预算最大用量（1024²） | 同上 | perception 274/2048；ai 925/8192；job_move 652/4096；path 2093/4096；world_ca 45,056/262,144；climate_eco 223/8192；stats_hash 652/8192；cmd 1/32 | 全部 `exhausted_ticks=0`；512² 对应 path 2158/4096、world_ca 40,960/262,144 等，均未耗尽 | 同上 |
+| 内存估算（C-04 口径近似） | 1024² / 512 实体 | **32.372 MiB** = 热层 16.0 + A* scratch 12.0 + occ 4.0 + CSR 0.129 + 实体 0.104 + 暖层 0.086 + 块元数据 0.038 + 其他 0.015 | < 512 MiB 上限，但高于“典型 18–22 MiB”（多出主要来自 12 B/格 A* 稠密 scratch 与 4 B/格占用表）；512² 为 8.294 MiB | 同上 |
+
+### 对性能预算的结论
+
+1. **常规 tick 余量很大，但只覆盖子集负载**：1024²/512 实体 P95 0.503 ms（4 ms 门禁的 12.6%）、非哈希 P95 0.479 ms；512² P95 0.431 ms（2 ms 门禁的 21.5%）；1024² 各映射阶段均值 0.02–0.29× C-04 预算（哈希均摊除外）。注意：本原型**未实现 2b 元素/空气/热（C-04 给 0.50 ms）与 PUB（0.25 ms）**、单线程、512 实体 < 默认档 2000 具名个体，且基准中脚本火只烧 4 格（默认小图烧 703 格）；这组数字证明框架/规则/计数预算的量级成立，**不等于全系统性能达标**。
+2. **每 50 tick 全图 StateHash 击穿 P99，且与 C-04 自相矛盾**：1024² FNV-1a 全图哈希实测 17.44 ms/tick（16 MiB 热层 + 暖层/实体，≈0.96 GB/s；与 PERF_BUDGET 记录 5.52 ms/5.34 MiB 一致）；因哈希 tick 占样本 2%，P95 不受影响但 P99 落在哈希 tick 上（1024² 17.30 ms > 8 ms；512² 4.66 ms > 4 ms）。C-04/STG-8 只给 0.15 ms、C-02 的 world_hash 要求 blake3，而任务书要求 FNV-1a；按当前字面门禁，原型 P99 FAIL，应视为**合同需要修订**而非单纯实现慢：要么 P99 排除 HASH tick 并单列 hash 预算，要么改增量/分块 Merkle 哈希、分帧或降低全图哈希频率。
+3. **世界生成**：简化 5 步 1024² 单线程 152.6 ms（C-04/BUD-GEN ≤300 ms 串行）；缺侵蚀/填洼/汇流/河网等 12 步，完整 17 步管线预算 `[待验证]`。
+4. **内存**：1024² 32.37 MiB 远低于 512 MiB 上限但高于典型 18–22 MiB；A* 稠密 scratch（12 MiB）与占用表（4 MiB）是主因，合同未给这两项显式科目；用稀疏 open/closed 集或位图占用可降 ~16 MiB `[待验证]`。
+5. **活跃集/分频**：1024² 活跃块 24.5/256（9.6%，含 9 个常驻淡水活跃块 ≈3.5%），符合 ENV-06 ≤10% 假设；**512² 活跃块 28.2/64（44%）**，小图/高实体密度下该假设不成立，ENV-06 需绑定地图档与实体密度。`due()` 分频与 8×8 CSR 感知工作正常；Path 队列在 512 实体规模全部当 tick 排空（峰值 0，最大扩展 2093/4096），未压到欠账路径。
+6. **确定性**：L1（同构建/同平台/同种子/单线程，含跨独立进程）通过：StateHash 序列逐字节一致，不同种子在 tick 0 即分叉；23 项单测覆盖底层原语。L2/L3、1T vs 8T（GATE-03）、存档往返、回放、分帧/并行确定性未验证。
+
+### 集成暴露的合同问题清单（字段 / 阶段 / 预算 / 接口）
+
+1. **字段/分块**：C-01/K-01 `CHUNK=32×32`（热层块 16 KiB）vs 任务书/原型 64×64（热层块 64 KiB，同时作 `ECO_BLOCK`）；影响活跃块单位、3×3 唤醒范围、ENV-06 比例口径、块元数据数量。需统一为“32 分块 + 64 暖层”或修订 C-01 并重算活跃块预算。
+2. **阶段顺序/命名**：任务书 8 阶段（Cmd→Perception→AI→Job/Move→Path→World/CA→Climate/Eco→Stats/Hash）与 C-02（Command→Environment→Perception→Planning→Adjudicate→Move→Cycle→Event）不同；尤以 **Path 在 Move 之后**（C-02 在 Planning 内、Adjudicate/Move 之前）与 World/CA 放第 6 阶段最冲突。原型以“Path 服务下一 tick（1 tick 滞后）+ 阶段映射表”落地；生产需冻结唯一阶段表或明确 crosswalk，并决定 PATH 是否移回 Move 前（否则需写明双缓冲路径语义）。
+3. **2b 环境与 PUB 的预算归属**：C-04 1024² 4.00 ms = 本原型 8 阶段映射预算 3.25 ms + STG-2B 0.50 ms + STG-PUB 0.25 ms；任务书 8 阶段未含 2b/PUB，易把 3.25 ms 当整步预算。应在 C-02 把 2b 绑到 Environment、PUB 绑到 Event 末，并同步验收口径。
+4. **HASH 算法/周期/预算冲突（预算+接口）**：`HASH` 周期 50、C-04/STG-8 0.15 ms、`world_hash` 用 blake3，任务书用 FNV-1a；实测 1024² 全图 FNV-1a 17.44 ms，超 STG-8 百倍并击穿 GATE-09 P99。需：① 明确哈希 tick 是否计入 P95/P99；② 单列真实 hash 预算；③ 改增量/分块哈希或分帧；④ 明确 StateHash（FNV 演示）≠ `world_hash`（blake3 需非 std 依赖，纯 std 构建无法实现合同哈希）。
+5. **C-01/INV-06 稀疏暖层与哈希等价性（字段+接口）**：合同称未分配暖层≡全零，但 `world_hash` 只哈希已分配块；本原型 `EcoDynamic` 的 grazed 衰减回 0 后仍保留分配（StateHash 写分配标记），与从未分配的等价状态哈希不同。需规定哈希前归一化全零暖层（或阶段 8 释放后再哈希），否则“状态等价、哈希不等价”。
+6. **计数预算缺换算表与超限规则（预算+接口）**：C-04 只有 ms 预算，无计数预算标准；本原型计数上限（32/2048/8192/4096/4096/262144/8192/8192）本轮未耗尽，但 FIRE 取 BTreeMap 前 N 条会饿死高 key、VEGETATION `IdMod(chunk)`+24 块在活跃块 >240 时漏拍、WATER 每 tick 最多 4 块，均缺轮转游标/欠账规则；需在 C-02/FREQ 旁增列计数预算与 ns/单位校准。
+7. **活跃集定义缺失（接口/验收）**：C-02/C-04 未规定活跃来源、持续时长、唤醒与统计口径；本原型用“实体/Burns/淡水/2-tick wake_3x3”，1024² 9.6% 但 512² 44%。建议在 13 章给 `ActiveSet` 权威定义、来源登记表、`active_chunks` 遥测与按档阈值。
+8. **Job/Reservation 接口**：原型只做单步站点工单 + “同坐标开放工单即预留”，闭环可跑（53 派单/50 完成/3 重开/0 取消），但 `JOB_CLAIM`(4) 与 `SETTLEMENT`(16) 错峰引入最长 4 tick 派工延迟；工人被阻挡靠 160 tick 超时回收（出现 3 次）→ 需显式 `Reservation/Destination`、失败回执与更短重试；JobCycle/claim 的 O(工单+人口) 扫描在 2000 具名个体/多聚落下需分桶/矩阵匹配，合同 ≤20 匈牙利未验证。
+9. **`resource` 是只写不读字段**：`resource` 写入 Fish/Stone/WildCrop/Ore 码但 Job/AI 只用 `veg/tree`，只影响哈希；生产须把采集/渔猎/采矿 Job 接入或明确预留并加防漂移测试。
+10. **规则/内容接口**：零依赖原型用内置 `DecisionRule`（条件+效用分），缺 RuleDef 的 `All/Any/Not`、`Exists(Nearest(...))`、Effect、逐规则 cooldown、标签/来源；且需求每 tick 结算（C-02 的 `NEEDS` 为 4 tick 分频）——迁移到 `wb_data` 真实 DSL 时需带回阈值/权重并验证分频后事件率不变。
+11. **季节/气候仅占位**：`SEASON` 只递增 `world.season`，未写 `state.ice/flags.SNOW/moist`；`temp` 保持生成基准只读；Climate/Eco 阶段名易被误读为气候已实现。
+
+### [待验证]
+
+- 真实默认档（2000 具名个体 + 2b 元素/空气/热 + 流场/分帧长路径 + 8 线程并行）的整步 P95/P99；本原型只覆盖 512 实体、单线程、无 2b/PUB，结果不能外推为全系统达标。
+- 哈希方案：增量/分块 Merkle、blake3/CRC32/xxhash 对 16 MiB 热层的实测成本；哈希 tick 是否计入 GATE-09；降低频率或分帧后的 P99。
+- 路径欠账路径：本回归队列峰值 0（每 tick 排空）；需拥挤/长距/4096 扩展耗尽的场景验证 MAX_PENDING=512、优先级与贪心回退、`path_backlog` 计量。
+- FIRE 超 1024 条、VEGETATION 超 24 块/tick、WATER 超 4 块/tick 的轮转与欠账；1024² 大火负载（本基准只烧 4 格，默认 256×160 烧 703 格）。
+- 32×32 vs 64×64 块对活跃块数、唤醒放大、CA 成本与内存元数据的影响；`EcoDynamic` 全零块释放与哈希归一化；A* 稠密 scratch（12 MiB）替代方案与位图 occ 对内存/速度的影响。
+- 长时运行（>1000 tick / 多 seed）种群/库存/工单稳定性与平衡；当前 3 次基准鹿触顶 420、狼触顶 72，人类 1000 tick 增长约 50%，不代表平衡。
+- `JobClaim` 分桶/匈牙利匹配与预留过期回收成本；`resource` 接入 Job 后的行为；规则 DSL 迁移后的分频一致性。
+- 确定性 L2（跨平台/跨构建）、1T vs 8T（GATE-03）、L3 全定点、存档往返、命令回放、热路径零分配（GATE-07 Counting allocator）；空闲机复测（本机共享且有后台负载，3 次试验 P95 波动 512² 0.386–0.431 ms、1024² 0.494–0.503 ms）。
+- 完整 17 步世界生成（侵蚀/填洼/汇流/河网/过渡/资源）预算；本原型仅简化 5 步（1024² 152.6 ms）。
+- README/结果文件：`prototype/mini-sim-demo/README.md`、`results/run_256x160_1000ticks_seed135.json`、`determinism.json`、`bench.json`、`bench_{512x512,1024x1024}.json`、`hashseq_seed*.txt`、`external_determinism_check.txt`、`run_log.txt`。

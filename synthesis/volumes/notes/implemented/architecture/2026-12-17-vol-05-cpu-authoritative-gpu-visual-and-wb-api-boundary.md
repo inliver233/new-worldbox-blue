@@ -19,21 +19,24 @@ Status: implemented
 
 ### 1. 三层混合存储（不用 ECS 当数据库）
 
-- **场层（`wb_world` + `wb_sim::field`）**：32×32 分块 SoA，每格热层 `TerrainBase` 固定 16 B：`biome u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, owner u32, state u8, flags u8, flow_dir u8`（对齐后 1 B 填充），以 `const _: () = assert!(size_of::<CellFields>() == 16);` 钉死。`state` 位 0–1 火、位 2–3 冰为唯一权威；`flags` 移除火/冰位；`flow_dir` 低 5 位河流等级（0 表示无下游、方向位清零，禁止 `8<<5` 溢出写法）；`grazed/recover` 等进 64×64 懒分配 `EcoDynamic`（2–3 B/格）；`shadow`、`river_flow` 派生不入热层；新增字段须改注册表与 `size_of` 断言（A-01/D-01）。
-- **元素覆盖层**：`wb_world::elem`，稀疏 4 B/格，仅活跃 32×32 块（4 KiB/块；1024² 全活跃最坏 4 MiB，典型 <0.2 MiB），不占热层预算；主世界火/水仍以 `state`/`water` 为权威，元素层只经 `HeatSources`/`water`/`Burns` 三个受控接口与主世界交互（A-02）。
+- **场层（`wb_world`）**：32×32 分块 SoA（`CHUNK = 32`，热层块 `ChunkHot`＝16 KiB/块；〔R0:C-01/K-01〕），每格热层 `TerrainBase` 固定 16 B、零填充、自然对齐（〔R0:C-01/K-04、H-01…H-12〕）：`biome u8 @0, resource u8 @1, elev i16 @2..3, water u8 @4, moist u8 @5, temp i8 @6, veg u8 @7, tree u8 @8, flags u8 @9, flow_dir u8 @10, state u8 @11, owner u32 @12..15`；编译期断言 `size_of::<TerrainBase>() == 16` 且 `align_of == 4`（〔R0:C-01/INV-01〕）。`state` 位 1:0 火（无/燃烧/焦土）、位 3:2 冰（无/薄/厚）、位 7:4 `stage` 为唯一权威（〔R0:C-01/STATE-01…03〕）；`flags` 位 0 FRESH、1 BRACKISH、2 SNOW、3 BRIDGE、4 SPARE4、5 ROAD、6 LAKE_OUTLET、7 SPARE7，不再含火/冰位（〔R0:C-01/FLAG-*〕）；`flow_dir` 位 4..0 为河流等级（0 表示无下游、方向位清零）、位 7..5 为下游方向（0–7），禁止 `8<<5` 溢出写法（〔R0:C-01/H-10、H-10A〕）；`grazed/recover` 等进 64×64 懒分配 `EcoDynamic`（基础 2 B/格，可选 `aux` 第三字节默认不分配；〔R0:C-01/W-01〕）；`Burns`/`HeatSources` 为稀疏表（〔R0:C-01/W-04/05〕）；`shadow`、有效温度/季节项、`river_flow`（已删除，由 `flow_dir`+`RiverClass` 派生）等不入热层（〔R0:C-01/D-01…D-06〕）；新增字段须改 R0 §1 并过 `size_of`/`offset_of` 断言。
+- **元素覆盖层**：`wb_world::elem` 的 `ElemChunk`，稀疏 4 B/格持久（`kind u8 + aux u8 + temp_cx10 i16`，32×32 块＝4 KiB/块；另 128 B/块瞬态 `moved [u64;16]` 位图，不入档、不入每格预算；〔R0:C-01/W-02〕），仅活跃块分配；1024² 全活跃最坏 4 MiB，典型 <0.2 MiB，不占热层预算；主世界火/水仍以 `state`/`water` 为权威，元素层只经 `HeatSources`/`water`/`Burns` 三个受控接口与主世界交互（A-02）。
 - **实体层（`wb_sim`）**：分域列式表（`Roster`/`Fauna`/`Items`/`Jobs`/`BuildSites`/`Vessels`/`Sites`/`Squads`…），每表是并列 `Vec<T>` 列；稀有组件放旁表（`MythState`/`BeliefStore`/`Wound`/`Inventory`/`Pregnancy`）。身份双轨：对外单调 `PermId(u64)`（0 保留、永不复用），对内 `Handle{idx: u32, gen: u32}`；删除只清 `alive` 位入 `free` 栈、不搬移热表槽位，`alive` 低于 50% 时在阶段 8 按永久 ID 升序压实；删除唯一入口 `kill_entity`，出生/投放走 `DeferredOps` 在阶段末应用。依据：研究稿 §2.1/§2.2/§2.6；`17-project-alice:.../system_state.cpp:4937` 的 schema SoA；`16-veloren` 的 `ActorId` 跨模式保持（`rtsim/src/data/actor.rs:43`）。
 - **视图层（`wb_app` / `wb_render`）**：Bevy ECS 只做可见精灵、UI、输入、相机、插值；`wb_app` 维护 `PermId → bevy::Entity` 映射，不可见即 despawn；表现层不存权威玩法状态（D-03；`23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`）。
-- **类型登记簿**：结构/列/事件/`SystemId`/RNG 用途 salt 一处登记（字段：名/owner/字段/类型/位宽/引入版本/是否入档/是否入哈希）；`SystemId` 及内容 ID 只追加不复用。
+- **类型登记簿**：结构/列/事件/`SystemId`/RNG 用途 salt 一处登记（字段：名/owner/字段/类型/位宽/引入版本/是否入档/是否入哈希）；`SystemId(pub u16)` 全表 74 行见〔R0:C-02/SYS-*〕（核心 `0x0001..=0x7FFF`、Mod `0x8000..=0xFFFF`；`BATTLE` 已拆为 `COMBAT`+`WAR`；`SCRIPT 0x0004` 保留未启用），只追加不复用；`freq.ron` 与总表一致性由〔R0:C-02/SYNC〕校验。
 
 ### 2. 纯类型契约 `wb_api` 与 crate 依赖表
 
 依赖模型改为“分层表 + `wb_api`”（D-03；专题 04 §7.2）：
 
-- `wb_core`（仅 `std/smallvec/thiserror`）→ `wb_data`（RON/校验/继承/指纹）→ `wb_world`（地图/场/生成/`elem`）与 `wb_path`（空间桶/A*/流场/分区；不认 `Chunk`）；`wb_api` 只依赖 `wb_core/wb_data/serde`，定义 `Command/Intent/Event/Observation/SnapshotView/Delta/FrameDelta/PowerOp/PowerHandler/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel/ScriptDescriptor/ApiVersion` 等纯类型与校验函数，`API_VERSION` 只增不改。
-- `wb_sim` 依赖 `wb_core/wb_data/wb_world/wb_path/wb_api`（+`rayon/serde/thiserror`），禁止 `bevy_*`/`winit`/`wgpu`/`wb_render`/`wb_app`/`wb_save`/`wb_script` 具体 VM/`wb_net`/`std::fs`/网络。
-- `wb_save` 与 `wb_render` 都只依赖 `wb_api`（互不依赖、不依赖 `wb_sim`）；`wb_app` 依赖 `wb_render/wb_api/wb_core/wb_data` 与门面（或 `wb_engine`）调用 `step`，只走 `wb_api`；`wb_headless` 与 `wb_app` 共用同一 `wb_sim`；`wb_script` 只依赖 `wb_core + wb_api`，只读 `Observation` 只出白名单 `Intent`（D-09）；`wb_mod`/`wb_net`/`wb_narrative` 亦然，均不持有 `World`。
-- `PowerOp` 命令化、可预览、可回滚；脚本状态以 `<script_id, version, blob>` 独立分区进快照；`Narrative` 进存档不进 `world_hash`；`ExternalInput` 进回放包（专题 17/14）。
-- 对草案 02 §2 的修正：删除 `wb_render → wb_save` 与 `wb_save → wb_sim` 的推导；`wb_render` 是否拆成 Bevy 子 crate 标 `[待验证]`，执行口径为“先按可依赖子 crate，失败则合并进 `wb_app`”。
+（按〔R0:C-03/CRATE-*〕：**13 active + 1 reserved**，无 `wb_engine`/`wb_replay`/`wb_testkit`，`wb_ui` 非独立 crate。）
+
+- `wb_core`（仅 `std/core` + 哈希/序列化基础库，不含引擎）→ `wb_api`（**只依赖 `wb_core`**；L1 纯类型：`FrameDelta/ViewSource/WorldView/PowerOp/PowerHandler/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel/Observation/Intent/Command/CommandBatch/StateHash/SnapshotSource/SaveSectionProvider/HookHost`，`WB_API_VERSION` 只增不改）与 `wb_data`（依赖 `wb_core`、`wb_api`；RON/校验/继承/指纹/`freq.ron`/I-02 权重表）。
+- `wb_path` 依赖 `wb_core`、`wb_api`、`wb_data`（空间桶/A*/流场/分区；不依赖 `wb_world`，以 `PassGrid` 解耦）；`wb_world` 依赖 `wb_core`、`wb_api`、`wb_data`（地图/场/生成/`elem`）；`wb_sim` 依赖 `wb_core`、`wb_api`、`wb_world`、`wb_path`、`wb_data`（+`rayon/serde/thiserror`），禁止 `bevy_*`、`wb_render`、`wb_save`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative` 与直接磁盘 IO/网络（〔R0:C-03/CRATE-09、CRATE-15〕）。
+- `wb_save` 依赖 `wb_core`、`wb_api`、`wb_world`、`wb_data`（经 `SaveSectionProvider` 取模拟段，**不依赖 `wb_sim` 实现**）；`wb_render` 依赖 `wb_core`、`wb_api`、`bevy_*/wgpu`（Bevy 0.20.1 精确锁 `=0.20.1`；不依赖 `wb_sim`/`wb_world`/`wb_save`）；`wb_mod` 依赖 `wb_core/wb_api/wb_data`；`wb_net` 与 `wb_narrative` 依赖 `wb_core/wb_api/wb_save`；`wb_app` 依赖 `wb_core/wb_api/wb_sim/wb_save/wb_render`（按 feature 可选 `wb_mod/wb_net/wb_narrative`，**不含 `wb_script`**；启动/驱动单模拟线程）；`wb_headless` 依赖 `wb_core/wb_api/wb_sim/wb_save/wb_world/wb_path/wb_data`（+可选 net/narrative/mod，不含 `wb_script`；不依赖 `bevy_*`/`wb_render`/`wb_app`）。
+- **`wb_script` 为保留名、不创建**（`CRATE-06`；I-01 B adopted，C-lite/D deferred）：仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/H01–H19），不出现在任何 crate 依赖；不公开 ABI、不进每 tick 核心循环；未来重访通过后才可按 `wb_core + wb_api` 创建。
+- `PowerOp` 命令化、可预览、可回滚（`PowerHandler::{preview,resolve,apply}` 共用纯 `resolve`）；`Issuer` 承载命令来源（`Local/Player/Mod/Narrative/Replay`），`CommandKind` 只表示动作类型；`Narrative` 进存档段 21 不进 `world_hash`，`ExternalInput` 进段 22/回放包（专题 17/14）。
+- 对草案 02 §2 的修正：删除 `wb_render → wb_save` 与 `wb_save → wb_sim` 的推导；`wb_render` 是 L2 crate（CRATE-08），不再写“可选拆分/合并进 wb_app”；Bevy 版本按 〔R0:C-03/BEVY-01〕（0.20.1，锁旧仅触发条件）。
 
 ### 3. GPU 仅视觉层、CPU 权威
 
@@ -45,7 +48,7 @@ Status: implemented
 
 ### 4. 内存预算
 
-四档目标沿用草案 13 §1.3：小 512²/500 具名/5,000 统计群体 ≤192 MiB（≤2 ms P95）；默认 1024²/2,000 具名/20,000 人口 C1 ≤512 MiB（≤4 ms）；大 2048²/8,000/80,000 C2 ≤1 GiB（≤8 ms）；压力 2048²/20,000/200,000 抽象人口 ≤2 GiB（≤12 ms 尽力）。默认档分项【推算】约 150–290 MiB（地形 16 MiB、`EcoDynamic` ≤3 MiB、元素层 ≤4 MiB、实体表 ~5–9 MiB、冷档案 8–16 MiB、事件史 2–32 MiB、缓存 ≤12 MiB、`Scratch` 8–16 MiB、内容库 3–8 MiB、引擎基线 80–150 MiB、渲染桥 16–40 MiB）。关键实测约束：10 万实体 SoA 存档 5.34 MiB（56 B/行），8 MiB 存档约可容纳 14 万同规模实体；逐字节 FNV-1a 校验单占 5.52 ms（约 80% 编码时间），`wb_save` 校验用 CRC32/xxhash/blake3；不引入 bincode（3.0 墓碑版）【实测·sim-core】[依据: `prototype-results.md` 结论 7]。
+四档目标按〔R0:C-04/TIER-01…05、GATE-09/10/11〕：小 512²/≤500 具名/5,000 统计群体（单位）C0 ≤192 MiB（P95≤2 ms）；默认 1024²/≤2,000 具名/20,000 统计群体 C1 ≤512 MiB（P95≤4 ms）；大 2048²/≤8,000/80,000 统计群体 C2 ≤1 GiB（P95≤8 ms）；压力 2048²/≤20,000/200,000「抽象人口」（仅压力档显式标注）≤2 GiB（P95≤12 ms 尽力）；存档目标 ≤2/8/32/64 MiB。分层内存按〔R0:C-04/MEM-01…04〕（1024²）：热层 16 MiB、块元数据 156 KiB、暖层 `grazed+recover` 2 MiB、元素层 4 MiB（仅分配块最坏）、冷层/粗格场 3 MiB、粗格气候 ≈576 KiB；典型稳态 ≈18–22 MiB、全暖层最坏 ≈25.8 MiB（均【设计/推算】，典型引用 R-WG）；512² 典型 ≈5–6 MiB 最坏 ≈6.4 MiB；2048² 典型 ≈72–90 MiB 最坏 ≈101 MiB。实体/索引/缓存（MEM-05）：2,000 具名≈0.3–0.5 MiB、8,000≈1.3–1.9 MiB、20,000≈3.2–4.8 MiB；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR offsets≈64 KiB@1024²；存在位图 96 KiB；流场缓存 ≤8 场×≈320 KB ≤2.6 MB；路线缓存 2,048 条/路点 524,288 上限。渲染纹理 ≤128 MiB 为独立于 CPU RSS 的 B12 目标；起步可见实体 ≤5,000、过绘 ≤2.5×（〔R0:C-04/MEM-08、RENDER-03/04〕）。关键实测约束：EV-P14 10 万实体 SoA 5.34 MiB（56 B/行）手写编/解 1.22/1.38 ms，逐字节 FNV-1a 另占 5.52 ms（约 80%），`wb_save` 校验用 CRC32/xxhash/blake3、不引入 bincode（3.0 墓碑版）（【原型实测·开发机】`[原型未迁移]`）；1024² 热层未压缩 16 MiB 超 8 MiB 存档上限，需分块 RLE/压缩（GAP-P13 待实测）。
 
 **适用边界**：本决定针对实体种类封闭、单机/弱联机优先、确定性/回放硬要求、内容规模中等偏大的 WorldBox-like 内核。命中以下任一先做 1–2 周对照原型再重评：① 单步 >4 ms 且 profiler 显示 ≥30% 耗在“多列满载 SoA 的无效读写”；② Mod/内容需求要求运行时动态增删组件（新实体类型 >50 种且字段各异）或独立系统 >200 个且查询组合爆炸；③ 需要第三方 AI 模块以内核系统方式挂接或多人预测回滚；④ 出现“不只是视觉、而是规则本身”的 GPU 计算玩法需求。
 
@@ -65,9 +68,9 @@ Status: implemented
 
 ## Verification
 
-- 编译期断言 `core::mem::size_of::<CellFields>() == 16`；`wb_core` 单元测试覆盖 `Handle` 世代失效、压实后 `PermId` 不变、`Table` 删除/复用/回档。
-- `cargo tree -p wb_sim -e normal` 白名单（无 `bevy_*`/`wb_save`/`wb_script`/`wb_net`）；`cargo tree -p wb_render` 无 `wb_sim`/`wb_save`；`wb_script` 只依赖 `wb_core + wb_api`。
+- 编译期断言 `core::mem::size_of::<TerrainBase>() == 16`、`align_of == 4` 与 `offset_of!` 表（〔R0:C-01/INV-01〕、GATE-01）；`wb_core` 单元测试覆盖 `Handle` 世代失效、压实后 `PermId` 不变、`Table` 删除/复用/回档。
+- R0 GATE-02：13 active + 1 reserved；`cargo tree -p wb_sim` 无 `bevy/wb_net/wb_script/wb_mod/wb_narrative`；`wb_render` 无 `wb_sim/wb_save`；`wb_script` 不出现在任何依赖（保留名门禁）；`wb_api` 只依赖 `wb_core` 且无引擎依赖。
 - 负向测试：`wb_sim` 测试编译期禁止 `&mut World` 进入并行闭包（类型/评审门禁）；后台线程不得调用渲染上传（关闭 GPU 路径的 headless 测试全过）。
 - 存档/回放：`wb_headless replay --compare-threads 1,8`；读档重建前后 `StateHash` 一致；`wb_save` 只消费 `SnapshotView`（不 `use wb_sim::*`）；关闭 `wb_world::elem` 的 GPU 视觉测试后仍可存档/回放。
-- 内存/性能：`wb_headless bench --profile all` 的 `mem_mib{peak,steady}`、`save_bytes`、`active_chunks`、`alloc_per_step` 进入基线 JSON；默认档目标 ≤512 MiB、`step_ms.p95` ≤4 ms（初始值，待 `PERF_BUDGET.md`）。
-- 量级证据：`synthesis/blueprint/prototype-results.md`（【实测·sim-core】）10 万实体 SoA 存档 5.34 MiB、手写编/解 1.22/1.38 ms、FNV-1a 5.52 ms；1024² 热层 16 B/格 = 16 MiB 为【推算】自 D-01 注册表。
+- 内存/性能：`wb_headless bench --profile all` 的 `mem_mib{peak,steady}`、`save_bytes`、`active_chunks`、`alloc_per_step` 进入基线 JSON；R0 GATE-09/10/11：默认档 P95≤4/P99≤8 ms、稳态内存 ≤512 MiB、存档 ≤8 MiB（未实测前按 `[待实测 GAP-P18/P13]`，预算数字以〔R0:C-04〕与 `PERF_BUDGET.md` v1.1 为准）。
+- 量级证据：EV-P14（【原型实测·开发机】`[原型未迁移]`）10 万实体 SoA 存档 5.34 MiB、手写编/解 1.22/1.38 ms、FNV-1a 5.52 ms；1024² 热层 16 B/格 = 16 MiB、块缓存 16 KiB/块见〔R0:C-01/K-04、C-04/MEM-02〕。
