@@ -1,0 +1,545 @@
+ecosystem-bench — 《新世界盒》生态与演化原型基准（D-07 三层：物种目录+表型变异 / 植被 PFT+NPP 慢层 / 离屏 Auto-Evo-lite 默认关；std-only 零外部依赖）
+os=windows arch=x86_64 cpu=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel profile=release pkg_version=0.1.0
+口径：每 tick 计时含 Instant 计时器开销（约 30–60 ns）；报告层 µs/ms/周期换算用 f64 仅作显示；模拟内无浮点、无 HashMap、无 unsafe。
+注：本原型实测数字为 [原型实测·开发机]，未迁移到游戏内核前引用须标 [原型未迁移]。
+
+== SELFTEST ==
+SELFTEST determinism: PASS (ticks=1500 bytes=1217921 hash=a2d8e8158a28a002 same_seed_identical=true diff_seed_differs=true)
+SELFTEST bounds: PASS (npp_le_max=true veg_tree_moist_ok=true pops_ok=true)
+SELFTEST conservation: PASS (birth_biomass_q8=97397 <= consumed_q8=5044059602 ratio=0.000)
+SELFTEST auto_evo_toggle: PASS (disabled evo_events=0 new=0 culled=0 species=24 eco_state_equal_to_enabled_huge_period=true)
+SELFTEST water_region_unsuitable: PASS (water_regions_with_animals=0)
+SELFTEST overall: PASS
+
+== SCENARIO S1_256_32_full_pft_100y ==
+seed=135 n=256 species=32 pft_slow=true herb_only=false evo_enabled=false evo_period=4000 migration=true ticks=40000 (100 years)
+wall=3076.5 ms  per_tick_avg=76.9 µs
+Y  1 alive=28 total= 56293 herb= 25245 pred=  261 omni= 1477 dec=29310 veg=101.2 tree= 62.5 cover= 76.8% npp= 3590590 ext_l=     0 ext_g= 0 dom=0.16
+Y  2 alive=28 total= 39125 herb= 23509 pred=  284 omni= 1674 dec=13658 veg= 87.4 tree= 57.3 cover= 64.2% npp= 3577346 ext_l=    18 ext_g= 0 dom=0.17
+Y  3 alive=28 total= 29312 herb= 18999 pred=  291 omni= 1723 dec= 8299 veg= 77.6 tree= 54.5 cover= 55.3% npp= 3571741 ext_l=    73 ext_g= 0 dom=0.15
+Y  4 alive=28 total= 23725 herb= 15069 pred=  280 omni= 1641 dec= 6735 veg= 71.3 tree= 53.2 cover= 49.5% npp= 3558599 ext_l=   211 ext_g= 0 dom=0.16
+Y  5 alive=28 total= 20560 herb= 12453 pred=  256 omni= 1506 dec= 6345 veg= 68.7 tree= 52.8 cover= 47.2% npp= 3552614 ext_l=   341 ext_g= 0 dom=0.18
+Y  6 alive=28 total= 18760 herb= 10872 pred=  230 omni= 1370 dec= 6288 veg= 66.9 tree= 52.7 cover= 45.8% npp= 3543040 ext_l=   430 ext_g= 0 dom=0.20
+Y  7 alive=28 total= 17509 herb=  9772 pred=  206 omni= 1254 dec= 6277 veg= 66.3 tree= 52.9 cover= 45.2% npp= 3532936 ext_l=   489 ext_g= 0 dom=0.22
+Y  8 alive=28 total= 16736 herb=  9118 pred=  189 omni= 1162 dec= 6267 veg= 65.8 tree= 53.0 cover= 45.2% npp= 3526247 ext_l=   560 ext_g= 0 dom=0.23
+Y  9 alive=28 total= 16217 herb=  8689 pred=  181 omni= 1091 dec= 6256 veg= 65.2 tree= 53.1 cover= 44.6% npp= 3521193 ext_l=   615 ext_g= 0 dom=0.24
+Y 10 alive=28 total= 15843 herb=  8385 pred=  176 omni= 1038 dec= 6244 veg= 64.8 tree= 53.1 cover= 44.8% npp= 3513215 ext_l=   657 ext_g= 0 dom=0.25
+Y 11 alive=28 total= 15550 herb=  8148 pred=  170 omni= 1001 dec= 6231 veg= 64.9 tree= 53.1 cover= 44.7% npp= 3508211 ext_l=   686 ext_g= 0 dom=0.25
+Y 12 alive=28 total= 15352 herb=  7994 pred=  164 omni=  976 dec= 6218 veg= 65.4 tree= 53.0 cover= 45.0% npp= 3499468 ext_l=   720 ext_g= 0 dom=0.26
+Y 13 alive=28 total= 15203 herb=  7879 pred=  160 omni=  957 dec= 6207 veg= 65.8 tree= 52.9 cover= 45.2% npp= 3493462 ext_l=   752 ext_g= 0 dom=0.26
+Y 14 alive=28 total= 15112 herb=  7817 pred=  156 omni=  942 dec= 6197 veg= 65.8 tree= 52.7 cover= 45.2% npp= 3487797 ext_l=   782 ext_g= 0 dom=0.27
+Y 15 alive=28 total= 15027 herb=  7751 pred=  155 omni=  931 dec= 6190 veg= 65.7 tree= 52.6 cover= 44.9% npp= 3479033 ext_l=   806 ext_g= 0 dom=0.27
+Y 16 alive=28 total= 14960 herb=  7699 pred=  154 omni=  922 dec= 6185 veg= 65.7 tree= 52.5 cover= 44.8% npp= 3476335 ext_l=   833 ext_g= 0 dom=0.27
+Y 17 alive=28 total= 14918 herb=  7668 pred=  153 omni=  916 dec= 6181 veg= 65.8 tree= 52.4 cover= 44.8% npp= 3474410 ext_l=   864 ext_g= 0 dom=0.27
+Y 18 alive=28 total= 14875 herb=  7641 pred=  151 omni=  908 dec= 6175 veg= 65.7 tree= 52.3 cover= 44.7% npp= 3470940 ext_l=   886 ext_g= 0 dom=0.28
+Y 19 alive=28 total= 14871 herb=  7644 pred=  151 omni=  904 dec= 6172 veg= 65.7 tree= 52.3 cover= 44.6% npp= 3461049 ext_l=   906 ext_g= 0 dom=0.28
+Y 20 alive=28 total= 14872 herb=  7654 pred=  150 omni=  900 dec= 6168 veg= 65.7 tree= 52.2 cover= 44.6% npp= 3457944 ext_l=   927 ext_g= 0 dom=0.28
+Y 21 alive=28 total= 14874 herb=  7661 pred=  150 omni=  897 dec= 6166 veg= 65.7 tree= 52.0 cover= 44.5% npp= 3456720 ext_l=   951 ext_g= 0 dom=0.28
+Y 22 alive=28 total= 14863 herb=  7655 pred=  150 omni=  894 dec= 6164 veg= 65.8 tree= 51.9 cover= 44.5% npp= 3451410 ext_l=   973 ext_g= 0 dom=0.28
+Y 23 alive=28 total= 14868 herb=  7667 pred=  150 omni=  890 dec= 6161 veg= 65.8 tree= 51.9 cover= 44.7% npp= 3448912 ext_l=   988 ext_g= 0 dom=0.29
+Y 24 alive=28 total= 14887 herb=  7691 pred=  150 omni=  888 dec= 6158 veg= 65.7 tree= 51.8 cover= 44.7% npp= 3443776 ext_l=  1001 ext_g= 0 dom=0.29
+Y 25 alive=28 total= 14899 herb=  7704 pred=  150 omni=  886 dec= 6159 veg= 65.8 tree= 51.7 cover= 44.7% npp= 3443669 ext_l=  1019 ext_g= 0 dom=0.29
+Y 26 alive=28 total= 14902 herb=  7714 pred=  149 omni=  884 dec= 6155 veg= 66.0 tree= 51.6 cover= 44.8% npp= 3437451 ext_l=  1040 ext_g= 0 dom=0.29
+Y 27 alive=28 total= 14922 herb=  7736 pred=  149 omni=  882 dec= 6155 veg= 66.6 tree= 51.5 cover= 44.9% npp= 3437456 ext_l=  1055 ext_g= 0 dom=0.29
+Y 28 alive=28 total= 14940 herb=  7757 pred=  149 omni=  881 dec= 6153 veg= 66.8 tree= 51.5 cover= 45.0% npp= 3429917 ext_l=  1077 ext_g= 0 dom=0.29
+Y 29 alive=28 total= 14977 herb=  7796 pred=  149 omni=  879 dec= 6153 veg= 66.9 tree= 51.4 cover= 45.0% npp= 3431025 ext_l=  1101 ext_g= 0 dom=0.29
+Y 30 alive=28 total= 14997 herb=  7817 pred=  149 omni=  878 dec= 6153 veg= 66.9 tree= 51.3 cover= 44.9% npp= 3425674 ext_l=  1120 ext_g= 0 dom=0.29
+Y 31 alive=28 total= 15036 herb=  7858 pred=  149 omni=  876 dec= 6153 veg= 67.0 tree= 51.2 cover= 44.9% npp= 3425257 ext_l=  1133 ext_g= 0 dom=0.30
+Y 32 alive=28 total= 15076 herb=  7899 pred=  149 omni=  872 dec= 6156 veg= 67.0 tree= 51.1 cover= 44.9% npp= 3424470 ext_l=  1153 ext_g= 0 dom=0.30
+Y 33 alive=28 total= 15078 herb=  7903 pred=  149 omni=  871 dec= 6155 veg= 66.9 tree= 51.1 cover= 44.9% npp= 3418556 ext_l=  1167 ext_g= 0 dom=0.30
+Y 34 alive=28 total= 15081 herb=  7912 pred=  149 omni=  869 dec= 6151 veg= 67.0 tree= 51.0 cover= 44.9% npp= 3419332 ext_l=  1188 ext_g= 0 dom=0.30
+Y 35 alive=28 total= 15090 herb=  7918 pred=  149 omni=  868 dec= 6155 veg= 67.0 tree= 50.9 cover= 45.0% npp= 3419328 ext_l=  1209 ext_g= 0 dom=0.30
+Y 36 alive=28 total= 15097 herb=  7925 pred=  149 omni=  867 dec= 6156 veg= 67.1 tree= 50.9 cover= 45.0% npp= 3412126 ext_l=  1233 ext_g= 0 dom=0.30
+Y 37 alive=28 total= 15102 herb=  7933 pred=  149 omni=  866 dec= 6154 veg= 67.1 tree= 50.8 cover= 45.0% npp= 3411590 ext_l=  1256 ext_g= 0 dom=0.30
+Y 38 alive=28 total= 15099 herb=  7929 pred=  149 omni=  865 dec= 6156 veg= 67.2 tree= 50.8 cover= 44.9% npp= 3411137 ext_l=  1273 ext_g= 0 dom=0.30
+Y 39 alive=28 total= 15098 herb=  7927 pred=  149 omni=  864 dec= 6158 veg= 67.2 tree= 50.8 cover= 44.8% npp= 3405866 ext_l=  1292 ext_g= 0 dom=0.31
+Y 40 alive=28 total= 15096 herb=  7927 pred=  149 omni=  863 dec= 6157 veg= 67.2 tree= 50.7 cover= 44.9% npp= 3405361 ext_l=  1308 ext_g= 0 dom=0.31
+Y 41 alive=28 total= 15097 herb=  7930 pred=  149 omni=  862 dec= 6156 veg= 67.1 tree= 50.7 cover= 44.9% npp= 3401462 ext_l=  1326 ext_g= 0 dom=0.31
+Y 42 alive=28 total= 15107 herb=  7937 pred=  149 omni=  862 dec= 6159 veg= 67.2 tree= 50.6 cover= 44.9% npp= 3405961 ext_l=  1338 ext_g= 0 dom=0.31
+Y 43 alive=28 total= 15117 herb=  7945 pred=  149 omni=  861 dec= 6162 veg= 67.1 tree= 50.6 cover= 44.9% npp= 3403416 ext_l=  1350 ext_g= 0 dom=0.31
+Y 44 alive=28 total= 15121 herb=  7949 pred=  149 omni=  860 dec= 6163 veg= 67.2 tree= 50.6 cover= 44.9% npp= 3399665 ext_l=  1368 ext_g= 0 dom=0.31
+Y 45 alive=28 total= 15125 herb=  7952 pred=  149 omni=  860 dec= 6164 veg= 67.1 tree= 50.6 cover= 44.9% npp= 3399026 ext_l=  1387 ext_g= 0 dom=0.32
+Y 46 alive=28 total= 15125 herb=  7954 pred=  149 omni=  859 dec= 6163 veg= 67.1 tree= 50.5 cover= 44.9% npp= 3399035 ext_l=  1403 ext_g= 0 dom=0.32
+Y 47 alive=28 total= 15130 herb=  7956 pred=  149 omni=  859 dec= 6166 veg= 67.2 tree= 50.4 cover= 44.8% npp= 3398343 ext_l=  1421 ext_g= 0 dom=0.32
+Y 48 alive=28 total= 15127 herb=  7952 pred=  149 omni=  858 dec= 6168 veg= 67.2 tree= 50.4 cover= 44.8% npp= 3397959 ext_l=  1438 ext_g= 0 dom=0.32
+Y 49 alive=28 total= 15122 herb=  7945 pred=  149 omni=  857 dec= 6171 veg= 67.1 tree= 50.4 cover= 44.8% npp= 3397504 ext_l=  1461 ext_g= 0 dom=0.32
+Y 50 alive=28 total= 15106 herb=  7930 pred=  149 omni=  857 dec= 6170 veg= 66.9 tree= 50.4 cover= 44.6% npp= 3395516 ext_l=  1483 ext_g= 0 dom=0.32
+Y 51 alive=28 total= 15100 herb=  7922 pred=  149 omni=  857 dec= 6172 veg= 66.9 tree= 50.4 cover= 44.6% npp= 3395431 ext_l=  1504 ext_g= 0 dom=0.32
+Y 52 alive=28 total= 15100 herb=  7919 pred=  149 omni=  857 dec= 6175 veg= 66.8 tree= 50.4 cover= 44.6% npp= 3392339 ext_l=  1523 ext_g= 0 dom=0.33
+Y 53 alive=28 total= 15093 herb=  7913 pred=  149 omni=  856 dec= 6175 veg= 66.5 tree= 50.3 cover= 44.6% npp= 3394846 ext_l=  1546 ext_g= 0 dom=0.33
+Y 54 alive=28 total= 15032 herb=  7848 pred=  149 omni=  855 dec= 6180 veg= 66.4 tree= 50.3 cover= 44.3% npp= 3394850 ext_l=  1562 ext_g= 0 dom=0.33
+Y 55 alive=28 total= 14983 herb=  7796 pred=  149 omni=  855 dec= 6183 veg= 66.3 tree= 50.3 cover= 44.2% npp= 3394039 ext_l=  1581 ext_g= 0 dom=0.33
+Y 56 alive=28 total= 14957 herb=  7769 pred=  149 omni=  854 dec= 6185 veg= 66.3 tree= 50.3 cover= 44.2% npp= 3393354 ext_l=  1603 ext_g= 0 dom=0.33
+Y 57 alive=28 total= 14942 herb=  7751 pred=  149 omni=  854 dec= 6188 veg= 66.4 tree= 50.3 cover= 44.3% npp= 3392528 ext_l=  1621 ext_g= 0 dom=0.34
+Y 58 alive=28 total= 14928 herb=  7740 pred=  149 omni=  854 dec= 6185 veg= 66.3 tree= 50.4 cover= 44.3% npp= 3387432 ext_l=  1644 ext_g= 0 dom=0.34
+Y 59 alive=28 total= 14926 herb=  7738 pred=  149 omni=  854 dec= 6185 veg= 66.4 tree= 50.4 cover= 44.3% npp= 3387398 ext_l=  1662 ext_g= 0 dom=0.34
+Y 60 alive=28 total= 14932 herb=  7741 pred=  149 omni=  854 dec= 6188 veg= 66.3 tree= 50.4 cover= 44.1% npp= 3387688 ext_l=  1673 ext_g= 0 dom=0.34
+Y 61 alive=28 total= 14927 herb=  7736 pred=  149 omni=  853 dec= 6189 veg= 66.3 tree= 50.4 cover= 44.3% npp= 3386215 ext_l=  1694 ext_g= 0 dom=0.34
+Y 62 alive=28 total= 14926 herb=  7733 pred=  149 omni=  853 dec= 6191 veg= 66.4 tree= 50.4 cover= 44.3% npp= 3386206 ext_l=  1718 ext_g= 0 dom=0.34
+Y 63 alive=28 total= 14929 herb=  7734 pred=  149 omni=  853 dec= 6193 veg= 66.4 tree= 50.4 cover= 44.4% npp= 3386192 ext_l=  1744 ext_g= 0 dom=0.34
+Y 64 alive=28 total= 14937 herb=  7741 pred=  149 omni=  852 dec= 6195 veg= 66.5 tree= 50.3 cover= 44.4% npp= 3386401 ext_l=  1766 ext_g= 0 dom=0.34
+Y 65 alive=28 total= 14947 herb=  7747 pred=  149 omni=  852 dec= 6199 veg= 67.0 tree= 50.2 cover= 44.5% npp= 3387664 ext_l=  1784 ext_g= 0 dom=0.34
+Y 66 alive=28 total= 14964 herb=  7762 pred=  149 omni=  851 dec= 6202 veg= 67.2 tree= 50.2 cover= 44.5% npp= 3389871 ext_l=  1794 ext_g= 0 dom=0.35
+Y 67 alive=28 total= 14978 herb=  7771 pred=  149 omni=  851 dec= 6207 veg= 67.3 tree= 50.2 cover= 44.5% npp= 3389417 ext_l=  1811 ext_g= 0 dom=0.35
+Y 68 alive=28 total= 14993 herb=  7783 pred=  149 omni=  850 dec= 6211 veg= 67.2 tree= 50.2 cover= 44.5% npp= 3389362 ext_l=  1827 ext_g= 0 dom=0.35
+Y 69 alive=28 total= 15015 herb=  7802 pred=  149 omni=  850 dec= 6214 veg= 67.3 tree= 50.2 cover= 44.5% npp= 3388303 ext_l=  1845 ext_g= 0 dom=0.35
+Y 70 alive=28 total= 15031 herb=  7817 pred=  149 omni=  850 dec= 6215 veg= 67.2 tree= 50.1 cover= 44.4% npp= 3385753 ext_l=  1858 ext_g= 0 dom=0.35
+Y 71 alive=28 total= 15058 herb=  7844 pred=  149 omni=  849 dec= 6216 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3385140 ext_l=  1876 ext_g= 0 dom=0.35
+Y 72 alive=28 total= 15069 herb=  7854 pred=  149 omni=  849 dec= 6217 veg= 67.0 tree= 50.1 cover= 44.4% npp= 3380399 ext_l=  1888 ext_g= 0 dom=0.35
+Y 73 alive=28 total= 15067 herb=  7853 pred=  149 omni=  849 dec= 6216 veg= 67.1 tree= 50.2 cover= 44.4% npp= 3380534 ext_l=  1912 ext_g= 0 dom=0.35
+Y 74 alive=28 total= 15068 herb=  7854 pred=  149 omni=  849 dec= 6216 veg= 67.1 tree= 50.1 cover= 44.4% npp= 3381003 ext_l=  1931 ext_g= 0 dom=0.35
+Y 75 alive=28 total= 15076 herb=  7859 pred=  149 omni=  849 dec= 6219 veg= 67.1 tree= 50.1 cover= 44.5% npp= 3381000 ext_l=  1943 ext_g= 0 dom=0.35
+Y 76 alive=28 total= 15073 herb=  7855 pred=  149 omni=  848 dec= 6221 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3381100 ext_l=  1962 ext_g= 0 dom=0.35
+Y 77 alive=28 total= 15076 herb=  7856 pred=  149 omni=  848 dec= 6223 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380857 ext_l=  1986 ext_g= 0 dom=0.35
+Y 78 alive=28 total= 15084 herb=  7862 pred=  149 omni=  848 dec= 6225 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380891 ext_l=  1998 ext_g= 0 dom=0.36
+Y 79 alive=28 total= 15090 herb=  7865 pred=  149 omni=  848 dec= 6228 veg= 67.3 tree= 50.1 cover= 44.5% npp= 3380840 ext_l=  2011 ext_g= 0 dom=0.36
+Y 80 alive=28 total= 15096 herb=  7870 pred=  149 omni=  848 dec= 6229 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380591 ext_l=  2027 ext_g= 0 dom=0.36
+Y 81 alive=28 total= 15099 herb=  7874 pred=  149 omni=  847 dec= 6229 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380347 ext_l=  2039 ext_g= 0 dom=0.36
+Y 82 alive=28 total= 15108 herb=  7880 pred=  149 omni=  847 dec= 6232 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380403 ext_l=  2054 ext_g= 0 dom=0.36
+Y 83 alive=28 total= 15116 herb=  7887 pred=  149 omni=  847 dec= 6233 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380412 ext_l=  2075 ext_g= 0 dom=0.36
+Y 84 alive=28 total= 15122 herb=  7890 pred=  149 omni=  847 dec= 6236 veg= 67.1 tree= 50.1 cover= 44.4% npp= 3379980 ext_l=  2095 ext_g= 0 dom=0.36
+Y 85 alive=28 total= 15129 herb=  7894 pred=  149 omni=  847 dec= 6239 veg= 67.1 tree= 50.1 cover= 44.4% npp= 3380294 ext_l=  2116 ext_g= 0 dom=0.36
+Y 86 alive=28 total= 15137 herb=  7900 pred=  149 omni=  847 dec= 6241 veg= 67.1 tree= 50.0 cover= 44.4% npp= 3380606 ext_l=  2132 ext_g= 0 dom=0.36
+Y 87 alive=28 total= 15155 herb=  7916 pred=  149 omni=  847 dec= 6243 veg= 67.1 tree= 50.0 cover= 44.4% npp= 3380774 ext_l=  2148 ext_g= 0 dom=0.36
+Y 88 alive=28 total= 15162 herb=  7921 pred=  149 omni=  847 dec= 6245 veg= 67.0 tree= 50.0 cover= 44.4% npp= 3380457 ext_l=  2165 ext_g= 0 dom=0.36
+Y 89 alive=28 total= 15144 herb=  7901 pred=  149 omni=  847 dec= 6247 veg= 66.9 tree= 50.0 cover= 44.4% npp= 3380241 ext_l=  2183 ext_g= 0 dom=0.36
+Y 90 alive=28 total= 15142 herb=  7897 pred=  149 omni=  847 dec= 6249 veg= 66.6 tree= 50.0 cover= 44.3% npp= 3380029 ext_l=  2198 ext_g= 0 dom=0.37
+Y 91 alive=28 total= 15097 herb=  7849 pred=  149 omni=  847 dec= 6252 veg= 66.4 tree= 50.0 cover= 44.0% npp= 3380041 ext_l=  2215 ext_g= 0 dom=0.37
+Y 92 alive=28 total= 15050 herb=  7802 pred=  149 omni=  846 dec= 6253 veg= 66.4 tree= 50.0 cover= 44.0% npp= 3380133 ext_l=  2236 ext_g= 0 dom=0.37
+Y 93 alive=28 total= 15026 herb=  7777 pred=  149 omni=  846 dec= 6254 veg= 66.4 tree= 50.0 cover= 44.0% npp= 3380075 ext_l=  2250 ext_g= 0 dom=0.37
+Y 94 alive=28 total= 15014 herb=  7763 pred=  149 omni=  846 dec= 6256 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3380051 ext_l=  2264 ext_g= 0 dom=0.37
+Y 95 alive=28 total= 15004 herb=  7752 pred=  149 omni=  846 dec= 6257 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3380169 ext_l=  2277 ext_g= 0 dom=0.37
+Y 96 alive=28 total= 14998 herb=  7745 pred=  149 omni=  846 dec= 6258 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379608 ext_l=  2293 ext_g= 0 dom=0.37
+Y 97 alive=28 total= 14998 herb=  7744 pred=  149 omni=  846 dec= 6259 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379677 ext_l=  2310 ext_g= 0 dom=0.37
+Y 98 alive=28 total= 14997 herb=  7742 pred=  149 omni=  846 dec= 6260 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379677 ext_l=  2326 ext_g= 0 dom=0.37
+Y 99 alive=28 total= 14998 herb=  7741 pred=  149 omni=  846 dec= 6262 veg= 66.5 tree= 50.1 cover= 44.2% npp= 3379516 ext_l=  2349 ext_g= 0 dom=0.38
+years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
+extinctions_local=2364 extinctions_global=0 recolonizations=1958 dominant_share_max=0.38 dominant_share_mean=0.33
+alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
+extinct_species=[]
+evo: events=0 new_species=0 culled=0
+  total      mean=15042.6 min=14863.0 max=15550.0 std=106.6 rel_amp=0.05 period=38.1y(autocorr)
+  herb       mean=7830.2 min=7641.0 max=8148.0 std=97.7 rel_amp=0.06 period=39.0y(autocorr)
+  pred       mean=149.9 min=149.0 max=170.0 std=3.1 rel_amp=0.14 period=n/a
+  omni       mean=866.6 min=846.0 max=1001.0 std=29.4 rel_amp=0.18 period=n/a
+  decomp     mean=6196.0 min=6151.0 max=6262.0 std=34.9 rel_amp=0.02 period=88.0y(zerocross)
+  veg_mean   mean=17066.8 min=16623.0 max=17241.0 std=145.0 rel_amp=0.04 period=38.6y(autocorr)
+  tree_mean  mean=12988.4 min=12802.0 max=13596.0 std=213.6 rel_amp=0.06 period=n/a
+  veg_cover  mean=445.7 min=440.0 max=452.0 std=3.0 rel_amp=0.03 period=34.7y(autocorr)
+  npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
+
+== SCENARIO S2_256_32_herb_only_100y ==
+seed=135 n=256 species=32 pft_slow=true herb_only=true evo_enabled=false evo_period=4000 migration=true ticks=40000 (100 years)
+wall=2750.9 ms  per_tick_avg=68.8 µs
+Y  1 alive=12 total= 32407 herb= 32407 pred=    0 omni=    0 dec=    0 veg= 99.1 tree= 62.5 cover= 75.9% npp= 3590590 ext_l=     0 ext_g= 0 dom=0.43
+Y  2 alive=12 total= 32840 herb= 32840 pred=    0 omni=    0 dec=    0 veg= 83.7 tree= 56.8 cover= 62.1% npp= 3577346 ext_l=     0 ext_g= 0 dom=0.41
+Y  3 alive=12 total= 30260 herb= 30260 pred=    0 omni=    0 dec=    0 veg= 74.6 tree= 53.3 cover= 53.5% npp= 3571741 ext_l=     0 ext_g= 0 dom=0.41
+Y  4 alive=12 total= 27628 herb= 27628 pred=    0 omni=    0 dec=    0 veg= 68.9 tree= 51.7 cover= 49.0% npp= 3558599 ext_l=     0 ext_g= 0 dom=0.41
+Y  5 alive=12 total= 25538 herb= 25538 pred=    0 omni=    0 dec=    0 veg= 65.4 tree= 51.0 cover= 46.6% npp= 3552614 ext_l=     0 ext_g= 0 dom=0.42
+Y  6 alive=12 total= 23973 herb= 23973 pred=    0 omni=    0 dec=    0 veg= 63.2 tree= 50.8 cover= 45.3% npp= 3543040 ext_l=     3 ext_g= 0 dom=0.42
+Y  7 alive=12 total= 22835 herb= 22835 pred=    0 omni=    0 dec=    0 veg= 61.2 tree= 50.8 cover= 43.6% npp= 3532936 ext_l=     7 ext_g= 0 dom=0.42
+Y  8 alive=12 total= 21975 herb= 21975 pred=    0 omni=    0 dec=    0 veg= 59.8 tree= 50.8 cover= 42.5% npp= 3526247 ext_l=    16 ext_g= 0 dom=0.43
+Y  9 alive=12 total= 21346 herb= 21346 pred=    0 omni=    0 dec=    0 veg= 57.8 tree= 50.9 cover= 41.2% npp= 3521193 ext_l=    24 ext_g= 0 dom=0.43
+Y 10 alive=12 total= 20604 herb= 20604 pred=    0 omni=    0 dec=    0 veg= 56.4 tree= 50.9 cover= 40.1% npp= 3513215 ext_l=    31 ext_g= 0 dom=0.43
+Y 11 alive=12 total= 19822 herb= 19822 pred=    0 omni=    0 dec=    0 veg= 55.7 tree= 51.0 cover= 38.7% npp= 3508211 ext_l=    38 ext_g= 0 dom=0.44
+Y 12 alive=12 total= 19340 herb= 19340 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 51.0 cover= 38.3% npp= 3499468 ext_l=    42 ext_g= 0 dom=0.44
+Y 13 alive=12 total= 19049 herb= 19049 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 51.0 cover= 38.1% npp= 3493462 ext_l=    45 ext_g= 0 dom=0.44
+Y 14 alive=12 total= 18868 herb= 18868 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 50.9 cover= 38.1% npp= 3487797 ext_l=    49 ext_g= 0 dom=0.44
+Y 15 alive=12 total= 18753 herb= 18753 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 50.9 cover= 38.0% npp= 3479033 ext_l=    54 ext_g= 0 dom=0.44
+Y 16 alive=12 total= 18678 herb= 18678 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 50.8 cover= 37.9% npp= 3476335 ext_l=    56 ext_g= 0 dom=0.44
+Y 17 alive=12 total= 18618 herb= 18618 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 50.7 cover= 37.9% npp= 3474410 ext_l=    59 ext_g= 0 dom=0.44
+Y 18 alive=12 total= 18539 herb= 18539 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 50.6 cover= 37.7% npp= 3470940 ext_l=    61 ext_g= 0 dom=0.44
+Y 19 alive=12 total= 18469 herb= 18469 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 50.6 cover= 37.8% npp= 3461049 ext_l=    67 ext_g= 0 dom=0.44
+Y 20 alive=12 total= 18425 herb= 18425 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 50.4 cover= 37.8% npp= 3457944 ext_l=    71 ext_g= 0 dom=0.44
+Y 21 alive=12 total= 18371 herb= 18371 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 50.3 cover= 37.7% npp= 3456720 ext_l=    71 ext_g= 0 dom=0.44
+Y 22 alive=12 total= 18329 herb= 18329 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 50.2 cover= 37.7% npp= 3451410 ext_l=    72 ext_g= 0 dom=0.44
+Y 23 alive=12 total= 18309 herb= 18309 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 50.1 cover= 37.7% npp= 3448912 ext_l=    75 ext_g= 0 dom=0.44
+Y 24 alive=12 total= 18301 herb= 18301 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 50.0 cover= 37.6% npp= 3443776 ext_l=    76 ext_g= 0 dom=0.44
+Y 25 alive=12 total= 18308 herb= 18308 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 49.9 cover= 37.6% npp= 3443669 ext_l=    78 ext_g= 0 dom=0.44
+Y 26 alive=12 total= 18312 herb= 18312 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 49.8 cover= 37.6% npp= 3437451 ext_l=    81 ext_g= 0 dom=0.44
+Y 27 alive=12 total= 18326 herb= 18326 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 49.7 cover= 37.6% npp= 3437456 ext_l=    84 ext_g= 0 dom=0.44
+Y 28 alive=12 total= 18334 herb= 18334 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 49.6 cover= 37.6% npp= 3429917 ext_l=    86 ext_g= 0 dom=0.44
+Y 29 alive=12 total= 18346 herb= 18346 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 49.5 cover= 37.6% npp= 3431025 ext_l=    88 ext_g= 0 dom=0.44
+Y 30 alive=12 total= 18360 herb= 18360 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 49.5 cover= 37.5% npp= 3425674 ext_l=    90 ext_g= 0 dom=0.44
+Y 31 alive=12 total= 18360 herb= 18360 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 49.3 cover= 37.4% npp= 3425257 ext_l=    92 ext_g= 0 dom=0.44
+Y 32 alive=12 total= 18355 herb= 18355 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 49.3 cover= 37.4% npp= 3424470 ext_l=    93 ext_g= 0 dom=0.44
+Y 33 alive=12 total= 18349 herb= 18349 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 49.3 cover= 37.3% npp= 3418556 ext_l=    95 ext_g= 0 dom=0.44
+Y 34 alive=12 total= 18348 herb= 18348 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 49.2 cover= 37.2% npp= 3419332 ext_l=    96 ext_g= 0 dom=0.44
+Y 35 alive=12 total= 18351 herb= 18351 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 49.1 cover= 37.1% npp= 3419328 ext_l=    97 ext_g= 0 dom=0.44
+Y 36 alive=12 total= 18343 herb= 18343 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 49.1 cover= 37.1% npp= 3412126 ext_l=    98 ext_g= 0 dom=0.44
+Y 37 alive=12 total= 18335 herb= 18335 pred=    0 omni=    0 dec=    0 veg= 55.0 tree= 49.1 cover= 37.0% npp= 3411590 ext_l=    98 ext_g= 0 dom=0.44
+Y 38 alive=12 total= 18330 herb= 18330 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 49.0 cover= 37.0% npp= 3411137 ext_l=    99 ext_g= 0 dom=0.44
+Y 39 alive=12 total= 18323 herb= 18323 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 49.0 cover= 37.0% npp= 3405866 ext_l=   101 ext_g= 0 dom=0.44
+Y 40 alive=12 total= 18325 herb= 18325 pred=    0 omni=    0 dec=    0 veg= 55.0 tree= 49.0 cover= 37.0% npp= 3405361 ext_l=   102 ext_g= 0 dom=0.44
+Y 41 alive=12 total= 18328 herb= 18328 pred=    0 omni=    0 dec=    0 veg= 55.0 tree= 48.9 cover= 37.0% npp= 3401462 ext_l=   103 ext_g= 0 dom=0.44
+Y 42 alive=12 total= 18330 herb= 18330 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 48.9 cover= 37.0% npp= 3405961 ext_l=   103 ext_g= 0 dom=0.44
+Y 43 alive=12 total= 18332 herb= 18332 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 48.9 cover= 37.0% npp= 3403416 ext_l=   109 ext_g= 0 dom=0.44
+Y 44 alive=12 total= 18338 herb= 18338 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 48.8 cover= 37.0% npp= 3399665 ext_l=   110 ext_g= 0 dom=0.44
+Y 45 alive=12 total= 18343 herb= 18343 pred=    0 omni=    0 dec=    0 veg= 55.1 tree= 48.8 cover= 37.0% npp= 3399026 ext_l=   111 ext_g= 0 dom=0.44
+Y 46 alive=12 total= 18347 herb= 18347 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 48.8 cover= 37.0% npp= 3399035 ext_l=   111 ext_g= 0 dom=0.44
+Y 47 alive=12 total= 18351 herb= 18351 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.7 cover= 37.0% npp= 3398343 ext_l=   114 ext_g= 0 dom=0.44
+Y 48 alive=12 total= 18354 herb= 18354 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.6 cover= 37.0% npp= 3397959 ext_l=   114 ext_g= 0 dom=0.44
+Y 49 alive=12 total= 18354 herb= 18354 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.6 cover= 37.0% npp= 3397504 ext_l=   115 ext_g= 0 dom=0.44
+Y 50 alive=12 total= 18350 herb= 18350 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.6 cover= 37.0% npp= 3395516 ext_l=   115 ext_g= 0 dom=0.44
+Y 51 alive=12 total= 18351 herb= 18351 pred=    0 omni=    0 dec=    0 veg= 55.2 tree= 48.6 cover= 37.0% npp= 3395431 ext_l=   115 ext_g= 0 dom=0.44
+Y 52 alive=12 total= 18346 herb= 18346 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.6 cover= 37.0% npp= 3392339 ext_l=   118 ext_g= 0 dom=0.44
+Y 53 alive=12 total= 18340 herb= 18340 pred=    0 omni=    0 dec=    0 veg= 55.3 tree= 48.5 cover= 37.0% npp= 3394846 ext_l=   119 ext_g= 0 dom=0.44
+Y 54 alive=12 total= 18341 herb= 18341 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.0% npp= 3394850 ext_l=   119 ext_g= 0 dom=0.44
+Y 55 alive=12 total= 18340 herb= 18340 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.0% npp= 3394039 ext_l=   121 ext_g= 0 dom=0.44
+Y 56 alive=12 total= 18339 herb= 18339 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.0% npp= 3393354 ext_l=   122 ext_g= 0 dom=0.44
+Y 57 alive=12 total= 18338 herb= 18338 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.0% npp= 3392528 ext_l=   123 ext_g= 0 dom=0.44
+Y 58 alive=12 total= 18342 herb= 18342 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.0% npp= 3387432 ext_l=   124 ext_g= 0 dom=0.44
+Y 59 alive=12 total= 18346 herb= 18346 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.1% npp= 3387398 ext_l=   124 ext_g= 0 dom=0.44
+Y 60 alive=12 total= 18353 herb= 18353 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.1% npp= 3387688 ext_l=   125 ext_g= 0 dom=0.44
+Y 61 alive=12 total= 18364 herb= 18364 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.1% npp= 3386215 ext_l=   126 ext_g= 0 dom=0.44
+Y 62 alive=12 total= 18377 herb= 18377 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.1% npp= 3386206 ext_l=   127 ext_g= 0 dom=0.44
+Y 63 alive=12 total= 18380 herb= 18380 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.5 cover= 37.1% npp= 3386192 ext_l=   127 ext_g= 0 dom=0.44
+Y 64 alive=12 total= 18383 herb= 18383 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.1% npp= 3386401 ext_l=   129 ext_g= 0 dom=0.44
+Y 65 alive=12 total= 18385 herb= 18385 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.4 cover= 37.1% npp= 3387664 ext_l=   129 ext_g= 0 dom=0.44
+Y 66 alive=12 total= 18387 herb= 18387 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.1% npp= 3389871 ext_l=   130 ext_g= 0 dom=0.44
+Y 67 alive=12 total= 18386 herb= 18386 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.0% npp= 3389417 ext_l=   130 ext_g= 0 dom=0.44
+Y 68 alive=12 total= 18385 herb= 18385 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.1% npp= 3389362 ext_l=   130 ext_g= 0 dom=0.44
+Y 69 alive=12 total= 18387 herb= 18387 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.0% npp= 3388303 ext_l=   130 ext_g= 0 dom=0.44
+Y 70 alive=12 total= 18388 herb= 18388 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 37.0% npp= 3385753 ext_l=   133 ext_g= 0 dom=0.44
+Y 71 alive=12 total= 18388 herb= 18388 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 37.0% npp= 3385140 ext_l=   134 ext_g= 0 dom=0.44
+Y 72 alive=12 total= 18388 herb= 18388 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380399 ext_l=   135 ext_g= 0 dom=0.44
+Y 73 alive=12 total= 18378 herb= 18378 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380534 ext_l=   135 ext_g= 0 dom=0.44
+Y 74 alive=12 total= 18371 herb= 18371 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3381003 ext_l=   136 ext_g= 0 dom=0.44
+Y 75 alive=12 total= 18363 herb= 18363 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3381000 ext_l=   136 ext_g= 0 dom=0.44
+Y 76 alive=12 total= 18354 herb= 18354 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3381100 ext_l=   138 ext_g= 0 dom=0.44
+Y 77 alive=12 total= 18349 herb= 18349 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380857 ext_l=   138 ext_g= 0 dom=0.44
+Y 78 alive=12 total= 18349 herb= 18349 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380891 ext_l=   139 ext_g= 0 dom=0.44
+Y 79 alive=12 total= 18350 herb= 18350 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3380840 ext_l=   140 ext_g= 0 dom=0.44
+Y 80 alive=12 total= 18351 herb= 18351 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380591 ext_l=   140 ext_g= 0 dom=0.44
+Y 81 alive=12 total= 18354 herb= 18354 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3380347 ext_l=   142 ext_g= 0 dom=0.44
+Y 82 alive=12 total= 18359 herb= 18359 pred=    0 omni=    0 dec=    0 veg= 55.4 tree= 48.4 cover= 36.9% npp= 3380403 ext_l=   143 ext_g= 0 dom=0.44
+Y 83 alive=12 total= 18364 herb= 18364 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3380412 ext_l=   145 ext_g= 0 dom=0.44
+Y 84 alive=12 total= 18369 herb= 18369 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3379980 ext_l=   145 ext_g= 0 dom=0.44
+Y 85 alive=12 total= 18372 herb= 18372 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3380294 ext_l=   145 ext_g= 0 dom=0.44
+Y 86 alive=12 total= 18373 herb= 18373 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.4 cover= 36.9% npp= 3380606 ext_l=   146 ext_g= 0 dom=0.44
+Y 87 alive=12 total= 18372 herb= 18372 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 37.0% npp= 3380774 ext_l=   146 ext_g= 0 dom=0.44
+Y 88 alive=12 total= 18367 herb= 18367 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 36.9% npp= 3380457 ext_l=   147 ext_g= 0 dom=0.44
+Y 89 alive=12 total= 18362 herb= 18362 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 36.9% npp= 3380241 ext_l=   147 ext_g= 0 dom=0.44
+Y 90 alive=12 total= 18358 herb= 18358 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 36.9% npp= 3380029 ext_l=   150 ext_g= 0 dom=0.44
+Y 91 alive=12 total= 18356 herb= 18356 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3380041 ext_l=   150 ext_g= 0 dom=0.44
+Y 92 alive=12 total= 18356 herb= 18356 pred=    0 omni=    0 dec=    0 veg= 55.5 tree= 48.3 cover= 37.0% npp= 3380133 ext_l=   150 ext_g= 0 dom=0.44
+Y 93 alive=12 total= 18356 herb= 18356 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 36.9% npp= 3380075 ext_l=   151 ext_g= 0 dom=0.44
+Y 94 alive=12 total= 18359 herb= 18359 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3380051 ext_l=   151 ext_g= 0 dom=0.44
+Y 95 alive=12 total= 18362 herb= 18362 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3380169 ext_l=   151 ext_g= 0 dom=0.44
+Y 96 alive=12 total= 18368 herb= 18368 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3379608 ext_l=   152 ext_g= 0 dom=0.44
+Y 97 alive=12 total= 18372 herb= 18372 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3379677 ext_l=   153 ext_g= 0 dom=0.44
+Y 98 alive=12 total= 18376 herb= 18376 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3379677 ext_l=   153 ext_g= 0 dom=0.44
+Y 99 alive=12 total= 18383 herb= 18383 pred=    0 omni=    0 dec=    0 veg= 55.6 tree= 48.3 cover= 37.0% npp= 3379516 ext_l=   154 ext_g= 0 dom=0.44
+years=99 window_skip=10 alive_end=12 alive_min=12 alive_max=12 alive_mean=12.0 ever_alive_animals=12 persistent_species=12 (>=80% window)
+extinctions_local=154 extinctions_global=0 recolonizations=92 dominant_share_max=0.44 dominant_share_mean=0.44
+alive_species_end=[herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,herb_reindeer,herb_tapir,herb_gazelle,herb_elk]
+extinct_species=[]
+evo: events=0 new_species=0 culled=0
+  total      mean=18410.6 min=18301.0 max=19822.0 std=212.2 rel_amp=0.08 period=n/a
+  herb       mean=18410.6 min=18301.0 max=19822.0 std=212.2 rel_amp=0.08 period=n/a
+  pred       mean=0.0 min=0.0 max=0.0 std=0.0 rel_amp=0.00 period=n/a
+  omni       mean=0.0 min=0.0 max=0.0 std=0.0 rel_amp=0.00 period=n/a
+  decomp     mean=0.0 min=0.0 max=0.0 std=0.0 rel_amp=0.00 period=n/a
+  veg_mean   mean=14177.4 min=14084.0 max=14270.0 std=38.9 rel_amp=0.01 period=9.8y(zerocross)
+  tree_mean  mean=12535.7 min=12372.0 max=13055.0 std=207.5 rel_amp=0.05 period=n/a
+  veg_cover  mean=371.9 min=369.0 max=387.0 std=3.8 rel_amp=0.05 period=n/a
+  npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
+
+== SCENARIO S3_256_32_full_pft_evo4000_100y ==
+seed=135 n=256 species=32 pft_slow=true herb_only=false evo_enabled=true evo_period=4000 migration=true ticks=40000 (100 years)
+wall=4425.1 ms  per_tick_avg=110.6 µs
+Y  1 alive=28 total= 56293 herb= 25245 pred=  261 omni= 1477 dec=29310 veg=101.2 tree= 62.5 cover= 76.8% npp= 3590590 ext_l=     0 ext_g= 0 dom=0.16
+Y  2 alive=28 total= 39125 herb= 23509 pred=  284 omni= 1674 dec=13658 veg= 87.4 tree= 57.3 cover= 64.2% npp= 3577346 ext_l=    18 ext_g= 0 dom=0.17
+Y  3 alive=28 total= 29312 herb= 18999 pred=  291 omni= 1723 dec= 8299 veg= 77.6 tree= 54.5 cover= 55.3% npp= 3571741 ext_l=    73 ext_g= 0 dom=0.15
+Y  4 alive=28 total= 23725 herb= 15069 pred=  280 omni= 1641 dec= 6735 veg= 71.3 tree= 53.2 cover= 49.5% npp= 3558599 ext_l=   211 ext_g= 0 dom=0.16
+Y  5 alive=28 total= 20560 herb= 12453 pred=  256 omni= 1506 dec= 6345 veg= 68.7 tree= 52.8 cover= 47.2% npp= 3552614 ext_l=   341 ext_g= 0 dom=0.18
+Y  6 alive=28 total= 18760 herb= 10872 pred=  230 omni= 1370 dec= 6288 veg= 66.9 tree= 52.7 cover= 45.8% npp= 3543040 ext_l=   430 ext_g= 0 dom=0.20
+Y  7 alive=28 total= 17509 herb=  9772 pred=  206 omni= 1254 dec= 6277 veg= 66.3 tree= 52.9 cover= 45.2% npp= 3532936 ext_l=   489 ext_g= 0 dom=0.22
+Y  8 alive=28 total= 16736 herb=  9118 pred=  189 omni= 1162 dec= 6267 veg= 65.8 tree= 53.0 cover= 45.2% npp= 3526247 ext_l=   560 ext_g= 0 dom=0.23
+Y  9 alive=28 total= 16217 herb=  8689 pred=  181 omni= 1091 dec= 6256 veg= 65.2 tree= 53.1 cover= 44.6% npp= 3521193 ext_l=   615 ext_g= 0 dom=0.24
+Y 10 alive=28 total= 15843 herb=  8385 pred=  176 omni= 1038 dec= 6244 veg= 64.8 tree= 53.1 cover= 44.8% npp= 3513215 ext_l=   657 ext_g= 0 dom=0.25
+Y 11 alive=28 total= 15544 herb=  8142 pred=  170 omni= 1001 dec= 6231 veg= 65.0 tree= 53.1 cover= 44.8% npp= 3508211 ext_l=   687 ext_g= 0 dom=0.25
+Y 12 alive=28 total= 15351 herb=  7992 pred=  164 omni=  976 dec= 6219 veg= 65.5 tree= 53.0 cover= 45.0% npp= 3499468 ext_l=   722 ext_g= 0 dom=0.26
+Y 13 alive=28 total= 15205 herb=  7881 pred=  160 omni=  957 dec= 6207 veg= 65.8 tree= 52.9 cover= 45.2% npp= 3493462 ext_l=   753 ext_g= 0 dom=0.26
+Y 14 alive=28 total= 15112 herb=  7816 pred=  157 omni=  942 dec= 6197 veg= 65.8 tree= 52.7 cover= 45.2% npp= 3487797 ext_l=   783 ext_g= 0 dom=0.27
+Y 15 alive=28 total= 15026 herb=  7750 pred=  155 omni=  931 dec= 6190 veg= 65.7 tree= 52.7 cover= 44.9% npp= 3479033 ext_l=   808 ext_g= 0 dom=0.27
+Y 16 alive=28 total= 14958 herb=  7697 pred=  154 omni=  922 dec= 6185 veg= 65.7 tree= 52.5 cover= 44.9% npp= 3476335 ext_l=   835 ext_g= 0 dom=0.27
+Y 17 alive=28 total= 14917 herb=  7667 pred=  153 omni=  916 dec= 6181 veg= 65.8 tree= 52.4 cover= 44.9% npp= 3474410 ext_l=   866 ext_g= 0 dom=0.27
+Y 18 alive=28 total= 14875 herb=  7640 pred=  151 omni=  909 dec= 6175 veg= 65.7 tree= 52.3 cover= 44.7% npp= 3470940 ext_l=   888 ext_g= 0 dom=0.28
+Y 19 alive=28 total= 14870 herb=  7643 pred=  151 omni=  904 dec= 6172 veg= 65.7 tree= 52.3 cover= 44.6% npp= 3461049 ext_l=   908 ext_g= 0 dom=0.28
+Y 20 alive=28 total= 14872 herb=  7654 pred=  150 omni=  900 dec= 6168 veg= 65.7 tree= 52.2 cover= 44.6% npp= 3457944 ext_l=   929 ext_g= 0 dom=0.28
+Y 21 alive=28 total= 14863 herb=  7650 pred=  150 omni=  897 dec= 6166 veg= 65.8 tree= 52.1 cover= 44.5% npp= 3456720 ext_l=   955 ext_g= 0 dom=0.28
+Y 22 alive=28 total= 14855 herb=  7649 pred=  150 omni=  893 dec= 6163 veg= 65.8 tree= 52.0 cover= 44.5% npp= 3451410 ext_l=   977 ext_g= 0 dom=0.28
+Y 23 alive=28 total= 14863 herb=  7663 pred=  150 omni=  890 dec= 6160 veg= 65.8 tree= 51.9 cover= 44.7% npp= 3448912 ext_l=   992 ext_g= 0 dom=0.29
+Y 24 alive=28 total= 14882 herb=  7688 pred=  149 omni=  887 dec= 6158 veg= 65.7 tree= 51.8 cover= 44.7% npp= 3443776 ext_l=  1005 ext_g= 0 dom=0.29
+Y 25 alive=28 total= 14894 herb=  7701 pred=  149 omni=  886 dec= 6158 veg= 65.8 tree= 51.7 cover= 44.7% npp= 3443669 ext_l=  1023 ext_g= 0 dom=0.29
+Y 26 alive=28 total= 14902 herb=  7714 pred=  149 omni=  884 dec= 6155 veg= 66.0 tree= 51.6 cover= 44.8% npp= 3437451 ext_l=  1043 ext_g= 0 dom=0.29
+Y 27 alive=28 total= 14921 herb=  7734 pred=  149 omni=  882 dec= 6156 veg= 66.6 tree= 51.5 cover= 44.9% npp= 3437456 ext_l=  1059 ext_g= 0 dom=0.29
+Y 28 alive=28 total= 14937 herb=  7754 pred=  149 omni=  881 dec= 6153 veg= 66.7 tree= 51.5 cover= 45.0% npp= 3429917 ext_l=  1081 ext_g= 0 dom=0.29
+Y 29 alive=28 total= 14976 herb=  7796 pred=  149 omni=  879 dec= 6152 veg= 66.9 tree= 51.4 cover= 45.0% npp= 3431025 ext_l=  1104 ext_g= 0 dom=0.29
+Y 30 alive=28 total= 14999 herb=  7819 pred=  149 omni=  878 dec= 6153 veg= 66.9 tree= 51.3 cover= 44.9% npp= 3425674 ext_l=  1123 ext_g= 0 dom=0.29
+Y 31 alive=28 total= 15023 herb=  7845 pred=  149 omni=  876 dec= 6153 veg= 67.0 tree= 51.2 cover= 44.9% npp= 3425257 ext_l=  1138 ext_g= 3 dom=0.30
+Y 32 alive=28 total= 15069 herb=  7892 pred=  149 omni=  873 dec= 6155 veg= 67.1 tree= 51.1 cover= 44.9% npp= 3424470 ext_l=  1158 ext_g= 3 dom=0.30
+Y 33 alive=28 total= 15075 herb=  7899 pred=  149 omni=  872 dec= 6155 veg= 66.9 tree= 51.1 cover= 44.9% npp= 3418556 ext_l=  1172 ext_g= 3 dom=0.30
+Y 34 alive=28 total= 15077 herb=  7908 pred=  149 omni=  869 dec= 6151 veg= 67.0 tree= 51.0 cover= 44.9% npp= 3419332 ext_l=  1193 ext_g= 3 dom=0.30
+Y 35 alive=28 total= 15086 herb=  7914 pred=  149 omni=  868 dec= 6155 veg= 67.0 tree= 50.9 cover= 45.0% npp= 3419328 ext_l=  1214 ext_g= 3 dom=0.30
+Y 36 alive=28 total= 15094 herb=  7922 pred=  149 omni=  867 dec= 6156 veg= 67.1 tree= 50.9 cover= 45.0% npp= 3412126 ext_l=  1238 ext_g= 3 dom=0.30
+Y 37 alive=28 total= 15101 herb=  7932 pred=  149 omni=  866 dec= 6154 veg= 67.1 tree= 50.8 cover= 45.0% npp= 3411590 ext_l=  1260 ext_g= 3 dom=0.30
+Y 38 alive=28 total= 15099 herb=  7929 pred=  149 omni=  865 dec= 6156 veg= 67.2 tree= 50.7 cover= 44.9% npp= 3411137 ext_l=  1277 ext_g= 3 dom=0.30
+Y 39 alive=28 total= 15097 herb=  7926 pred=  149 omni=  864 dec= 6158 veg= 67.2 tree= 50.8 cover= 44.8% npp= 3405866 ext_l=  1296 ext_g= 3 dom=0.31
+Y 40 alive=28 total= 15095 herb=  7926 pred=  149 omni=  863 dec= 6157 veg= 67.2 tree= 50.7 cover= 44.9% npp= 3405361 ext_l=  1312 ext_g= 3 dom=0.31
+Y 41 alive=28 total= 15085 herb=  7918 pred=  149 omni=  862 dec= 6156 veg= 67.1 tree= 50.7 cover= 44.9% npp= 3401462 ext_l=  1332 ext_g= 8 dom=0.31
+Y 42 alive=28 total= 15099 herb=  7930 pred=  149 omni=  862 dec= 6158 veg= 67.2 tree= 50.7 cover= 44.9% npp= 3405961 ext_l=  1344 ext_g= 8 dom=0.31
+Y 43 alive=28 total= 15112 herb=  7939 pred=  149 omni=  861 dec= 6163 veg= 67.2 tree= 50.6 cover= 44.9% npp= 3403416 ext_l=  1356 ext_g= 8 dom=0.31
+Y 44 alive=28 total= 15119 herb=  7947 pred=  149 omni=  860 dec= 6163 veg= 67.2 tree= 50.6 cover= 44.9% npp= 3399665 ext_l=  1374 ext_g= 8 dom=0.31
+Y 45 alive=28 total= 15125 herb=  7952 pred=  149 omni=  860 dec= 6164 veg= 67.2 tree= 50.6 cover= 44.9% npp= 3399026 ext_l=  1393 ext_g= 8 dom=0.32
+Y 46 alive=28 total= 15131 herb=  7960 pred=  149 omni=  859 dec= 6163 veg= 67.2 tree= 50.5 cover= 44.9% npp= 3399035 ext_l=  1409 ext_g= 8 dom=0.32
+Y 47 alive=28 total= 15139 herb=  7965 pred=  149 omni=  859 dec= 6166 veg= 67.2 tree= 50.4 cover= 44.8% npp= 3398343 ext_l=  1427 ext_g= 8 dom=0.32
+Y 48 alive=28 total= 15143 herb=  7966 pred=  149 omni=  859 dec= 6169 veg= 67.3 tree= 50.4 cover= 44.9% npp= 3397959 ext_l=  1443 ext_g= 8 dom=0.32
+Y 49 alive=28 total= 15146 herb=  7970 pred=  149 omni=  857 dec= 6170 veg= 67.2 tree= 50.4 cover= 44.9% npp= 3397504 ext_l=  1465 ext_g= 8 dom=0.32
+Y 50 alive=28 total= 15148 herb=  7972 pred=  149 omni=  857 dec= 6170 veg= 67.1 tree= 50.4 cover= 44.8% npp= 3395516 ext_l=  1487 ext_g= 8 dom=0.32
+Y 51 alive=28 total= 15141 herb=  7962 pred=  149 omni=  857 dec= 6173 veg= 67.1 tree= 50.4 cover= 44.9% npp= 3395431 ext_l=  1511 ext_g=14 dom=0.32
+Y 52 alive=28 total= 15151 herb=  7971 pred=  149 omni=  856 dec= 6175 veg= 66.9 tree= 50.3 cover= 44.8% npp= 3392339 ext_l=  1531 ext_g=14 dom=0.32
+Y 53 alive=28 total= 15145 herb=  7965 pred=  149 omni=  856 dec= 6175 veg= 66.6 tree= 50.3 cover= 44.7% npp= 3394846 ext_l=  1554 ext_g=14 dom=0.33
+Y 54 alive=28 total= 15070 herb=  7886 pred=  149 omni=  855 dec= 6180 veg= 66.4 tree= 50.3 cover= 44.3% npp= 3394850 ext_l=  1570 ext_g=14 dom=0.33
+Y 55 alive=28 total= 15006 herb=  7819 pred=  149 omni=  855 dec= 6183 veg= 66.3 tree= 50.3 cover= 44.2% npp= 3394039 ext_l=  1589 ext_g=14 dom=0.33
+Y 56 alive=28 total= 14971 herb=  7782 pred=  149 omni=  854 dec= 6186 veg= 66.3 tree= 50.3 cover= 44.2% npp= 3393354 ext_l=  1611 ext_g=14 dom=0.33
+Y 57 alive=28 total= 14949 herb=  7758 pred=  149 omni=  854 dec= 6188 veg= 66.4 tree= 50.3 cover= 44.2% npp= 3392528 ext_l=  1629 ext_g=14 dom=0.34
+Y 58 alive=28 total= 14930 herb=  7742 pred=  149 omni=  854 dec= 6185 veg= 66.3 tree= 50.4 cover= 44.2% npp= 3387432 ext_l=  1651 ext_g=14 dom=0.34
+Y 59 alive=28 total= 14924 herb=  7736 pred=  149 omni=  854 dec= 6185 veg= 66.4 tree= 50.4 cover= 44.2% npp= 3387398 ext_l=  1669 ext_g=14 dom=0.34
+Y 60 alive=28 total= 14928 herb=  7738 pred=  149 omni=  854 dec= 6187 veg= 66.3 tree= 50.4 cover= 44.1% npp= 3387688 ext_l=  1680 ext_g=14 dom=0.34
+Y 61 alive=28 total= 14916 herb=  7725 pred=  149 omni=  853 dec= 6189 veg= 66.4 tree= 50.4 cover= 44.3% npp= 3386215 ext_l=  1703 ext_g=19 dom=0.34
+Y 62 alive=28 total= 14923 herb=  7730 pred=  149 omni=  853 dec= 6191 veg= 66.5 tree= 50.4 cover= 44.6% npp= 3386206 ext_l=  1727 ext_g=19 dom=0.34
+Y 63 alive=28 total= 14927 herb=  7732 pred=  149 omni=  853 dec= 6193 veg= 66.4 tree= 50.4 cover= 44.6% npp= 3386192 ext_l=  1753 ext_g=19 dom=0.34
+Y 64 alive=28 total= 14937 herb=  7740 pred=  149 omni=  853 dec= 6195 veg= 66.5 tree= 50.3 cover= 44.4% npp= 3386401 ext_l=  1775 ext_g=19 dom=0.34
+Y 65 alive=28 total= 14949 herb=  7748 pred=  149 omni=  853 dec= 6199 veg= 67.0 tree= 50.3 cover= 44.5% npp= 3387664 ext_l=  1793 ext_g=19 dom=0.34
+Y 66 alive=28 total= 14964 herb=  7761 pred=  149 omni=  852 dec= 6202 veg= 67.2 tree= 50.2 cover= 44.5% npp= 3389871 ext_l=  1803 ext_g=19 dom=0.35
+Y 67 alive=28 total= 14977 herb=  7770 pred=  149 omni=  851 dec= 6207 veg= 67.3 tree= 50.2 cover= 44.6% npp= 3389417 ext_l=  1820 ext_g=19 dom=0.35
+Y 68 alive=28 total= 14988 herb=  7778 pred=  149 omni=  850 dec= 6211 veg= 67.2 tree= 50.2 cover= 44.5% npp= 3389362 ext_l=  1836 ext_g=19 dom=0.35
+Y 69 alive=28 total= 15011 herb=  7798 pred=  149 omni=  850 dec= 6214 veg= 67.3 tree= 50.2 cover= 44.5% npp= 3388303 ext_l=  1854 ext_g=19 dom=0.35
+Y 70 alive=28 total= 15031 herb=  7817 pred=  149 omni=  850 dec= 6215 veg= 67.3 tree= 50.2 cover= 44.5% npp= 3385753 ext_l=  1867 ext_g=19 dom=0.35
+Y 71 alive=28 total= 15040 herb=  7826 pred=  149 omni=  849 dec= 6216 veg= 67.3 tree= 50.1 cover= 44.5% npp= 3385140 ext_l=  1887 ext_g=24 dom=0.35
+Y 72 alive=28 total= 15061 herb=  7846 pred=  149 omni=  849 dec= 6217 veg= 67.1 tree= 50.2 cover= 44.4% npp= 3380399 ext_l=  1899 ext_g=24 dom=0.35
+Y 73 alive=28 total= 15062 herb=  7848 pred=  149 omni=  849 dec= 6216 veg= 67.1 tree= 50.2 cover= 44.4% npp= 3380534 ext_l=  1922 ext_g=24 dom=0.35
+Y 74 alive=28 total= 15065 herb=  7851 pred=  149 omni=  849 dec= 6216 veg= 67.1 tree= 50.2 cover= 44.4% npp= 3381003 ext_l=  1941 ext_g=24 dom=0.35
+Y 75 alive=28 total= 15074 herb=  7857 pred=  149 omni=  849 dec= 6219 veg= 67.1 tree= 50.2 cover= 44.5% npp= 3381000 ext_l=  1953 ext_g=24 dom=0.35
+Y 76 alive=28 total= 15072 herb=  7854 pred=  149 omni=  848 dec= 6221 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3381100 ext_l=  1972 ext_g=24 dom=0.35
+Y 77 alive=28 total= 15073 herb=  7854 pred=  149 omni=  848 dec= 6222 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380857 ext_l=  1996 ext_g=24 dom=0.35
+Y 78 alive=28 total= 15083 herb=  7861 pred=  149 omni=  848 dec= 6225 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380891 ext_l=  2008 ext_g=24 dom=0.36
+Y 79 alive=28 total= 15089 herb=  7864 pred=  149 omni=  848 dec= 6228 veg= 67.3 tree= 50.1 cover= 44.6% npp= 3380840 ext_l=  2021 ext_g=24 dom=0.36
+Y 80 alive=28 total= 15094 herb=  7868 pred=  149 omni=  848 dec= 6229 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380591 ext_l=  2037 ext_g=24 dom=0.36
+Y 81 alive=28 total= 15083 herb=  7858 pred=  149 omni=  847 dec= 6229 veg= 67.2 tree= 50.2 cover= 44.5% npp= 3380347 ext_l=  2051 ext_g=28 dom=0.36
+Y 82 alive=28 total= 15097 herb=  7870 pred=  149 omni=  847 dec= 6231 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380403 ext_l=  2066 ext_g=28 dom=0.36
+Y 83 alive=28 total= 15111 herb=  7882 pred=  149 omni=  847 dec= 6233 veg= 67.2 tree= 50.1 cover= 44.5% npp= 3380412 ext_l=  2087 ext_g=28 dom=0.36
+Y 84 alive=28 total= 15118 herb=  7886 pred=  149 omni=  847 dec= 6236 veg= 67.2 tree= 50.1 cover= 44.4% npp= 3379980 ext_l=  2107 ext_g=28 dom=0.36
+Y 85 alive=28 total= 15127 herb=  7892 pred=  149 omni=  847 dec= 6239 veg= 67.1 tree= 50.1 cover= 44.4% npp= 3380294 ext_l=  2128 ext_g=28 dom=0.36
+Y 86 alive=28 total= 15135 herb=  7898 pred=  149 omni=  847 dec= 6241 veg= 67.1 tree= 50.0 cover= 44.4% npp= 3380606 ext_l=  2144 ext_g=28 dom=0.36
+Y 87 alive=28 total= 15152 herb=  7913 pred=  149 omni=  847 dec= 6243 veg= 67.1 tree= 50.0 cover= 44.4% npp= 3380774 ext_l=  2160 ext_g=28 dom=0.36
+Y 88 alive=28 total= 15161 herb=  7920 pred=  149 omni=  847 dec= 6245 veg= 67.0 tree= 50.0 cover= 44.4% npp= 3380457 ext_l=  2177 ext_g=28 dom=0.36
+Y 89 alive=28 total= 15143 herb=  7900 pred=  149 omni=  847 dec= 6247 veg= 66.9 tree= 50.0 cover= 44.4% npp= 3380241 ext_l=  2195 ext_g=28 dom=0.36
+Y 90 alive=28 total= 15140 herb=  7895 pred=  149 omni=  847 dec= 6249 veg= 66.6 tree= 50.0 cover= 44.4% npp= 3380029 ext_l=  2211 ext_g=28 dom=0.37
+Y 91 alive=28 total= 15077 herb=  7830 pred=  149 omni=  846 dec= 6252 veg= 66.4 tree= 50.0 cover= 44.1% npp= 3380041 ext_l=  2229 ext_g=33 dom=0.37
+Y 92 alive=28 total= 15037 herb=  7789 pred=  149 omni=  846 dec= 6253 veg= 66.4 tree= 50.0 cover= 44.0% npp= 3380133 ext_l=  2250 ext_g=33 dom=0.37
+Y 93 alive=28 total= 15016 herb=  7767 pred=  149 omni=  846 dec= 6254 veg= 66.4 tree= 50.0 cover= 44.0% npp= 3380075 ext_l=  2264 ext_g=33 dom=0.37
+Y 94 alive=28 total= 15005 herb=  7754 pred=  149 omni=  846 dec= 6256 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3380051 ext_l=  2278 ext_g=33 dom=0.37
+Y 95 alive=28 total= 14996 herb=  7744 pred=  149 omni=  846 dec= 6257 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3380169 ext_l=  2291 ext_g=33 dom=0.37
+Y 96 alive=28 total= 14992 herb=  7739 pred=  149 omni=  846 dec= 6258 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379608 ext_l=  2307 ext_g=33 dom=0.37
+Y 97 alive=28 total= 14993 herb=  7738 pred=  149 omni=  846 dec= 6260 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379677 ext_l=  2324 ext_g=33 dom=0.37
+Y 98 alive=28 total= 14990 herb=  7735 pred=  149 omni=  846 dec= 6260 veg= 66.4 tree= 50.1 cover= 44.0% npp= 3379677 ext_l=  2340 ext_g=33 dom=0.37
+Y 99 alive=28 total= 14993 herb=  7736 pred=  149 omni=  846 dec= 6262 veg= 66.5 tree= 50.1 cover= 44.2% npp= 3379516 ext_l=  2363 ext_g=33 dom=0.38
+years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
+extinctions_local=2378 extinctions_global=33 recolonizations=1959 dominant_share_max=0.38 dominant_share_mean=0.33
+alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
+extinct_species=[]
+evo: events=9 new_species=43 culled=33
+  total      mean=15042.7 min=14855.0 max=15544.0 std=108.5 rel_amp=0.05 period=38.5y(autocorr)
+  herb       mean=7830.3 min=7640.0 max=8142.0 std=101.1 rel_amp=0.06 period=39.0y(autocorr)
+  pred       mean=149.9 min=149.0 max=170.0 std=3.1 rel_amp=0.14 period=n/a
+  omni       mean=866.6 min=846.0 max=1001.0 std=29.4 rel_amp=0.18 period=n/a
+  decomp     mean=6195.9 min=6151.0 max=6262.0 std=35.0 rel_amp=0.02 period=88.0y(zerocross)
+  veg_mean   mean=17071.3 min=16641.0 max=17227.0 std=144.2 rel_amp=0.03 period=38.6y(autocorr)
+  tree_mean  mean=12990.3 min=12803.0 max=13601.0 std=213.9 rel_amp=0.06 period=n/a
+  veg_cover  mean=445.9 min=440.0 max=452.0 std=3.1 rel_amp=0.03 period=35.1y(autocorr)
+  npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
+evo_log: events=76 created=43 culled=33 (first 12: [(1, 11, Some(32), 640), (1, 26, Some(33), 856), (1, 28, Some(34), 628), (2, 8, Some(35), 599), (2, 11, Some(36), 625), (2, 26, Some(37), 721), (2, 27, Some(38), 562), (2, 28, Some(39), 659), (3, 8, Some(40), 663), (3, 11, Some(41), 631), (3, 12, Some(42), 574), (3, 26, Some(43), 719)])
+
+== SCENARIO S4_256_32_seed3271_100y ==
+seed=3271 n=256 species=32 pft_slow=true herb_only=false evo_enabled=false evo_period=4000 migration=true ticks=40000 (100 years)
+wall=6236.6 ms  per_tick_avg=155.9 µs
+Y  1 alive=28 total= 88790 herb= 39867 pred=  428 omni= 2242 dec=46253 veg= 84.8 tree= 54.8 cover= 71.7% npp= 4316440 ext_l=     1 ext_g= 0 dom=0.16
+Y  2 alive=28 total= 58572 herb= 35309 pred=  455 omni= 2470 dec=20338 veg= 64.7 tree= 47.3 cover= 48.5% npp= 4307158 ext_l=    39 ext_g= 0 dom=0.14
+Y  3 alive=28 total= 41500 herb= 27166 pred=  456 omni= 2423 dec=11455 veg= 56.9 tree= 43.9 cover= 39.9% npp= 4302301 ext_l=   123 ext_g= 0 dom=0.14
+Y  4 alive=28 total= 33023 herb= 21553 pred=  425 omni= 2230 dec= 8815 veg= 53.0 tree= 42.6 cover= 37.0% npp= 4292134 ext_l=   336 ext_g= 0 dom=0.15
+Y  5 alive=28 total= 28616 herb= 18136 pred=  385 omni= 2002 dec= 8093 veg= 50.1 tree= 42.3 cover= 34.9% npp= 4286952 ext_l=   528 ext_g= 0 dom=0.17
+Y  6 alive=28 total= 26035 herb= 15970 pred=  348 omni= 1791 dec= 7926 veg= 48.5 tree= 42.6 cover= 33.5% npp= 4280238 ext_l=   674 ext_g= 0 dom=0.19
+Y  7 alive=28 total= 24324 herb= 14477 pred=  326 omni= 1631 dec= 7890 veg= 47.4 tree= 43.0 cover= 32.8% npp= 4272382 ext_l=   749 ext_g= 0 dom=0.20
+Y  8 alive=28 total= 23083 herb= 13383 pred=  314 omni= 1515 dec= 7871 veg= 46.7 tree= 43.4 cover= 32.5% npp= 4267451 ext_l=   815 ext_g= 0 dom=0.22
+Y  9 alive=28 total= 22209 herb= 12623 pred=  301 omni= 1428 dec= 7857 veg= 46.2 tree= 43.7 cover= 32.2% npp= 4262708 ext_l=   872 ext_g= 0 dom=0.23
+Y 10 alive=28 total= 21599 herb= 12104 pred=  291 omni= 1364 dec= 7840 veg= 46.0 tree= 43.9 cover= 32.5% npp= 4256880 ext_l=   924 ext_g= 0 dom=0.23
+Y 11 alive=28 total= 21168 herb= 11738 pred=  283 omni= 1318 dec= 7829 veg= 45.9 tree= 44.1 cover= 32.6% npp= 4252830 ext_l=   964 ext_g= 0 dom=0.24
+Y 12 alive=28 total= 20811 herb= 11431 pred=  276 omni= 1284 dec= 7820 veg= 46.2 tree= 44.2 cover= 32.5% npp= 4246431 ext_l=  1002 ext_g= 0 dom=0.25
+Y 13 alive=28 total= 20552 herb= 11212 pred=  271 omni= 1257 dec= 7812 veg= 46.7 tree= 44.2 cover= 32.7% npp= 4242344 ext_l=  1028 ext_g= 0 dom=0.25
+Y 14 alive=28 total= 20386 herb= 11071 pred=  269 omni= 1239 dec= 7807 veg= 47.0 tree= 44.2 cover= 33.0% npp= 4236681 ext_l=  1059 ext_g= 0 dom=0.25
+Y 15 alive=28 total= 20281 herb= 10986 pred=  266 omni= 1227 dec= 7802 veg= 47.4 tree= 44.2 cover= 32.9% npp= 4231584 ext_l=  1084 ext_g= 0 dom=0.26
+Y 16 alive=28 total= 20246 herb= 10966 pred=  265 omni= 1216 dec= 7799 veg= 47.8 tree= 44.2 cover= 33.0% npp= 4230149 ext_l=  1104 ext_g= 0 dom=0.26
+Y 17 alive=28 total= 20258 herb= 10990 pred=  263 omni= 1207 dec= 7798 veg= 47.9 tree= 44.1 cover= 33.0% npp= 4227754 ext_l=  1119 ext_g= 0 dom=0.26
+Y 18 alive=28 total= 20319 herb= 11059 pred=  263 omni= 1200 dec= 7797 veg= 47.8 tree= 44.1 cover= 32.8% npp= 4223532 ext_l=  1142 ext_g= 0 dom=0.26
+Y 19 alive=28 total= 20391 herb= 11139 pred=  263 omni= 1194 dec= 7795 veg= 47.5 tree= 44.0 cover= 32.8% npp= 4218153 ext_l=  1155 ext_g= 0 dom=0.26
+Y 20 alive=28 total= 20451 herb= 11204 pred=  263 omni= 1189 dec= 7795 veg= 47.4 tree= 43.9 cover= 32.7% npp= 4215176 ext_l=  1177 ext_g= 0 dom=0.26
+Y 21 alive=28 total= 20494 herb= 11252 pred=  262 omni= 1186 dec= 7794 veg= 47.2 tree= 43.8 cover= 32.6% npp= 4214325 ext_l=  1189 ext_g= 0 dom=0.26
+Y 22 alive=28 total= 20500 herb= 11259 pred=  262 omni= 1183 dec= 7796 veg= 47.0 tree= 43.8 cover= 32.4% npp= 4210647 ext_l=  1209 ext_g= 0 dom=0.27
+Y 23 alive=28 total= 20478 herb= 11241 pred=  262 omni= 1180 dec= 7795 veg= 46.8 tree= 43.7 cover= 32.3% npp= 4208021 ext_l=  1225 ext_g= 0 dom=0.27
+Y 24 alive=28 total= 20461 herb= 11228 pred=  262 omni= 1176 dec= 7795 veg= 46.7 tree= 43.7 cover= 32.3% npp= 4205021 ext_l=  1234 ext_g= 0 dom=0.27
+Y 25 alive=28 total= 20451 herb= 11217 pred=  262 omni= 1174 dec= 7798 veg= 46.6 tree= 43.6 cover= 32.2% npp= 4204482 ext_l=  1249 ext_g= 0 dom=0.27
+Y 26 alive=28 total= 20423 herb= 11192 pred=  262 omni= 1171 dec= 7798 veg= 46.4 tree= 43.6 cover= 32.0% npp= 4201118 ext_l=  1267 ext_g= 0 dom=0.27
+Y 27 alive=28 total= 20384 herb= 11153 pred=  262 omni= 1170 dec= 7799 veg= 46.2 tree= 43.5 cover= 31.8% npp= 4198958 ext_l=  1278 ext_g= 0 dom=0.28
+Y 28 alive=28 total= 20297 herb= 11069 pred=  262 omni= 1167 dec= 7799 veg= 45.9 tree= 43.5 cover= 31.4% npp= 4195148 ext_l=  1293 ext_g= 0 dom=0.28
+Y 29 alive=28 total= 20216 herb= 10989 pred=  262 omni= 1165 dec= 7800 veg= 46.0 tree= 43.5 cover= 31.4% npp= 4194647 ext_l=  1306 ext_g= 0 dom=0.28
+Y 30 alive=28 total= 20175 herb= 10947 pred=  262 omni= 1164 dec= 7802 veg= 46.1 tree= 43.5 cover= 31.6% npp= 4191258 ext_l=  1317 ext_g= 0 dom=0.28
+Y 31 alive=28 total= 20156 herb= 10930 pred=  262 omni= 1162 dec= 7802 veg= 46.2 tree= 43.4 cover= 31.6% npp= 4191394 ext_l=  1333 ext_g= 0 dom=0.29
+Y 32 alive=28 total= 20151 herb= 10923 pred=  262 omni= 1161 dec= 7805 veg= 46.5 tree= 43.4 cover= 31.7% npp= 4190218 ext_l=  1350 ext_g= 0 dom=0.29
+Y 33 alive=28 total= 20156 herb= 10929 pred=  262 omni= 1158 dec= 7807 veg= 46.5 tree= 43.4 cover= 31.7% npp= 4186938 ext_l=  1359 ext_g= 0 dom=0.29
+Y 34 alive=28 total= 20176 herb= 10949 pred=  262 omni= 1157 dec= 7808 veg= 46.6 tree= 43.4 cover= 31.9% npp= 4186146 ext_l=  1370 ext_g= 0 dom=0.29
+Y 35 alive=28 total= 20217 herb= 10987 pred=  262 omni= 1156 dec= 7812 veg= 46.6 tree= 43.3 cover= 32.1% npp= 4186311 ext_l=  1379 ext_g= 0 dom=0.29
+Y 36 alive=28 total= 20240 herb= 11008 pred=  262 omni= 1155 dec= 7815 veg= 46.8 tree= 43.3 cover= 32.2% npp= 4182817 ext_l=  1394 ext_g= 0 dom=0.29
+Y 37 alive=28 total= 20273 herb= 11040 pred=  262 omni= 1154 dec= 7817 veg= 47.0 tree= 43.3 cover= 32.3% npp= 4182551 ext_l=  1409 ext_g= 0 dom=0.29
+Y 38 alive=28 total= 20329 herb= 11095 pred=  262 omni= 1152 dec= 7820 veg= 47.2 tree= 43.2 cover= 32.5% npp= 4181199 ext_l=  1423 ext_g= 0 dom=0.29
+Y 39 alive=28 total= 20384 herb= 11147 pred=  262 omni= 1151 dec= 7824 veg= 47.4 tree= 43.2 cover= 32.5% npp= 4178133 ext_l=  1438 ext_g= 0 dom=0.29
+Y 40 alive=28 total= 20431 herb= 11194 pred=  262 omni= 1149 dec= 7826 veg= 47.6 tree= 43.1 cover= 32.5% npp= 4177660 ext_l=  1447 ext_g= 0 dom=0.29
+Y 41 alive=28 total= 20483 herb= 11243 pred=  262 omni= 1149 dec= 7829 veg= 47.5 tree= 43.1 cover= 32.5% npp= 4176173 ext_l=  1458 ext_g= 0 dom=0.30
+Y 42 alive=28 total= 20513 herb= 11270 pred=  262 omni= 1148 dec= 7833 veg= 47.4 tree= 43.0 cover= 32.3% npp= 4177221 ext_l=  1471 ext_g= 0 dom=0.30
+Y 43 alive=28 total= 20544 herb= 11298 pred=  262 omni= 1147 dec= 7837 veg= 47.3 tree= 43.0 cover= 32.3% npp= 4175430 ext_l=  1482 ext_g= 0 dom=0.30
+Y 44 alive=28 total= 20562 herb= 11313 pred=  262 omni= 1147 dec= 7840 veg= 47.2 tree= 43.0 cover= 32.2% npp= 4173196 ext_l=  1493 ext_g= 0 dom=0.30
+Y 45 alive=28 total= 20564 herb= 11313 pred=  262 omni= 1146 dec= 7843 veg= 47.1 tree= 43.0 cover= 32.2% npp= 4173191 ext_l=  1503 ext_g= 0 dom=0.30
+Y 46 alive=28 total= 20558 herb= 11304 pred=  262 omni= 1146 dec= 7846 veg= 47.0 tree= 43.0 cover= 32.1% npp= 4173097 ext_l=  1517 ext_g= 0 dom=0.30
+Y 47 alive=28 total= 20542 herb= 11287 pred=  262 omni= 1145 dec= 7848 veg= 47.1 tree= 42.9 cover= 32.2% npp= 4172658 ext_l=  1532 ext_g= 0 dom=0.30
+Y 48 alive=28 total= 20532 herb= 11274 pred=  262 omni= 1145 dec= 7851 veg= 47.1 tree= 42.9 cover= 32.3% npp= 4172089 ext_l=  1543 ext_g= 0 dom=0.30
+Y 49 alive=28 total= 20524 herb= 11263 pred=  262 omni= 1144 dec= 7855 veg= 47.1 tree= 42.9 cover= 32.3% npp= 4171584 ext_l=  1558 ext_g= 0 dom=0.31
+Y 50 alive=28 total= 20512 herb= 11249 pred=  262 omni= 1144 dec= 7857 veg= 47.1 tree= 42.9 cover= 32.2% npp= 4170012 ext_l=  1572 ext_g= 0 dom=0.31
+Y 51 alive=28 total= 20491 herb= 11226 pred=  262 omni= 1143 dec= 7860 veg= 47.2 tree= 42.9 cover= 32.2% npp= 4169835 ext_l=  1585 ext_g= 0 dom=0.31
+Y 52 alive=28 total= 20495 herb= 11227 pred=  262 omni= 1143 dec= 7863 veg= 47.2 tree= 42.8 cover= 32.2% npp= 4168176 ext_l=  1594 ext_g= 0 dom=0.31
+Y 53 alive=28 total= 20512 herb= 11241 pred=  262 omni= 1143 dec= 7866 veg= 47.1 tree= 42.8 cover= 32.2% npp= 4169570 ext_l=  1602 ext_g= 0 dom=0.31
+Y 54 alive=28 total= 20503 herb= 11229 pred=  262 omni= 1142 dec= 7870 veg= 47.0 tree= 42.8 cover= 31.9% npp= 4169559 ext_l=  1617 ext_g= 0 dom=0.31
+Y 55 alive=28 total= 20496 herb= 11218 pred=  262 omni= 1142 dec= 7874 veg= 47.0 tree= 42.8 cover= 31.9% npp= 4168781 ext_l=  1628 ext_g= 0 dom=0.31
+Y 56 alive=28 total= 20481 herb= 11199 pred=  262 omni= 1142 dec= 7878 veg= 46.9 tree= 42.8 cover= 31.9% npp= 4167739 ext_l=  1637 ext_g= 0 dom=0.32
+Y 57 alive=28 total= 20472 herb= 11187 pred=  262 omni= 1142 dec= 7881 veg= 46.8 tree= 42.8 cover= 31.8% npp= 4166747 ext_l=  1650 ext_g= 0 dom=0.32
+Y 58 alive=28 total= 20463 herb= 11178 pred=  262 omni= 1141 dec= 7882 veg= 46.8 tree= 42.8 cover= 31.8% npp= 4163934 ext_l=  1663 ext_g= 0 dom=0.32
+Y 59 alive=28 total= 20444 herb= 11160 pred=  262 omni= 1141 dec= 7881 veg= 46.8 tree= 42.8 cover= 31.8% npp= 4163823 ext_l=  1683 ext_g= 0 dom=0.32
+Y 60 alive=28 total= 20443 herb= 11155 pred=  262 omni= 1141 dec= 7885 veg= 46.7 tree= 42.8 cover= 31.8% npp= 4164028 ext_l=  1698 ext_g= 0 dom=0.32
+Y 61 alive=28 total= 20424 herb= 11132 pred=  262 omni= 1141 dec= 7889 veg= 46.7 tree= 42.8 cover= 31.8% npp= 4163128 ext_l=  1707 ext_g= 0 dom=0.32
+Y 62 alive=28 total= 20391 herb= 11097 pred=  262 omni= 1140 dec= 7892 veg= 46.8 tree= 42.8 cover= 31.9% npp= 4163192 ext_l=  1722 ext_g= 0 dom=0.32
+Y 63 alive=28 total= 20391 herb= 11094 pred=  262 omni= 1140 dec= 7895 veg= 46.9 tree= 42.8 cover= 32.1% npp= 4163160 ext_l=  1735 ext_g= 0 dom=0.33
+Y 64 alive=28 total= 20416 herb= 11115 pred=  262 omni= 1140 dec= 7899 veg= 47.2 tree= 42.8 cover= 32.2% npp= 4163141 ext_l=  1748 ext_g= 0 dom=0.33
+Y 65 alive=28 total= 20465 herb= 11161 pred=  262 omni= 1140 dec= 7902 veg= 47.6 tree= 42.7 cover= 32.3% npp= 4163749 ext_l=  1762 ext_g= 0 dom=0.33
+Y 66 alive=28 total= 20518 herb= 11211 pred=  262 omni= 1140 dec= 7905 veg= 47.6 tree= 42.7 cover= 32.3% npp= 4164326 ext_l=  1778 ext_g= 0 dom=0.33
+Y 67 alive=28 total= 20583 herb= 11272 pred=  262 omni= 1139 dec= 7910 veg= 47.4 tree= 42.7 cover= 32.4% npp= 4163908 ext_l=  1790 ext_g= 0 dom=0.33
+Y 68 alive=28 total= 20634 herb= 11321 pred=  262 omni= 1138 dec= 7913 veg= 47.4 tree= 42.7 cover= 32.4% npp= 4163666 ext_l=  1799 ext_g= 0 dom=0.33
+Y 69 alive=28 total= 20657 herb= 11340 pred=  262 omni= 1138 dec= 7917 veg= 47.4 tree= 42.7 cover= 32.4% npp= 4163168 ext_l=  1810 ext_g= 0 dom=0.33
+Y 70 alive=28 total= 20674 herb= 11355 pred=  262 omni= 1138 dec= 7919 veg= 47.6 tree= 42.6 cover= 32.4% npp= 4162038 ext_l=  1823 ext_g= 0 dom=0.33
+Y 71 alive=28 total= 20677 herb= 11356 pred=  262 omni= 1138 dec= 7921 veg= 47.6 tree= 42.6 cover= 32.4% npp= 4161322 ext_l=  1844 ext_g= 0 dom=0.33
+Y 72 alive=28 total= 20693 herb= 11370 pred=  262 omni= 1137 dec= 7924 veg= 47.6 tree= 42.6 cover= 32.3% npp= 4158666 ext_l=  1857 ext_g= 0 dom=0.33
+Y 73 alive=28 total= 20712 herb= 11390 pred=  262 omni= 1137 dec= 7923 veg= 47.5 tree= 42.6 cover= 32.3% npp= 4158544 ext_l=  1871 ext_g= 0 dom=0.33
+Y 74 alive=28 total= 20697 herb= 11372 pred=  262 omni= 1137 dec= 7926 veg= 47.3 tree= 42.6 cover= 32.1% npp= 4158993 ext_l=  1886 ext_g= 0 dom=0.33
+Y 75 alive=28 total= 20673 herb= 11344 pred=  262 omni= 1137 dec= 7930 veg= 47.2 tree= 42.6 cover= 32.1% npp= 4158918 ext_l=  1901 ext_g= 0 dom=0.33
+Y 76 alive=28 total= 20654 herb= 11324 pred=  262 omni= 1136 dec= 7932 veg= 47.1 tree= 42.6 cover= 32.0% npp= 4158812 ext_l=  1912 ext_g= 0 dom=0.33
+Y 77 alive=28 total= 20640 herb= 11306 pred=  262 omni= 1136 dec= 7936 veg= 47.0 tree= 42.6 cover= 32.0% npp= 4158495 ext_l=  1922 ext_g= 0 dom=0.33
+Y 78 alive=28 total= 20630 herb= 11295 pred=  262 omni= 1136 dec= 7937 veg= 46.9 tree= 42.6 cover= 32.0% npp= 4158394 ext_l=  1938 ext_g= 0 dom=0.34
+Y 79 alive=28 total= 20615 herb= 11277 pred=  262 omni= 1136 dec= 7940 veg= 46.7 tree= 42.7 cover= 31.8% npp= 4158248 ext_l=  1954 ext_g= 0 dom=0.34
+Y 80 alive=28 total= 20557 herb= 11217 pred=  262 omni= 1136 dec= 7942 veg= 46.5 tree= 42.7 cover= 31.5% npp= 4158100 ext_l=  1969 ext_g= 0 dom=0.34
+Y 81 alive=28 total= 20487 herb= 11147 pred=  262 omni= 1135 dec= 7943 veg= 46.5 tree= 42.7 cover= 31.5% npp= 4157924 ext_l=  1982 ext_g= 0 dom=0.34
+Y 82 alive=28 total= 20446 herb= 11102 pred=  262 omni= 1135 dec= 7947 veg= 46.6 tree= 42.7 cover= 31.5% npp= 4157962 ext_l=  2000 ext_g= 0 dom=0.34
+Y 83 alive=28 total= 20424 herb= 11078 pred=  262 omni= 1135 dec= 7949 veg= 46.7 tree= 42.7 cover= 31.7% npp= 4158007 ext_l=  2015 ext_g= 0 dom=0.34
+Y 84 alive=28 total= 20420 herb= 11072 pred=  262 omni= 1135 dec= 7951 veg= 46.7 tree= 42.7 cover= 31.7% npp= 4157695 ext_l=  2023 ext_g= 0 dom=0.34
+Y 85 alive=28 total= 20428 herb= 11077 pred=  262 omni= 1135 dec= 7954 veg= 46.7 tree= 42.7 cover= 31.7% npp= 4157877 ext_l=  2037 ext_g= 0 dom=0.35
+Y 86 alive=28 total= 20451 herb= 11098 pred=  262 omni= 1135 dec= 7956 veg= 46.8 tree= 42.7 cover= 31.8% npp= 4158575 ext_l=  2042 ext_g= 0 dom=0.35
+Y 87 alive=28 total= 20476 herb= 11120 pred=  262 omni= 1135 dec= 7959 veg= 46.9 tree= 42.7 cover= 32.1% npp= 4158642 ext_l=  2056 ext_g= 0 dom=0.35
+Y 88 alive=28 total= 20504 herb= 11147 pred=  262 omni= 1134 dec= 7961 veg= 47.0 tree= 42.7 cover= 32.2% npp= 4158292 ext_l=  2072 ext_g= 0 dom=0.35
+Y 89 alive=28 total= 20537 herb= 11177 pred=  262 omni= 1134 dec= 7964 veg= 47.4 tree= 42.7 cover= 32.4% npp= 4158107 ext_l=  2089 ext_g= 0 dom=0.35
+Y 90 alive=28 total= 20591 herb= 11228 pred=  262 omni= 1134 dec= 7967 veg= 47.6 tree= 42.7 cover= 32.4% npp= 4157896 ext_l=  2103 ext_g= 0 dom=0.35
+Y 91 alive=28 total= 20652 herb= 11286 pred=  262 omni= 1134 dec= 7970 veg= 47.8 tree= 42.7 cover= 32.4% npp= 4157824 ext_l=  2114 ext_g= 0 dom=0.35
+Y 92 alive=28 total= 20704 herb= 11334 pred=  262 omni= 1134 dec= 7974 veg= 47.7 tree= 42.7 cover= 32.3% npp= 4157935 ext_l=  2127 ext_g= 0 dom=0.35
+Y 93 alive=28 total= 20732 herb= 11360 pred=  262 omni= 1134 dec= 7976 veg= 47.5 tree= 42.6 cover= 32.3% npp= 4157905 ext_l=  2142 ext_g= 0 dom=0.35
+Y 94 alive=28 total= 20747 herb= 11372 pred=  262 omni= 1134 dec= 7979 veg= 47.4 tree= 42.6 cover= 32.2% npp= 4157922 ext_l=  2150 ext_g= 0 dom=0.35
+Y 95 alive=28 total= 20745 herb= 11370 pred=  262 omni= 1134 dec= 7979 veg= 47.3 tree= 42.6 cover= 32.2% npp= 4157925 ext_l=  2162 ext_g= 0 dom=0.35
+Y 96 alive=28 total= 20741 herb= 11365 pred=  262 omni= 1133 dec= 7981 veg= 47.3 tree= 42.6 cover= 32.2% npp= 4157472 ext_l=  2175 ext_g= 0 dom=0.35
+Y 97 alive=28 total= 20727 herb= 11350 pred=  262 omni= 1133 dec= 7982 veg= 47.2 tree= 42.6 cover= 32.0% npp= 4157607 ext_l=  2185 ext_g= 0 dom=0.35
+Y 98 alive=28 total= 20702 herb= 11323 pred=  262 omni= 1133 dec= 7984 veg= 47.1 tree= 42.6 cover= 32.0% npp= 4157614 ext_l=  2202 ext_g= 0 dom=0.35
+Y 99 alive=28 total= 20672 herb= 11290 pred=  262 omni= 1133 dec= 7987 veg= 47.0 tree= 42.6 cover= 31.8% npp= 4157303 ext_l=  2215 ext_g= 0 dom=0.35
+years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
+extinctions_local=2233 extinctions_global=0 recolonizations=1608 dominant_share_max=0.35 dominant_share_mean=0.31
+alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
+extinct_species=[]
+evo: events=0 new_species=0 culled=0
+  total      mean=20497.5 min=20151.0 max=21168.0 std=170.7 rel_amp=0.05 period=23.4y(autocorr)
+  herb       mean=11202.5 min=10923.0 max=11738.0 std=138.0 rel_amp=0.07 period=24.1y(autocorr)
+  pred       mean=262.7 min=262.0 max=283.0 std=2.9 rel_amp=0.08 period=n/a
+  omni       mean=1155.2 min=1133.0 max=1318.0 std=33.1 rel_amp=0.16 period=n/a
+  decomp     mean=7877.1 min=7794.0 max=7987.0 std=63.8 rel_amp=0.02 period=n/a
+  veg_mean   mean=12039.2 min=11755.0 max=12250.0 std=114.2 rel_amp=0.04 period=24.0y(autocorr)
+  tree_mean  mean=11024.0 min=10910.0 max=11318.0 std=125.9 rel_amp=0.04 period=n/a
+  veg_cover  mean=321.6 min=314.0 max=330.0 std=3.6 rel_amp=0.05 period=25.3y(autocorr)
+  npp_sum    mean=4177763.2 min=4157303.0 max=4252830.0 std=24399.6 rel_amp=0.02 period=n/a
+
+== SCENARIO S5_512_32_full_pft_50y ==
+seed=135 n=512 species=32 pft_slow=true herb_only=false evo_enabled=false evo_period=4000 migration=true ticks=20000 (50 years)
+wall=9282.5 ms  per_tick_avg=464.1 µs
+years=49 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
+extinctions_local=4615 extinctions_global=0 recolonizations=2643 dominant_share_max=0.32 dominant_share_mean=0.29
+alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
+extinct_species=[]
+evo: events=0 new_species=0 culled=0
+  total      mean=60731.5 min=60401.0 max=63420.0 std=612.0 rel_amp=0.05 period=25.3y(zerocross)
+  herb       mean=31961.3 min=31635.0 max=33753.0 std=397.8 rel_amp=0.07 period=38.0y(zerocross)
+  pred       mean=611.2 min=599.0 max=687.0 std=20.6 rel_amp=0.14 period=n/a
+  omni       mean=3401.0 min=3262.0 max=3943.0 std=166.8 rel_amp=0.20 period=n/a
+  decomp     mean=24758.0 min=24692.0 max=25037.0 std=82.5 rel_amp=0.01 period=38.0y(zerocross)
+  veg_mean   mean=16382.8 min=16004.0 max=16525.0 std=121.2 rel_amp=0.03 period=10.9y(zerocross)
+  tree_mean  mean=13370.8 min=13121.0 max=13787.0 std=198.9 rel_amp=0.05 period=n/a
+  veg_cover  mean=431.7 min=429.0 max=437.0 std=2.0 rel_amp=0.02 period=10.9y(zerocross)
+  npp_sum    mean=13683356.6 min=13531191.0 max=13970548.0 std=126748.2 rel_amp=0.03 period=n/a
+
+== DETERMINISM (two instances, 10,000 ticks, 256², 32 species, PFT slow on) ==
+DETERMINISM: PASS (checkpoints=10 mismatches=0 final_hash_a=15661ac547c4552a final_hash_b=15661ac547c4552a diff_seed_differs=true bytes=1218551)
+checkpoint_hashes: 1000:8540958e5fbfee15 2000:bc3240f772f34778 3000:fe30bd0437bd6a28 4000:a4369501110920c7 5000:3952ccf74b3df42e 6000:a90986e538c9eaeb 7000:a111a102e6851a34 8000:d7afd2efbc449b64 9000:357f248de811974a 10000:15661ac547c4552a
+
+== BENCH MATRIX (per-tick avg / p50 / p95 / p99 / max; warmup 400 ticks) ==
+BENCH n=256 sp=24 mode=herb_only     ticks=3000 avg=37.3 µs p50=36.0 µs p95=42.9 µs p99=56.2 µs max=227.9 µs wall_ms=112.2 | alive=8 total=24134 veg=75.4 cover=51.6%
+BENCH n=256 sp=24 mode=full          ticks=3000 avg=49.7 µs p50=47.0 µs p95=65.3 µs p99=88.0 µs max=266.2 µs wall_ms=149.3 | alive=20 total=12305 veg=77.4 cover=52.4%
+BENCH n=256 sp=24 mode=full_pft      ticks=3000 avg=78.5 µs p50=51.3 µs p95=103.8 µs p99=910.1 µs max=1.57 ms wall_ms=235.7 | alive=20 total=15915 veg=74.4 cover=51.2%
+BENCH n=256 sp=24 mode=full_pft_evo  ticks=3000 avg=75.6 µs p50=50.4 µs p95=95.2 µs p99=897.6 µs max=1.42 ms wall_ms=227.0 | alive=20 total=15915 veg=74.4 cover=51.2%
+BENCH n=256 sp=64 mode=herb_only     ticks=3000 avg=50.4 µs p50=46.3 µs p95=78.5 µs p99=115.1 µs max=330.3 µs wall_ms=151.5 | alive=24 total=29644 veg=50.1 cover=36.7%
+BENCH n=256 sp=64 mode=full          ticks=3000 avg=68.2 µs p50=61.7 µs p95=114.6 µs p99=170.1 µs max=427.8 µs wall_ms=204.7 | alive=50 total=23066 veg=52.3 cover=38.3%
+BENCH n=256 sp=64 mode=full_pft      ticks=3000 avg=96.1 µs p50=68.2 µs p95=106.7 µs p99=1.03 ms max=1.45 ms wall_ms=288.6 | alive=53 total=28026 veg=54.8 cover=38.3%
+BENCH n=256 sp=64 mode=full_pft_evo  ticks=3000 avg=97.0 µs p50=68.9 µs p95=112.1 µs p99=1.04 ms max=1.46 ms wall_ms=291.0 | alive=53 total=28026 veg=54.8 cover=38.3%
+BENCH n=512 sp=24 mode=herb_only     ticks=2000 avg=198.0 µs p50=184.1 µs p95=294.0 µs p99=365.6 µs max=2.61 ms wall_ms=396.0 | alive=8 total=113998 veg=79.6 cover=52.7%
+BENCH n=512 sp=24 mode=full          ticks=2000 avg=200.0 µs p50=186.1 µs p95=295.5 µs p99=436.1 µs max=792.3 µs wall_ms=400.2 | alive=20 total=93907 veg=79.4 cover=51.8%
+BENCH n=512 sp=24 mode=full_pft      ticks=2000 avg=295.8 µs p50=196.6 µs p95=358.0 µs p99=3.48 ms max=5.28 ms wall_ms=591.8 | alive=20 total=101927 veg=67.8 cover=46.0%
+BENCH n=512 sp=24 mode=full_pft_evo  ticks=2000 avg=288.5 µs p50=194.9 µs p95=328.9 µs p99=3.37 ms max=5.23 ms wall_ms=577.1 | alive=20 total=101927 veg=67.8 cover=46.0%
+BENCH n=512 sp=64 mode=herb_only     ticks=2000 avg=190.4 µs p50=176.4 µs p95=291.4 µs p99=417.3 µs max=814.0 µs wall_ms=380.9 | alive=24 total=132490 veg=46.7 cover=34.7%
+BENCH n=512 sp=64 mode=full          ticks=2000 avg=381.6 µs p50=361.1 µs p95=533.7 µs p99=816.9 µs max=1.54 ms wall_ms=763.3 | alive=52 total=116914 veg=48.7 cover=35.8%
+BENCH n=512 sp=64 mode=full_pft      ticks=2000 avg=559.6 µs p50=405.3 µs p95=575.7 µs p99=5.99 ms max=7.16 ms wall_ms=1119.3 | alive=53 total=133457 veg=45.9 cover=33.9%
+BENCH n=512 sp=64 mode=full_pft_evo  ticks=2000 avg=572.6 µs p50=409.6 µs p95=655.1 µs p99=6.14 ms max=7.78 ms wall_ms=1145.4 | alive=53 total=133457 veg=45.9 cover=33.9%
+
+== MICRO (单次调用；多次重复中位) ==
+MICRO npp_single n=256 coarse=64x64: 0.147 ms/call (amortized over 40 ticks = 3.66 µs/tick)
+MICRO monthly_slow_layer n=256: 1.194 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 29.9 µs/tick)
+MICRO monthly_full n=256 sp=32 (slow layer + migration/recolonization): 1.275 ms/call (amortized = 31.9 µs/tick)
+MICRO npp_single n=512 coarse=128x128: 0.597 ms/call (amortized over 40 ticks = 14.92 µs/tick)
+MICRO monthly_slow_layer n=512: 4.694 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 117.4 µs/tick)
+MICRO monthly_full n=512 sp=32 (slow layer + migration/recolonization): 5.292 ms/call (amortized = 132.3 µs/tick)
+MICRO ecology_all n=256 sp=24 regions=256: 0.060 ms/pass (amortized /4 = 14.9 µs/tick) | vegetation_all: 0.286 ms/pass (amortized /10 = 28.6 µs/tick)
+MICRO ecology_all n=256 sp=64 regions=256: 0.217 ms/pass (amortized /4 = 54.4 µs/tick) | vegetation_all: 0.327 ms/pass (amortized /10 = 32.7 µs/tick)
+MICRO ecology_all n=512 sp=24 regions=1024: 0.230 ms/pass (amortized /4 = 57.6 µs/tick) | vegetation_all: 1.260 ms/pass (amortized /10 = 126.0 µs/tick)
+MICRO ecology_all n=512 sp=64 regions=1024: 0.677 ms/pass (amortized /4 = 169.3 µs/tick) | vegetation_all: 1.208 ms/pass (amortized /10 = 120.8 µs/tick)
+MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0: median 0.093 ms/call (amortized over 4000 ticks = 0.023 µs/tick)
+MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0: median 0.099 ms/call (amortized over 4000 ticks = 0.025 µs/tick)
+MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0: median 0.092 ms/call (amortized over 4000 ticks = 0.023 µs/tick)
+
+== SENSITIVITY SWEEP (256², 32 species, seed 135, 20,000 ticks = 50 years, pred_scale) ==
+SWEEP pred_scale=   0 (0.0x): wall=2379 ms alive_end=27 persistent=27 ext_g= 1 ext_l=   170 herb_mean=18144 (rel_amp 0.07) pred_mean=128 (rel_amp 0.00) veg=55.0 cover=37.4% tree=48.4 dom_max=0.30
+SWEEP pred_scale= 512 (0.5x): wall=2440 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1148 herb_mean=7206 (rel_amp 0.07) pred_mean=185 (rel_amp 0.54) veg=62.2 cover=41.8% tree=49.5 dom_max=0.33
+SWEEP pred_scale=1024 (1.0x): wall=2467 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1483 herb_mean=7840 (rel_amp 0.06) pred_mean=151 (rel_amp 0.14) veg=66.5 cover=44.9% tree=51.4 dom_max=0.32
+SWEEP pred_scale=1536 (1.5x): wall=2414 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1327 herb_mean=9017 (rel_amp 0.06) pred_mean=137 (rel_amp 0.01) veg=67.4 cover=45.3% tree=53.3 dom_max=0.30
+SWEEP pred_scale=2048 (2.0x): wall=2405 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1330 herb_mean=8611 (rel_amp 0.09) pred_mean=136 (rel_amp 0.01) veg=67.8 cover=45.5% tree=54.7 dom_max=0.31
+
+== DONE ==

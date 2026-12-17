@@ -931,6 +931,11 @@
       "id": "qa",
       "probe": "impl_review_i6_life",
       "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i2_wbmod",
+      "status": "dispatched"
     }
   ]
 }
