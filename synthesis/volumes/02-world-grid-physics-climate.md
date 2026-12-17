@@ -416,14 +416,14 @@ fn hydrology(elev: &mut [i16], rain: &[u16], out: &mut [u32], gen_t: u32) -> (Ve
 
 ### 4.4 编辑：单一写入口、四级重算与有界 `rehydro`
 
-**铁律（继承草案 03 §7.1）**：所有地形/水系/群系/归属/覆盖层修改（含神力、脚本、元素桥接）必须走 `WorldMap::edit`；写入口内部完成：合法性/成本校验 → 捕获逆补丁 → 写入热层/暖层 → 置 `dirty`/`revision` → 邻接与派生失效 → `EditLog` 记录 → 调度重算层级。`paint` 类笔刷按 `0.5 + 0.5·cos(d/R·π)` 软边（`01-ashfolk:src/terrain-editing.ts:74-76`），连续笔刷在批次内合并（天然去抖）。
+**铁律（继承草案 03 §7.1，〔R0:C-01/INV-05、C-02/SYS-0019〕）**：所有地形/水系/群系/归属/覆盖层修改（含神力、脚本、元素桥接）必须走 `WorldMap::edit`；写入口内部完成：合法性/成本校验 → 捕获逆补丁 → 写入热层/暖层 → 置 `dirty`/`revision` → 邻接与派生失效 → `EditLog` 记录（入段 18D `edit_log`，`C-03/SAVE-18`）→ 调度重算层级。`paint` 类笔刷按 `0.5 + 0.5·cos(d/R·π)` 软边（`01-ashfolk:src/simulation/world/terrain-editing.ts:74-76`），连续笔刷在批次内合并（天然去抖）。`REHYDRO` 为 `0x0019`、阶段 2a、事件驱动（`period=0`）、预算键 `BUD-ENV-B`，不得在运行期逐 tick 触发（〔R0:C-02/SYS-0019〕）。
 
 **四级重算（专题 18 冲突 5 裁决，与本册一致）**：
 
 | 层 | 触发 | 范围 | 预算/执行 | 失败/回滚 |
 |---|---|---|---|---|
 | T0 单格派生 | 任意 `edit` | 高度/温度偏移/群系/占用/覆盖层脏块/`dirty` 位 | 立即（批内 O(改格数)） | 逆补丁可撤销 |
-| T1 有界区域 | 水位/河网/连通/寻路/聚落有效性受影响 | `rehydro`：自适应 bbox（24→48→96→128 格）或沿 `flow_dir` 下游到汇；`chunk_revision` 失效 → 寻路/区域图重建 | 事件驱动、按固定 `hydro_cells_per_tick = 4096` 分帧；小编辑（半径 ≤24）目标同步 ≤2 ms `[推断]`；大编辑目标 ≤3 tick 可见新湖轮廓、≤20 tick 完成 `[推断]` | `HydroJob{bbox, cursor, seeds, radius}` 可续跑/取消；重算中 `snapshot()` 返回 `Err(RecomputePending)` |
+| T1 有界区域 | 水位/河网/连通/寻路/聚落有效性受影响 | `rehydro`：自适应 bbox（24→48→96→128 格）或沿 `flow_dir` 下游到汇；`chunk_revision` 失效 → 寻路/区域图重建 | 事件驱动（`REHYDRO`，阶段 2a，`BUD-ENV-B`）、按固定 `hydro_cells_per_tick = 4096` 分帧；小编辑（半径 ≤24）目标同步 ≤2 ms `[推断]`；大编辑目标 ≤3 tick 可见新湖轮廓、≤20 tick 完成 `[推断]` | `HydroJob{bbox, cursor, seeds, radius}` 可续跑/取消；重算中 `snapshot()` 返回 `Err(RecomputePending)` |
 | T2 粗格气候 | 海平面/全球温度/降水倍率/CO₂ 等大尺度神力 | `ClimateGrid` 256² 重算 + 双线性上采样 + 受影响行 `shadow` | 懒重建（256² <2 ms `[推断]`） | 可在下一 tick 重算；不影响热层一致性 |
 | T3 全量管线 | 换种子/尺寸/模板/导入 | 17 步整条；里程碑快照 + 事务回滚 | 工作线程/分阶段进度；重建期间禁存档 | 先快照再试跑；失败恢复快照（参考 `25-fantasy-map-generator:src/model/map-restoration.ts:65-144` 的 lock+恢复+回滚） |
 
@@ -474,7 +474,7 @@ pub fn temp_at(base: i8, tick: Tick, amp_permille: u16, heat: i16) -> i8 { (base
 
 ### 5.2 风场与唯一 `sweep_line` 雨影
 
-**统一风场（C-03/D-01）**：`climate.ron` 的 `wind.dir`（默认 `West`）是唯一来源，写入 `WorldHeader.wind_dir` 与 `WorldGenSpec`（禁止运行时 `hash(seed,"wind")` 现算）；生成期雨影扫描、编辑期 `sweep_line`、运行时火蔓延/气味偏置全部读同一 `wind`。每 64×64 块的 ±30° 摆动只用于火/气味，不改雨影方向（否则雨影不再是“一条线”）。P1 可选 3 风带/季节风带（FMG 的 6 个 30° 风带角，`precipitation-generator.ts:126-146`；SoE 的 `sigmoid(6·lat/90)^6` 双向融合，`calculate-continentality.lua:105-116`），v1 不做。
+**统一风场（〔R0:C-02/SYS-008B〕`WIND` 0x008B，阶段 2a，周期 8 tick Hash，预算键 `BUD-ENV-A`；取代旧 `hash(world_seed,"wind")` 与 `Wind` 系统）**：`climate.ron` 的 `wind.dir`（默认 `West`）是唯一来源，写入 `WorldHeader.wind_dir` 与 `WorldGenSpec`；运行时方向/强度抽样走 `derive_seed(seed, WIND, 0, tick, wind_dir_tag)` 与按块 `derive_seed(seed, WIND, (bx,by) 编码, tick>>7, salt)`（〔R0:C-02/SYS-008B、HASH-01〕），禁止再以 `hash(seed,"wind")` 现算。生成期雨影扫描、编辑期 `sweep_line`、运行时火蔓延/气味偏置全部读同一 `WIND` 风场；`WIND` 只写天气/风场，不写 `temp` 基准。每 64×64 块的 ±30° 摆动只用于火/气味，不改雨影方向（否则雨影不再是“一条线”）。P1 可选 3 风带/季节风带（FMG 的 6 个 30° 风带角，`precipitation-generator.ts:126-146`；SoE 的 `sigmoid(6·lat/90)^6` 双向融合，`calculate-continentality.lua:105-116`），v1 不做。
 
 ```rust
 // wb_world::climate::sweep —— 生成期与编辑期唯一实现（整数版，来自 04 §2.3 的 vapor 模型）
@@ -538,25 +538,26 @@ pub fn sweep_line(vapor0: i32, elev: &[i16], is_sea: &[bool], old: Option<&[i8]>
 
 > 本册只写“生成期数据表 + 运行期慢变量 + 与文明/元素的接口”；物种目录、Auto-Evo、故事与文明细节归第 04 册。
 
-### 6.1 群系分类器：显式优先级 + 命中即 break + 兜底
+### 6.1 群系分类器：后者覆盖（`priority` 升序）+ 首位无条件兜底（D-07/M-02，〔R0:C-01/H-01〕）
 
-**事实与裁决心智**：`04-songs-of-foss` 的 `recalculate-biomes.lua:18-109` 循环内只有 `t.biome = b` 没有 `break`，实际是**“后匹配覆盖前者”**（列表最后匹配者生效；`rocky-wasteland` 排首位只是被后续命中覆盖的兜底；`bog/marsh/swamp` 因 `has_marsh` 全仓恒 false 永不可达；`biomes-loader.lua:429-472` 的 42 条顺序表）。主报告曾误写“第一匹配者胜出”，D-07 已裁决按“后者覆盖”事实记录，并**更正草稿 04 的“第一匹配”写法**。`26-worldengine` 的 `"bare rock"` 无注册类会在序列化时抛错（`worldengine/simulations/biome.py:111`、`worldengine/biome.py:271-284`）。自研的确定性规则：
+**事实与裁决口径**：`04-songs-of-foss` 的 `recalculate-biomes.lua:18-109` 循环内只有 `t.biome = b` 没有 `break`，实际是**“后匹配覆盖前者”**（列表最后匹配者生效；`rocky-wasteland` 排首位只是被后续命中覆盖的兜底；`bog/marsh/swamp` 因 `has_marsh` 全仓恒 false 永不可达；`biomes-loader.lua:429-472` 的 42 条顺序表）。主报告曾误写“第一匹配者胜出”、草稿 04 曾写“第一匹配”，均须更正。D-07 与主进程 **M-02 最终口径（`SHARED_CONTEXT.md` §5）**：**后者覆盖**——`biomes.ron` 按 `priority` 升序逐条检查，命中继续、后匹配覆盖前者；无条件兜底 `meadow`/`rocky-wasteland` 置首 `priority=0`；校验可达性/唯一 `priority`/遮蔽报告；**不得写成“命中即 break”**。04 §2.6 为 owner 写法，03 §4.10 的 `biomes.ron` 语义必须同步。`26-worldengine` 的 `"bare rock"` 无注册类会在序列化时抛错（`worldengine/simulations/biome.py:111`、`worldengine/biome.py:271-284`），加载期必须拒绝未注册 id。自研的确定性规则：
 
 ```rust
-pub struct BiomeRule { pub id: u8, pub name: String, pub priority: i16,
+pub struct BiomeRule { pub id: u8, pub name: String, pub priority: u16, /* 升序；0 = 无条件兜底（首位）；越大越晚匹配、最终胜出 */
     pub min_temp: i16, pub max_temp: i16, pub min_rain: u16, pub max_rain: u16,
     pub min_elev_dm: i16, pub max_elev_dm: i16, pub min_slope: u8, pub max_slope: u8,
     pub min_soil: u8, pub max_soil: u8, pub min_veg: u8, pub max_veg: u8,
     pub fuel: u8, pub seed_bank_permille: u16, pub regen: u8, pub years_to_mature: u8,
     pub degrade_to: Option<u8>, pub degrade_moist: u8, pub albedo_q8: u8, pub habitability_q8: u8 }
-fn classify_biome(f: &CellFeatures, rules: &[BiomeRule] /* 按 priority 降序；末条 priority = i16::MIN 为 fallback */) -> u8 {
-    for r in rules { if r.matches(f) { return r.id; } }      // 首条命中即返回（显式 priority 取代“列表顺序”）
-    unreachable!("validate() 已断言存在唯一 fallback")
+fn classify_biome(f: &CellFeatures, rules: &[BiomeRule] /* 按 priority 升序；rules[0] 为 priority=0 的无条件兜底 */) -> u8 {
+    let mut out = rules[0].id;                              // 首位兜底（meadow / rocky-wasteland）
+    for r in rules { if r.matches(f) { out = r.id; } }      // 命中继续、不 break：后匹配覆盖前者（D-07/M-02）
+    out
 }
 ```
 
-- **规则集**：v1 采用草案 03 的 **26 条规则 = 16 陆地 + 10 水体/冰**（`deep_sea, shallow_sea, reef, lake, pond, falls, river, stream, estuary→shallow_sea, ice` + `swamp, volcano, alpine, mountain, plateau, beach, tundra, pine, rainforest, forest, grove, desert, badlands, savanna, grassland, meadow`；蓝图研究 D-05 计数更正：不是“23 种”也不是“20+6”）。`estuary` 保留 `BRACKISH` 标记；`rocky-wasteland` 作为陆地兜底（映射到 `badlands` 或新增 `wasteland` id，由内容表定，加载期校验存在）。
-- **校验**：`priority` 唯一；末条 `fallback` 无条件；每个 `BiomeId` 至少一条规则且在标准种子集（135/136/3271 等）覆盖率 >0；规则阈值量化后比较，`NaN` 一律不匹配；`degrade_to` 无环。矩阵（25 的 5×26、26 的 7×8 Holdridge）与 `Köppen`/`Holdridge` 只做**派生**（展示/生态查询），不新增每格字节；软混合（`03-worlds:Assets/Scripts/WorldEngine/World.cs:4528-4575` 的 `presence` 归一）只作 `foraging_capacity/arability` 的派生权重，不改 `biome u8`。
+- **规则集**：v1 采用草案 03 的 **26 条规则 = 16 陆地 + 10 水体/冰**（`deep_sea, shallow_sea, reef, lake, pond, falls, river, stream, estuary→shallow_sea, ice` + `swamp, volcano, alpine, mountain, plateau, beach, tundra, pine, rainforest, forest, grove, desert, badlands, savanna, grassland, meadow`；蓝图研究 D-05 计数更正：不是“23 种”也不是“20+6”）。`estuary` 保留 `BRACKISH` 标记；陆地无条件兜底取 `rocky-wasteland`/`meadow` 二者之一置首 `priority=0`（内容表定，加载期校验存在且条件恒真）。
+- **校验（〔SHARED_CONTEXT M-02〕）**：`priority` 唯一且按升序存储；首条 `priority=0` 且无条件兜底；每个 `BiomeId` 至少一条规则且在标准种子集（135/136/3271 等）覆盖率 >0；**遮蔽报告**——统计每条规则命中后被后续规则覆盖的比例，任何群系命中率 >0 但最终覆盖率 =0（如 04 的 bog/marsh/swamp）即加载失败；规则阈值量化后比较，`NaN` 一律不匹配；`degrade_to` 无环。矩阵（25 的 5×26、26 的 7×8 Holdridge）与 `Köppen`/`Holdridge` 只做**派生**（展示/生态查询），不新增每格字节；软混合（`03-worlds:Assets/Scripts/WorldEngine/World.cs:4528-4575` 的 `presence` 归一）只作 `foraging_capacity/arability` 的派生权重，不改 `biome u8`。
 - **性能**：先缓存该格气候/坡度/土壤/植被特征再匹配（避免 04 的每格 42 次重复双线性插值）；生成期 O(N·R) 一次可接受，运行期只在显式重算作业（T2/T3）时跑。
 
 ### 6.2 植被功能型（派生）、顶极演替与火后恢复
@@ -569,7 +570,7 @@ fn classify_biome(f: &CellFeatures, rules: &[BiomeRule] /* 按 priority 降序�
 on_disturb(cell, cause ∈ {Fire, Lumber, Build, Magic}):
     seeded = chance(hash(seed, "seed_bank", cell, cause, tick), 1000, biome.seed_bank_permille)
     eco.recover = seeded ? biome.years_to_mature * 4 : 0       // 最大 5×4 = 20 季度，u8 安全
-    if !seeded { state[7:4] = 1; /* 退化阶段；后续按 degrade_to 走（需 §11 开放项 1 批准）*/ }
+    if !seeded { state[7:4] = 1; /* 退化阶段（〔R0:C-01/STATE-03〕，写入者 ECOLOGY）；后续按 degrade_to 走 */ }
     mark_active(chunk_of(cell))
 each_season(tick % 100 == 0):
     if recover > 0 { recover -= 1; veg += regen_step(progress = 1 − recover/(years_to_mature*4)) }

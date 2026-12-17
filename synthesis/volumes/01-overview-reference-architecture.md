@@ -969,36 +969,85 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 
 ## 10. 本册验收检查清单
 
-### 10.1 架构自查（开工前逐条打勾）
+### 10.1 架构自查（开工前逐条打勾；均以 `〔R0:…〕` 为准）
 
-- [ ] 已选定规模原型（轻量 / 中型 / 宏观）并写明地图档 × 人口档 × 内容档（§4.5）。
-- [ ] crate 依赖图是“分层表 + `wb_api` 契约层”，不是单链；`wb_sim` 不依赖 Bevy/winit/wgpu/`wb_save`/具体脚本 VM（§3.1–§3.2）。
-- [ ] `cargo tree -p wb_sim -e normal | grep -E 'bevy|winit|wgpu'` 为空；`wb_save`/`wb_render` 不依赖 `wb_sim` 实现。
-- [ ] 唯一写入口：玩家/网络/脚本/LLM/Mod 都只能经 `Command`/`Intent`；无旁路写列；`Command` 带 `seq`/`issuer`/`tick` 且幂等。
-- [ ] 8 阶段顺序在 `wb_core::sys` 单一登记；阶段表写死或启动期拓扑校验；CI 钉住顺序快照（§3.3）。
-- [ ] `OrderKey` 全序含稳定 `EntityId` 兜底；`HashMap`/`HashSet` 迭代不进入裁决；浮点不进入裁决/哈希。
-- [ ] 随机全部来自 `hash(world_seed, system_id, entity_id, tick, salt)` 或入档 `RngStream`；热路径无 `thread_rng`/`rand()`/时间种子。
-- [ ] 时钟：固定 10 Hz、`MAX_TICKS=40`、`DAY_TICKS=240`、`YEAR_TICKS=400`；倍速只多跑 tick；自动存档走时间轮命令；暂停/倍速/单步语义表已写（§2.3、§3.3）。
-- [ ] 每格字段注册表存在且 `size_of::<CellFields>() == 16` 断言；新增字段走注册表；`state` 为火/冰唯一权威，`flags` 无火/冰位（A-01/D-01）。
-- [ ] 元素层是稀疏覆盖层（4 B/格 × 活跃 32×32 块），不与 16 B 热层混账；火/水以 `Burns`/`water` 为权威；扩散速度按 `p = v(m/s)/40` 换算（A-02/A-03）。
-- [ ] 所有外部输入与延迟后果可序列化：定时事件带到期 tick；不使用 `sleep` 协程做延迟（T11）。
-- [ ] `wb_data` 加载严格校验（必填/引用/枚举处理器/图标/未读字段/死配置）；坏原型带行号拒绝；`data_hash` 写入存档头与 `StateHash`（§6.5）。
-- [ ] `wb_save` 有版本头、段目录、迁移链、内容/生成指纹、原子写 + 3 代备份；读档失败不覆盖当前世界与原档；`serde(default)` 不作为迁移（§7.4）。
-- [ ] `wb_render`/`wb_app` 只读 `wb_api` 帧类型；工作线程只产 CPU 顶点数组、主线程上传 GPU 资源；稳定 ID ↔ Bevy 实体映射只覆盖可见/近景（§3.2）。
-- [ ] 模拟 LOD 四档由持久状态决定、入档、跨档保持稳定 ID 与守恒闸门；不由相机决定（D-02、C-03）。
-- [ ] 性能门：`wb_headless bench --profile all` 四口径输出；`alloc_per_step.p95 == 0`；P95 退化 >10% 失败；同机同构建对比；软件渲染单列（§7.2）。
-- [ ] 确定性门：同种子 2000 tick 两次一致；`--threads 1 vs 8` 一致；镜头移动/渲染开关/UI 查询不改 `world_hash`；中点存读一致（§7.2、§7.4）。
-- [ ] 外围层默认关闭：`wb_script`、`wb_net`、`wb_narrative` 各自 feature/开关；失败回退原生规则；`wb_net` 在 P0–P1 恒 `false`（§5、§8）。
-- [ ] Mod：RON overlay + 事务式启用 + 钩子登记表 + 启动回查 + `mod_data` 独立段；新下载默认禁用；不支持运行期卸载写入契约（§5.5）。
+- [ ] 已选定规模原型（轻量 512² / 中型 1024² 默认 / 宏观 2048² 大档与压力档）并写明地图档 × 人口档 × 内容档；“统计群体（单位）”与“抽象人口（仅压力档，显式标注）”用词正确（§4.5、`〔R0:C-04/TIER-01…05〕`）。
+- [ ] crate 依赖图是 `〔R0:C-03/CRATE-01…14〕` 的分层表 + `wb_api` 契约层：**13 active + 1 reserved（`wb_script` 保留不创建）**；无 `wb_engine`/`wb_replay`/`wb_testkit`；`wb_sim` 不依赖 `bevy_*`/`wb_render`/`wb_save`/`wb_net`/`wb_script`/`wb_mod`/`wb_narrative`；`wb_world` 不依赖 `wb_path`；`wb_render`/`wb_save` 不依赖 `wb_sim` 实现（§3.2）。
+- [ ] 门禁命令通过：`cargo tree -p wb_sim -e normal | grep -E 'bevy|winit|wgpu|wb_net|wb_script|wb_mod|wb_narrative'` 为空；`wb_render` 不含 `wb_sim|wb_save|wb_world`；`wb_save` 不含 `wb_sim`；workspace 任何 crate 不依赖 `wb_script`（`C-03/CRATE-15`、`GATE-02`）。
+- [ ] 版本/构建：Bevy `=0.20.1`（或触发条件下 `=0.18.1`）；Rust 1.100.1、edition 2024、`resolver="3"`、`lto=thin`、`codegen-units=1`、`overflow-checks=true`（核心）、`#![forbid(unsafe_code)]`、禁 `-C target-cpu=native`、`bincode`/`rand` 不进内核（`C-03/BEVY-01`、`C-03/ENV-01`）。
+- [ ] 唯一写入口：玩家/网络/Mod/脚本端口/叙事端口都只能经 `Command { seq, commit_tick, issuer, kind }`/`Intent`；`Issuer` 承载来源（不用 `CommandKind` 复制来源）；无旁路写列；重复 `seq` 幂等丢弃。
+- [ ] 阶段：固定 **8 阶段**（`Phase::Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event`）+ 末尾 **`Publish` I/O 子步**，不写“9 阶段”；阶段 1/5/6/7/8 串行唯一写者；阶段 2/3/4 只读输入→分区私有缓冲（`PARTS=16`）→固定顺序合并；阶段 3/4/6 禁增删实体，走 `DeferredOps`（§3.3、`C-02/STAGE-*`）。
+- [ ] `SystemId` 只取 `〔R0:C-02/SYS-*〕`（含 `WIND`=0x008B、`IGNITE`、`SPAWN`、`PATH_TIE`、`RUMOR`、`CONTENT_GEN`、`DOOM`、`RELATION`、`MOOD`、`REPRO`；`COMBAT`=0x0052 阶段 6、`WAR`=0x006B 阶段 7；无 `BATTLE` 单号）；不自造 `WorldGen/Elem/LIFE/Rule`。
+- [ ] `OrderKey` 全序 `(tick, phase, priority, id)`，`id` 用稳定 `PermId` 兜底；`HashMap`/`HashSet` 迭代不进裁决；裁决路径无 `f32/f64`（`C-04/GATE-14`）。
+- [ ] 随机只走 `derive_seed(seed, sys, entity, tick, salt: u64)`/`stream(...)`：`salt` 是固定 `SaltTag` 不是计数器；`entity` 用 `PermId`，全局/批次动作用 0；热路径无 `thread_rng`/`rand()`/时间种子（`C-02/HASH-01`）。
+- [ ] 时钟与历法：固定 10 Hz；`MAX_TICKS=40`、`MAX_REAL=0.25 s`；1 年=400 tick、1 季=100 tick、账期月=40 tick（仅账期）、`DAY_TICKS=240` 仅昼夜相位（「季=120」作废）；倍速只多跑 tick；自动存档走时间轮 4096 桶＋溢出表（`C-02/STAGE`、`C-02/WHEEL-01`）。
+- [ ] 每格字段：`TerrainBase` 12 字段、零填充、`size_of::<TerrainBase>() == 16`、`align == 4`；`state[1:0]` 火/冰唯一权威、`state[3:2]` 冰、`state[7:4]=stage`；`flags` 无火/冰位；`flow_dir` 高 3 位方向/低 5 位等级、等级 0 时方向清零；`resource` 高 4 矿种/低 4 丰度（`C-01/H-*、STATE-*、FLAG-*`、`GATE-01`）。
+- [ ] 层扩展：`EcoDynamic` 64×64（2 B/格 + 可选 `aux` 第 3 B）、`ElemChunk` 32×32（4 B/格：`kind+aux+temp_cx10`；另 128 B/块瞬态 `moved` 不入档不入预算）、`TerritoryChunk` 5 B/格仅聚落块；`shadow`/`river_flow` 为派生（`river_flow` 已删）；元素层独立子区 18C（`C-01/W-01…W-06`、`SAVE-18`）。
+- [ ] 元素桥接：火/水仍以 `Burns`/`water` 为权威；扩散速度按 `p = v(m/s)/40`；活跃元素格 ≤64k/tick@1024²、粗格 ≤16k/tick，超限 `elem_backlog` 轮转不静默丢（`C-04/ENV-02/03`、`C-04/DEG-02`）。
+- [ ] 延迟后果：定时事件/`ScheduledOp` 可序列化、带到期 tick，随段 16C 入档；不用 `sleep` 协程做延迟；时间轮桶数 4096。
+- [ ] 内容：`wb_data` 不改名；加载阶段 0–5；`ContentDiagnostic`（文件/行号/条目 ID/字段路径/修复建议）；稳定内容 ID；`schema_version`；`content_hash` source/data/rule_hash 分层；闭集 Patch；未读字段审计；`freq.ron`/`weights.ron`；不用 `bevy_asset` 作主加载器；I-03 P0 范围（§6.5、§8.4）。
+- [ ] 存档：段 **0–22 + footer `file_hash` + 子区**（`18C` 元素、`16C` 天气/灾害、`16D` 信仰/神话、`18D edit_log`、`16B` 市场/库存、段 11 `jobs_ops`、段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`）；无 23–28；读档校验顺序 magic→版本→TOC→逐段 hash→`file_hash`→`rule_hash/content_hash`→段内校验→重建派生；读档失败不覆盖原档；`serde(default)` 不作迁移（`C-03/SAVE-00…22`、`GATE-05/06/11`）。
+- [ ] 表现：`wb_render`/`wb_app` 只消费 `ViewSource`/`WorldView`/`FrameDelta`/`FxEvent`；`wb_render::ui` 为 UI owner（无 `wb_ui` crate）；工作线程只产 CPU 顶点、主线程上传 GPU；`SnapshotSync` 只映射可见档位实体；镜头不送入模拟；渲染降级只改视觉项（`C-03/CRATE-08/13`、`C-04/RENDER-06`）。
+- [ ] 调度与 LOD：`freq.ron` 为分频唯一来源；LOD 四档由持久状态决定、入档、跨档保持 `PermId` 与守恒闸门；补结/积分须有等价测试（D12-08）；墙钟只做验收目标/降级触发/遥测，逻辑调度用固定工作量（`C-02/HASH-01` ⑥⑦、`R0-DEC-13`）。
+- [ ] 性能门：`wb_headless bench` 唯一验收入口；四口径分开；1024² 常规 2.32 ms/峰值 4.00 ms（P99 ≤8 ms），512² ≤2/4、2048² ≤8/16、压力档 ≤12/24 尽力；2a 全图 1.79 ms 禁常态；路径常规 0.20–0.40、峰值子预算 0.50、1.0 ms 硬守卫；`alloc_per_step.p95==0`；无每 tick 全量扫描告警（`C-04/STG-*、GATE-07/08/09/10`）。
+- [ ] 确定性门：L1＝同构建×同平台×同种子×同命令×同 `data_hash`×同线程数逐字节一致；1T vs 8T 同哈希为 GATE-03 子项；同种子 2000 tick 两次一致；镜头/渲染/UI 查询不改 `world_hash`；中点存读一致（`GATE-03`，原型 EV-P16 仅覆盖局部 CA/跳过/并行）。
+- [ ] 外围层：`wb_script` 保留名、不创建、不出现在任何依赖；`wb_net` 在 P0–P1 恒 `false`；`wb_narrative` 默认 feature 关闭；`wb_mod` overlay 五阶段+事务启用+启动回查；任何失败回退原生规则（`GATE-02/13/15`、§8）。
+- [ ] 扩展与战斗：新增系统走 R0 变更流程取号/登记 `freq.ron`/列 owner；战斗/健康/物品/建造按主题 15（LOD 分层+双轨、四段语义伤害 + 8 通道 Q12 枚举 + EffectQueue、`RecipeDef` 与 `Stock` 共用账本），见主题 15 与蓝图 02/06/15 章。
 - [ ] 每阶段有可玩/可测/可存档/可回退交付物与停止规则；V0 三剧本（first-minute / first-accident / first-year）进 `verify`（§5.7、§7.4）。
 
 ### 10.2 文档/引用自查
 
-- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·开发机】`、EV-P 编号（`PERF_BUDGET.md` §2.1）与硬件/负载/口径；预算数字引用 `PERF_BUDGET.md §x`（§2.3、§7.1）。
+- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·开发机】`、EV-P 编号（`evidence-ledger` v1.1 §7.2 / `PERF_BUDGET.md` §2.1）与硬件/负载/口径；预算数字引 `〔R0:C-04/…〕` 并保留状态（`[设计冻结]`/`[待实测 GAP-Pxx]`）。
 - [ ] 所有外部锚点格式为 `project_id:path:line` 或“专题 NN §节”；转引专题的锚点注明“转引专题 NN”；闭源 WorldBox 只写“公开观察/第三方观察”。
-- [ ] 与 `CONFLICT_ADJUDICATION.md`（A-01…A-03、DR-01…DR-08、C-01…C-04、D-01…D-10）无矛盾；新冲突写入 §11 与 INBOX，不改他人文档。
-- [ ] 与 `TERMINOLOGY_GLOSSARY.md` 统一用词一致；首次出现的别名已标一次（如“逻辑刻（tick）”）。
-- [ ] 本册包含：`# 第 01 册：总论与参考架构`、`## 本册导读`、`## 执行摘要（≤800 字）`、`## 自研落地清单（Must/Should/Nice）`、`## 本册决策记录建议`、`## 参考来源索引`、`## 开放冲突与待裁决项`。
+- [ ] 字段/`SystemId`/阶段/分频/crate/存档段/预算均以 `〔R0:C-01…C-04〕` 行号引用，未自行另起编号/偏移/段号/依赖；与 `CONFLICT_ADJUDICATION.md`（A-01…A-03、DR-01…DR-08、C-01…C-04、D-01…D-10、§E/§F）无矛盾；新冲突写入 §11 与 INBOX，不改他人文档。
+- [ ] 与 `TERMINOLOGY_GLOSSARY.md` 统一用词一致；人口术语（统计群体/抽象人口）、历法（年 400/季 100/月 40 仅账期/日 240 仅昼夜相位）、群系“后者覆盖”、Auto-Evo 默认关已按裁决书写。
+- [ ] 本册包含：`# 第 01 册：总论与参考架构`、`## 本册导读`、`## 执行摘要（≤800 字）`（汉字口径 ≤800）、`## 自研落地清单（Must/Should/Nice）`、`## 本册决策记录建议`、`## 参考来源索引`、`## 开放冲突与待裁决项`。
+- [ ] 中文字符数 ≥12,000（统计口径 `[\u4e00-\u9fff]`），结构含表格/ASCII 图/mermaid/接口草图/检查清单。
+- [ ] 额外文档（Agent Note 草稿）已由主进程登记到 `synthesis/volumes/EXTRA_INDEX.md`（本册作者不再自行追加）；跨领域发现追加 `synthesis/blueprint/INBOX.md`。
+- [ ] Agent Note 草稿通过 `verify-agent-note-tree` 与 `verify-agent-note-format`（`AGENT_NOTE_ROOT=synthesis/volumes/notes`）。
+- [ ] 引用的每份专题/蓝图/R0/台账文件真实存在；引用章节与专题实际标题一致；R0 行号可解析。
+
+### 10.3 原型/代码自查（可执行）
+
+- [ ] `cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` 通过。
+- [ ] `cargo test -p wb_core -p wb_api -p wb_data -p wb_world -p wb_save -p wb_path -p wb_sim` 通过（含 `size_of::<TerrainBase>()==16`/`align==4`、PRNG 向量、`Table` 世代回绕、RON 往返、`derive_seed` 固定向量）。
+- [ ] `wb_headless validate-content --strict` 零错误；未读字段 0；`ContentDiagnostic` 带文件/行号/ID/字段路径。
+- [ ] `wb_headless scenario --seed 135 --ticks 2000 --compare-threads 1,8 --hash` 一致；镜头/渲染开关对照一致；`--threads 1` 双实例逐 tick 一致（GATE-03）。
+- [ ] `wb_headless scenario --ticks 1000 --save mid --load mid --ticks 1000 --compare` 一致；旧档金样迁移通过；8 种损坏变体拒绝且原档不变（GATE-05）。
+- [ ] `wb_headless bench` 输出 JSON 并相对基线检查；`alloc_per_step.p95 == 0`（V0 后）；`path_ms_p95`、阶段 P95、`active_chunks`、`elem_backlog`、`deferred_evals` 入报告（GATE-07/08/09）。
+- [ ] `verify-agent-note-tree` / `verify-agent-note-format` 输出 ok；`gen-docs --check` 与 `check-anchors --ledger evidence-ledger.md` 通过。
+- [ ] `grep -rn "thread_rng\|SystemTime::now\|Instant::now" crates/wb_{sim,world,core}/src` 为零（或仅诊断遥测白名单）；`grep -rn "HashMap::iter\|f32\|f64" crates/wb_sim/src` 在裁决路径为零（GATE-14）。
+- [ ] `cargo tree` 门禁命令全部为空（§3.2）；`wb_script` 不出现在任何依赖中。
+- [ ] 若已接 `wb_net`/`wb_narrative`（P2/P3）：默认关闭；超时/失败回退测试通过；录制回放 strict 通过（GATE-15）；`wb_net` 在 P0–P1 恒 `false`。
+
+## 11. 开放冲突与待裁决项（R0 v0.2 对齐后）
+
+> 本节已按主进程 2026-12-17 R0 v0.2 裁决更新。Round 1 审校（VR-01…VR-25）中涉及本册的事项均已关闭（见 §11.1）；仍开放的事项如下，并写入 `synthesis/blueprint/INBOX.md` 的 vol-01 条目：
+
+1. **未实测原型缺口（不阻塞文档，阻塞“设计冻结→实测达标”）**：`prototype/render-demo`（GAP-P02，B1–B12，预留 EV-P17…P24）、`prototype/script-bench`（GAP-P03，EV-P25…P28）、`wb_headless bench` 整机基线（GAP-P18，EV-P29+）、元素层 2b 与气候粗格（GAP-P15）、空闲机复测（GAP-P01）。R0 `C-04/GATE-03…15` 多为“待激活”；本册所有预算数字均标 `[设计冻结]`/`[待实测]`，不得当已达标。
+2. **P0–P3 ↔ M0–M14 阶段映射待写入蓝图 16 章**：本册 §5.1 的对照表（P0≈M0–M3+最小 M6；P1≈M4–M10；P2≈M11–M13+全面 M6；P3≈M14+新增 22–27 章）尚未由 R1 16 章 owner 落稿；`CONFLICT_ADJUDICATION.md` 旧“待裁决队列”已由 §F 标注关闭说明，`DECISIONS-BASELINE.md` §4 已改为 R0 索引，二者无需再改（仅留档）。
+3. **R0 后续变更走 `[CONTRACT-CHANGE]` 流程**：本册未发现需要新增 R0 行的缺口；若 `weights.ron` schema（I-02 B0）或 `HookHost`/H01–H19 端口（I-01 B）在 R1 展开时需新增跨章类型，按 `〔R0:§5.3〕` 提 INBOX，不在分册/章内私定义。
+4. **文档级提醒（非冲突）**：`PERF_BUDGET.md` §3.3 的旧 9 行阶段预算与旧“路径 ≤0.50”表述已由 `〔R0:C-04/STG-*、§4.2.1〕` 重分配/关闭（GAP-P17 关闭）；若 PB 升版，请同步保留 R0 行号引用。本册已统一改引 R0。
+
+### 11.1 Round 1 审校（VR）修订记录（本册）
+
+| VR | 处置 |
+|---|---|
+| VR-02/15/16/17 | 改为 R0 C-04/STG 常规/峰值两列（1024² 常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 峰值上限/硬守卫、常规 0.20–0.40 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50；常规 0.50=0.20+0.30）；GAP-P17 关闭、旧 PB 九行标 deprecated；时间轮 4096 桶；阶段统一为 8 阶段（Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event）+ `Publish` I/O 子步；EV-P01…P16 已并入 `evidence-ledger` v1.1 §7.2 |
+| VR-03 | 16 B 热层改引 `〔R0:C-01/H-01…H-12〕`（12 字段零填充、含 `resource`；`state[1:0]` 火/冰、`state[7:4]=stage`；`flags` 去火/冰位）；`ElemChunk` 见 `C-01/W-02`（`kind+aux+temp_cx10`，另 128 B/块瞬态 `moved`）；撤销本册旧开放项 #4/#5 |
+| VR-04 | 全册改用 `〔R0:…〕` 引用并在文件头声明 R0 v0.2 唯一权威；`DECISIONS-BASELINE.md` §4 仅索引 |
+| VR-05/22 | crate 表整体重写为 `〔R0:C-03/CRATE-01…14〕`：13 active + 1 reserved（`wb_script` 不创建）；删除 `wb_engine`/`wb_replay`/`wb_testkit`；删除 `wb_world→wb_path`；对齐 `wb_save→wb_world/wb_data`、`wb_net/wb_narrative→wb_save`、`wb_api→wb_core` |
+| VR-06/08 | 接口草图改用 R0 TYPE-01…22 名与字段（`FrameDelta`/`ViewSource`/`WorldView`/`Observation`/`Intent{actor,…}`/`Command{seq,commit_tick,issuer,kind}`/`Issuer`/`HookHost`/`OrderKey(tick,phase,priority,id)`/`PermId`）；`derive_seed/stream` 的 `salt: u64` 为固定标签非计数器；旧名标 deprecated 别名 |
+| VR-07 | 删除自造 `WorldGen/Elem/BATTLE/LIFE/Rule` 等名；`SystemId` 只认 `〔R0:C-02/SYS-*〕`（含 `WIND` 0x008B；`BATTLE→COMBAT+WAR`） |
+| VR-09/12 | §8 按裁决重写（I-01 B、I-02 B0、I-03 B 分阶段；`wb_script` 保留不建）；默认档人口改“2,000 具名 + 20,000 统计群体”，压力档才用“200,000 抽象人口（显式标注）” |
+| VR-10/11 | 群系改“后者覆盖（最后匹配者生效；`rocky-wasteland` 首位，M-02）”；历法改“年 400 / 季 100 / 账期月 40 / 日 240 仅昼夜相位”；「季=120」作废 |
+| VR-14 | `20-powder-toy:src/simulation/Simulation.cpp:3132-3136`→`700-702`；`23-thrive:src/auto-evo/CalculatePopulation.cs`→`steps/CalculatePopulation.cs`；`MichePopulation.cs`→`simulation/MichePopulation.cs` |
+| VR-18 | L1 口径统一为“同构建×同平台×同种子×同命令×同 `data_hash`×同线程数逐字节一致；1T vs 8T 同哈希为 GATE-03 子项” |
+| VR-19/25 | 新增 §9.6 主题覆盖矩阵（15/18/19/21/25）与天气/灾害/神力参数 owner（21 章 + `research-weather-disaster-powers.md`）；P1 增加主题 15 交叉引用 |
+| VR-20/21 | EXTRA_INDEX 主文登记由主进程统一处理（本册不改 EXTRA_INDEX）；执行摘要按汉字口径 ≤800 |
+| VR-24 | 增 Auto-Evo 默认关闭（零随机零副作用、启用需入档 PRNG 子流与 `data_hash`）；全册引 R0；Bevy 0.20.1 引 `C-03/BEVY-01` |
+
+## 自研落地清单（Must/Should/Nice）`、`## 本册决策记录建议`、`## 参考来源索引`、`## 开放冲突与待裁决项`。
 - [ ] 中文字符数 ≥12,000（统计口径 `[\u4e00-\u9fff]`），结构含表格/ASCII 图/mermaid/接口草图/检查清单。
 - [ ] 额外文档（Agent Note 草稿）已登记到 `synthesis/volumes/EXTRA_INDEX.md`；跨领域发现已追加 `synthesis/blueprint/INBOX.md`。
 - [ ] Agent Note 草稿通过 `verify-agent-note-tree` 与 `verify-agent-note-format`（`AGENT_NOTE_ROOT=synthesis/volumes/notes`）。

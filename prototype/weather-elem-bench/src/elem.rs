@@ -1,0 +1,1123 @@
+//! 稀疏元素层 `ElemChunk`（R-WG §4 / R0 C-01/W-02、C-01/INV-07）。
+//!
+//! - 32×32 活跃块，持久 4 B/格：`kind: [u8;1024]` + `aux: [u8;1024]` + `temp_cx10: [i16;1024]` = 4096 B/块
+//!   （`size_of::<ElemChunk>() == 4096` 静态断言）；另有瞬态 `moved: [u64;16]` = 128 B/块（0.125 B/格，不入档）。
+//! - 24 个 `ElemKind`（R-WG §4.2 v1 表，id 0..23）；其中 12+ 个有实际行为（沙/水/蒸汽/烟/火粒 Ember/熔岩/油/酸/灰/火花/冰/气）。
+//!   R-WX §3.2 的 tile 级 Fire 仍归 `Burns`；元素层用 `Ember(21)` 作火粒（"fire" 对应项）。
+//! - 每 tick 固定阶段顺序（`tick_impl`）：
+//!   0 活跃块集合 → 1 粗格空气/热场 → 2 相变/热传导/反应 → 3 元素 update（寿命/Ember 放热）
+//!   → 4 移动（奇偶扫描 + moved 位图）→ 5 桥接桩 → 6 空块回收。
+//! - 伪随机一律无状态 `hash(seed, SYS_ELEM, cell_key(x,y), tick, salt)`；禁浮点。
+
+use crate::field::CoarseField;
+use crate::rng::{cell_key, hash, SYS_ELEM};
+use crate::tiles::TileLayer;
+use std::sync::OnceLock;
+use std::time::Instant;
+
+pub const BLOCK: usize = 32;
+pub const BLOCK_CELLS: usize = BLOCK * BLOCK;
+pub const ELEM_KINDS: usize = 24;
+
+// 元素 id（R-WG §4.2 v1 24 元素）
+pub const K_EMPTY: u8 = 0;
+pub const K_STONE: u8 = 1;
+pub const K_WALL: u8 = 2;
+pub const K_ICE: u8 = 3;
+pub const K_SNOW: u8 = 4;
+pub const K_WOOD: u8 = 5;
+pub const K_LEAVES: u8 = 6;
+pub const K_ASH: u8 = 7;
+pub const K_SAND: u8 = 8;
+pub const K_SOIL: u8 = 9;
+pub const K_GRAVEL: u8 = 10;
+pub const K_SALT: u8 = 11;
+pub const K_SEED: u8 = 12;
+pub const K_WATER: u8 = 13;
+pub const K_LAVA: u8 = 14;
+pub const K_OIL: u8 = 15;
+pub const K_ACID: u8 = 16;
+pub const K_MUD: u8 = 17;
+pub const K_STEAM: u8 = 18;
+pub const K_SMOKE: u8 = 19;
+pub const K_GAS: u8 = 20;
+pub const K_EMBER: u8 = 21;
+pub const K_SPARK: u8 = 22;
+pub const K_MAGIC: u8 = 23;
+
+// 每用途 salt（R-WG §4.3：DIAGONAL/REACTION/SPREAD/LIFE…）
+pub const SALT_CONDUCT: u64 = 1;
+pub const SALT_REACTION: u64 = 2;
+pub const SALT_DIAG: u64 = 3;
+pub const SALT_SPREAD: u64 = 4;
+pub const SALT_WIND: u64 = 5;
+
+/// R-WG 的 `ElemKind` 枚举（与 id 常量一一对应；测试/可读性用）。
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ElemKind {
+    Empty = 0,
+    Stone,
+    Wall,
+    Ice,
+    Snow,
+    Wood,
+    Leaves,
+    Ash,
+    Sand,
+    Soil,
+    Gravel,
+    Salt,
+    Seed,
+    Water,
+    Lava,
+    Oil,
+    Acid,
+    Mud,
+    Steam,
+    Smoke,
+    Gas,
+    Ember,
+    Spark,
+    Magic,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Cat {
+    Static,
+    Powder,
+    Liquid,
+    Gas,
+    Energy,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ElemDef {
+    pub id: u8,
+    pub name: &'static str,
+    pub cat: Cat,
+    /// 密度：可置换判据 `mover.density > target.density`（静态元素不可被置换）
+    pub density: u8,
+    pub dispersion: u8,
+    pub viscosity: u8,
+    /// 0..=250：每 tick 以 conduct/250 概率向 1 个随机 4 邻传导
+    pub heat_conduct: u8,
+    pub heat_capacity: u16,
+    pub default_temp: i16,
+    pub high_temp: i16,
+    pub high_target: u8,
+    pub low_temp: i16,
+    pub low_target: u8,
+    pub flammable: u8,
+    /// 寿命（tick）；>0 时 `aux` 存剩余寿命（原型压缩到 u8 ≤255，见 README）
+    pub life: u16,
+    pub movable: bool,
+    pub blocks_air: bool,
+    pub corrosive: u8,
+}
+
+const NO_HI: i16 = i16::MAX;
+const NO_LO: i16 = i16::MIN;
+
+macro_rules! def {
+    ($id:expr, $name:expr, $cat:expr, $dens:expr, $disp:expr, $visc:expr, $cond:expr, $cap:expr,
+     $temp:expr, $hi:expr, $hit:expr, $lo:expr, $lot:expr, $flam:expr, $life:expr, $mov:expr, $blk:expr, $corr:expr) => {
+        ElemDef {
+            id: $id,
+            name: $name,
+            cat: $cat,
+            density: $dens,
+            dispersion: $disp,
+            viscosity: $visc,
+            heat_conduct: $cond,
+            heat_capacity: $cap,
+            default_temp: $temp,
+            high_temp: $hi,
+            high_target: $hit,
+            low_temp: $lo,
+            low_target: $lot,
+            flammable: $flam,
+            life: $life,
+            movable: $mov,
+            blocks_air: $blk,
+            corrosive: $corr,
+        }
+    };
+}
+
+/// 元素定义表（24 项，索引 = id）。阈值单位 0.1 °C；相变用滞回避免 0 点振荡
+/// （水 high=100.1 °C → Steam；蒸汽 low=100.0 °C → Water；冰 high=0.0 °C → Water；水 low=−0.1 °C → Ice）。
+pub static DEFS: [ElemDef; ELEM_KINDS] = [
+    def!(0, "Empty", Cat::Static, 0, 0, 0, 0, 1000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, false, false, 0),
+    def!(1, "Stone", Cat::Static, 255, 0, 255, 128, 800, 200, 11000, K_LAVA, NO_LO, K_EMPTY, 0, 0, false, true, 0),
+    def!(2, "Wall", Cat::Static, 255, 0, 255, 0, 1000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, false, true, 0),
+    def!(3, "Ice", Cat::Static, 100, 0, 255, 200, 2100, -500, 0, K_WATER, NO_LO, K_EMPTY, 0, 0, false, true, 0),
+    def!(4, "Snow", Cat::Static, 80, 0, 255, 60, 2100, -500, 0, K_WATER, NO_LO, K_EMPTY, 0, 0, false, false, 0),
+    def!(5, "Wood", Cat::Static, 100, 0, 255, 40, 1200, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 120, 0, false, true, 0),
+    def!(6, "Leaves", Cat::Static, 80, 0, 255, 40, 1000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 200, 0, false, false, 0),
+    def!(7, "Ash", Cat::Powder, 20, 0, 0, 30, 800, 400, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(8, "Sand", Cat::Powder, 60, 0, 0, 50, 800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(9, "Soil", Cat::Powder, 55, 0, 0, 50, 800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(10, "Gravel", Cat::Powder, 65, 0, 0, 50, 800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(11, "Salt", Cat::Powder, 50, 0, 0, 50, 800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(12, "Seed", Cat::Powder, 40, 0, 0, 30, 800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(13, "Water", Cat::Liquid, 30, 5, 0, 200, 4184, 200, 1001, K_STEAM, -1, K_ICE, 0, 0, true, false, 0),
+    def!(14, "Lava", Cat::Liquid, 90, 2, 180, 40, 800, 12000, NO_HI, K_EMPTY, 7000, K_STONE, 0, 0, true, false, 0),
+    def!(15, "Oil", Cat::Liquid, 20, 4, 60, 40, 1800, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 160, 0, true, false, 0),
+    def!(16, "Acid", Cat::Liquid, 32, 4, 40, 100, 2000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 200),
+    def!(17, "Mud", Cat::Liquid, 35, 1, 200, 60, 3000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, true, false, 0),
+    def!(18, "Steam", Cat::Gas, 3, 0, 0, 80, 2000, 1100, NO_HI, K_EMPTY, 1000, K_WATER, 0, 200, true, false, 0),
+    def!(19, "Smoke", Cat::Gas, 2, 0, 0, 30, 1000, 600, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 100, true, false, 0),
+    def!(20, "Gas", Cat::Gas, 1, 0, 0, 40, 1000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 200, 200, true, false, 0),
+    def!(21, "Ember", Cat::Energy, 1, 0, 0, 60, 500, 6000, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 20, true, false, 0),
+    def!(22, "Spark", Cat::Energy, 1, 0, 0, 0, 500, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 4, false, false, 0),
+    def!(23, "Magic", Cat::Static, 100, 0, 255, 0, 1000, 200, NO_HI, K_EMPTY, NO_LO, K_EMPTY, 0, 0, false, true, 0),
+];
+
+#[inline]
+pub fn kind_name(k: u8) -> &'static str {
+    DEFS[k as usize].name
+}
+
+#[inline]
+fn life_aux(kind: u8) -> u8 {
+    let l = DEFS[kind as usize].life;
+    if l > 0 { l.min(255) as u8 } else { 0 }
+}
+
+// ---------------------------------------------------------------------------
+// 反应表（R-WG §4.7，15 条 / 9 类，规范化 a<=b；对无序 4 邻对匹配并交换结果）
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug)]
+pub struct Reaction {
+    pub a: u8,
+    pub b: u8,
+    pub result_a: u8,
+    pub result_b: u8,
+    pub prob_permille: u16,
+    pub temp_delta: i16,
+    /// 低于此温度不反应（`i16::MIN` = 总是）
+    pub needs_heat: i16,
+    pub tag: u8,
+}
+
+pub const TAG_QUENCH: u8 = 1;
+pub const TAG_EXTINGUISH: u8 = 2;
+pub const TAG_CONDENSE: u8 = 3;
+pub const TAG_CORRODE: u8 = 4;
+pub const TAG_IGNITE: u8 = 5;
+pub const TAG_BURN: u8 = 6;
+pub const TAG_SPARK: u8 = 7;
+
+/// 规范化反应表（a <= b）。数值取自 R-WG §4.7 示例表。
+pub static REACTIONS: &[Reaction] = &[
+    // Water + Lava → Steam + Stone（接触即凝固）
+    Reaction { a: K_WATER, b: K_LAVA, result_a: K_STEAM, result_b: K_STONE, prob_permille: 1000, temp_delta: -200, needs_heat: i16::MIN, tag: TAG_QUENCH },
+    // Water + Ember → Steam + Empty（灭火）
+    Reaction { a: K_WATER, b: K_EMBER, result_a: K_STEAM, result_b: K_EMPTY, prob_permille: 800, temp_delta: -50, needs_heat: i16::MIN, tag: TAG_EXTINGUISH },
+    // Ice + Steam → Ice + Water（冷凝）
+    Reaction { a: K_ICE, b: K_STEAM, result_a: K_ICE, result_b: K_WATER, prob_permille: 300, temp_delta: 20, needs_heat: i16::MIN, tag: TAG_CONDENSE },
+    // Snow + Steam → Snow + Water
+    Reaction { a: K_SNOW, b: K_STEAM, result_a: K_SNOW, result_b: K_WATER, prob_permille: 300, temp_delta: 20, needs_heat: i16::MIN, tag: TAG_CONDENSE },
+    // Stone + Acid → Empty + Acid（腐蚀）
+    Reaction { a: K_STONE, b: K_ACID, result_a: K_EMPTY, result_b: K_ACID, prob_permille: 100, temp_delta: 0, needs_heat: i16::MIN, tag: TAG_CORRODE },
+    // Wood + Acid → Ash + Acid
+    Reaction { a: K_WOOD, b: K_ACID, result_a: K_ASH, result_b: K_ACID, prob_permille: 150, temp_delta: 0, needs_heat: i16::MIN, tag: TAG_CORRODE },
+    // Wood/Leaves/Oil + Lava → Ember + Smoke（点燃）
+    Reaction { a: K_WOOD, b: K_LAVA, result_a: K_EMBER, result_b: K_SMOKE, prob_permille: 600, temp_delta: 80, needs_heat: i16::MIN, tag: TAG_IGNITE },
+    Reaction { a: K_LEAVES, b: K_LAVA, result_a: K_EMBER, result_b: K_SMOKE, prob_permille: 600, temp_delta: 80, needs_heat: i16::MIN, tag: TAG_IGNITE },
+    Reaction { a: K_LAVA, b: K_OIL, result_a: K_SMOKE, result_b: K_EMBER, prob_permille: 600, temp_delta: 80, needs_heat: i16::MIN, tag: TAG_IGNITE },
+    // Wood/Leaves/Oil + Ember → Smoke + Ember（蔓延；概率 ≈ flammable×3‰ 查表）
+    Reaction { a: K_WOOD, b: K_EMBER, result_a: K_SMOKE, result_b: K_EMBER, prob_permille: 360, temp_delta: 40, needs_heat: i16::MIN, tag: TAG_BURN },
+    Reaction { a: K_LEAVES, b: K_EMBER, result_a: K_SMOKE, result_b: K_EMBER, prob_permille: 600, temp_delta: 40, needs_heat: i16::MIN, tag: TAG_BURN },
+    Reaction { a: K_OIL, b: K_EMBER, result_a: K_SMOKE, result_b: K_EMBER, prob_permille: 480, temp_delta: 40, needs_heat: i16::MIN, tag: TAG_BURN },
+    // Gas + Ember → Smoke + Ember
+    Reaction { a: K_GAS, b: K_EMBER, result_a: K_SMOKE, result_b: K_EMBER, prob_permille: 500, temp_delta: 100, needs_heat: i16::MIN, tag: TAG_BURN },
+    // Gas/Oil + Spark → Ember + Ember
+    Reaction { a: K_GAS, b: K_SPARK, result_a: K_EMBER, result_b: K_EMBER, prob_permille: 900, temp_delta: 60, needs_heat: i16::MIN, tag: TAG_SPARK },
+    Reaction { a: K_OIL, b: K_SPARK, result_a: K_EMBER, result_b: K_EMBER, prob_permille: 900, temp_delta: 60, needs_heat: i16::MIN, tag: TAG_SPARK },
+];
+
+/// 按 `(min(a,b)*24 + max(a,b))` 的定长索引（无 HashMap；构建一次后只读）。
+pub struct ReactionIndex {
+    start: [u16; ELEM_KINDS * ELEM_KINDS + 1],
+    items: Vec<Reaction>,
+    /// `mask[k]` 的 bit n = 1 表示 (k,n) 存在反应（快速跳过无关邻格）
+    pub mask: [u32; ELEM_KINDS],
+}
+
+impl ReactionIndex {
+    fn build() -> Self {
+        let nkeys = ELEM_KINDS * ELEM_KINDS;
+        let mut counts = [0u16; ELEM_KINDS * ELEM_KINDS];
+        let mut mask = [0u32; ELEM_KINDS];
+        for r in REACTIONS {
+            debug_assert!(r.a <= r.b && (r.a as usize) < ELEM_KINDS && (r.b as usize) < ELEM_KINDS);
+            debug_assert!(r.prob_permille <= 1000);
+            let key = r.a as usize * ELEM_KINDS + r.b as usize;
+            counts[key] += 1;
+            mask[r.a as usize] |= 1u32 << r.b;
+            mask[r.b as usize] |= 1u32 << r.a;
+        }
+        let mut start = [0u16; ELEM_KINDS * ELEM_KINDS + 1];
+        let mut acc = 0u16;
+        for k in 0..nkeys {
+            start[k] = acc;
+            acc += counts[k];
+        }
+        start[nkeys] = acc;
+        let mut cursor = start;
+        let mut items = vec![REACTIONS[0]; acc as usize];
+        for r in REACTIONS {
+            let key = r.a as usize * ELEM_KINDS + r.b as usize;
+            items[cursor[key] as usize] = *r;
+            cursor[key] += 1;
+        }
+        Self { start, items, mask }
+    }
+
+    #[inline(always)]
+    pub fn get(&self, a: u8, b: u8) -> &[Reaction] {
+        let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+        let key = lo as usize * ELEM_KINDS + hi as usize;
+        let s = self.start[key] as usize;
+        let e = self.start[key + 1] as usize;
+        &self.items[s..e]
+    }
+}
+
+pub fn reaction_index() -> &'static ReactionIndex {
+    static IDX: OnceLock<ReactionIndex> = OnceLock::new();
+    IDX.get_or_init(ReactionIndex::build)
+}
+
+// ---------------------------------------------------------------------------
+// ElemChunk（持久 4096 B）与 ElemLayer
+// ---------------------------------------------------------------------------
+
+/// 持久部分 4096 B（4 B/格）：`kind` + `aux` + `temp_cx10`。`moved` 位图为瞬态，放在 `ElemLayer` 侧表。
+pub struct ElemChunk {
+    pub kind: [u8; BLOCK_CELLS],
+    pub aux: [u8; BLOCK_CELLS],
+    pub temp_cx10: [i16; BLOCK_CELLS],
+}
+
+impl ElemChunk {
+    fn new() -> Self {
+        Self {
+            kind: [0u8; BLOCK_CELLS],
+            aux: [0u8; BLOCK_CELLS],
+            temp_cx10: [200i16; BLOCK_CELLS],
+        }
+    }
+}
+
+const _: () = assert!(std::mem::size_of::<ElemChunk>() == 4096);
+/// 含瞬态 moved 位图：4.125 B/格（R-WG §4.10）。
+pub const ELEM_BYTES_PER_CELL_PERSISTENT: f32 = 4.0;
+pub const ELEM_BYTES_PER_CELL_TOTAL: f32 = 4.125;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ElemTickStats {
+    pub active_blocks: u32,
+    pub active_cells: u32,
+    pub processed_cells: u32,
+    pub backlog_cells: u32,
+    pub coarse_active: u32,
+    pub coarse_backlog: u32,
+    pub transitions: u32,
+    pub reactions: u32,
+    pub updated: u32,
+    pub moved: u32,
+    pub bridged: u32,
+    pub bounds_violations: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ElemTimings {
+    pub field_ms: f64,
+    pub transition_ms: f64,
+    pub update_ms: f64,
+    pub move_ms: f64,
+    pub bridge_ms: f64,
+}
+
+const ORD_EVEN: [usize; 16] = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30];
+const ORD_ODD: [usize; 16] = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31];
+
+pub struct ElemLayer {
+    pub w: u32,
+    pub h: u32,
+    pub blocks_x: u32,
+    pub blocks_y: u32,
+    pub chunks: Vec<Option<Box<ElemChunk>>>,
+    /// 瞬态：每块 128 B moved 位图 + 清除代次 tick
+    pub moved: Vec<[u64; 16]>,
+    pub moved_tick: Vec<u32>,
+    /// 每块非空格数（0..=1024）
+    pub counts: Vec<u16>,
+    /// 脏块：自上次 rebuild 后被写入过
+    pub dirty: Vec<bool>,
+    /// 本 tick 活跃块（升序：count>0 或 dirty）
+    pub active: Vec<u32>,
+    /// 上限截断后实际处理的块序（未截断时 = active）
+    pub work: Vec<u32>,
+    /// 上一 tick 的活跃块快照（供天气使用）
+    pub snapshot: Vec<u32>,
+    /// 活跃元素格上限/tick（1024²→64_000、2048²→128_000；0=不限）
+    pub cell_cap: u32,
+    pub stats: ElemTickStats,
+    cur_tick32: u32,
+    bridge: Vec<(u32, u32, u8)>,
+}
+
+impl ElemLayer {
+    pub fn new(w: u32, h: u32) -> Self {
+        let blocks_x = w / BLOCK as u32;
+        let blocks_y = h / BLOCK as u32;
+        let nb = (blocks_x as usize) * (blocks_y as usize);
+        Self {
+            w,
+            h,
+            blocks_x,
+            blocks_y,
+            chunks: (0..nb).map(|_| None).collect(),
+            moved: vec![[0u64; 16]; nb],
+            moved_tick: vec![u32::MAX; nb],
+            counts: vec![0u16; nb],
+            dirty: vec![false; nb],
+            active: Vec::new(),
+            work: Vec::new(),
+            snapshot: Vec::new(),
+            cell_cap: default_elem_cap(w),
+            stats: ElemTickStats::default(),
+            cur_tick32: u32::MAX,
+            bridge: Vec::new(),
+        }
+    }
+
+    #[inline(always)]
+    fn block_of(&self, x: u32, y: u32) -> usize {
+        ((y >> 5) * self.blocks_x + (x >> 5)) as usize
+    }
+
+    #[inline(always)]
+    fn local_of(x: u32, y: u32) -> usize {
+        (((y & 31) << 5) | (x & 31)) as usize
+    }
+
+    #[inline(always)]
+    fn read_cell(&self, x: u32, y: u32) -> (u8, i16, u8) {
+        let ci = self.block_of(x, y);
+        let li = Self::local_of(x, y);
+        match &self.chunks[ci] {
+            Some(c) => (c.kind[li], c.temp_cx10[li], c.aux[li]),
+            None => (K_EMPTY, 200, 0),
+        }
+    }
+
+    #[inline(always)]
+    pub fn get(&self, x: u32, y: u32) -> u8 {
+        if x >= self.w || y >= self.h {
+            return K_EMPTY;
+        }
+        self.read_cell(x, y).0
+    }
+
+    #[inline(always)]
+    pub fn temp_of(&self, x: u32, y: u32) -> i16 {
+        if x >= self.w || y >= self.h {
+            return 200;
+        }
+        self.read_cell(x, y).1
+    }
+
+    /// 写入一格（维护 counts/dirty/懒分配）。kind==0 时写 Empty。
+    #[inline]
+    pub fn write_cell(&mut self, x: u32, y: u32, kind: u8, temp: i16, aux: u8) {
+        let ci = self.block_of(x, y);
+        let li = Self::local_of(x, y);
+        if kind != K_EMPTY && self.chunks[ci].is_none() {
+            self.chunks[ci] = Some(Box::new(ElemChunk::new()));
+        }
+        if let Some(c) = self.chunks[ci].as_mut() {
+            let old = c.kind[li];
+            if old == K_EMPTY && kind != K_EMPTY {
+                self.counts[ci] += 1;
+            } else if old != K_EMPTY && kind == K_EMPTY {
+                self.counts[ci] -= 1;
+            }
+            c.kind[li] = kind;
+            c.aux[li] = aux;
+            c.temp_cx10[li] = temp;
+            self.dirty[ci] = true;
+        }
+    }
+
+    /// 公开放置接口（越界忽略并计入 bounds_violations）。
+    pub fn set(&mut self, x: u32, y: u32, kind: u8, temp: i16, aux: u8) {
+        if x >= self.w || y >= self.h {
+            self.stats.bounds_violations += 1;
+            return;
+        }
+        self.write_cell(x, y, kind, temp, aux);
+    }
+
+    /// 用元素默认温度与寿命放置。
+    pub fn place(&mut self, x: u32, y: u32, kind: u8) {
+        let d = &DEFS[kind as usize];
+        self.set(x, y, kind, d.default_temp, life_aux(kind));
+    }
+
+    #[inline]
+    fn set_temp(&mut self, x: u32, y: u32, temp: i16) {
+        let ci = self.block_of(x, y);
+        let li = Self::local_of(x, y);
+        if let Some(c) = self.chunks[ci].as_mut() {
+            if c.kind[li] != K_EMPTY {
+                c.temp_cx10[li] = temp;
+            }
+        }
+    }
+
+    #[inline]
+    fn add_temp(&mut self, x: u32, y: u32, delta: i16) {
+        let ci = self.block_of(x, y);
+        let li = Self::local_of(x, y);
+        if let Some(c) = self.chunks[ci].as_mut() {
+            if c.kind[li] != K_EMPTY {
+                c.temp_cx10[li] = c.temp_cx10[li].saturating_add(delta);
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn is_moved_ci(&self, ci: usize, li: usize) -> bool {
+        if self.moved_tick[ci] != self.cur_tick32 {
+            return false;
+        }
+        (self.moved[ci][li >> 6] >> (li & 63)) & 1 != 0
+    }
+
+    #[inline(always)]
+    fn set_moved_ci(&mut self, ci: usize, li: usize) {
+        if self.moved_tick[ci] != self.cur_tick32 {
+            self.moved[ci] = [0u64; 16];
+            self.moved_tick[ci] = self.cur_tick32;
+        }
+        self.moved[ci][li >> 6] |= 1u64 << (li & 63);
+    }
+
+    #[inline(always)]
+    fn set_moved(&mut self, x: u32, y: u32) {
+        let ci = self.block_of(x, y);
+        let li = Self::local_of(x, y);
+        self.set_moved_ci(ci, li);
+    }
+
+    #[inline]
+    fn note_bridge(&mut self, x: u32, y: u32, kind: u8) {
+        if matches!(kind, K_WATER | K_LAVA | K_ICE | K_EMBER | K_ASH) && self.bridge.len() < 131_072 {
+            self.bridge.push((x, y, kind));
+        }
+    }
+
+    /// 活跃块集合重建：`count > 0 || dirty`，升序。
+    pub fn rebuild_active(&mut self) -> u32 {
+        self.active.clear();
+        let mut cells = 0u32;
+        for ci in 0..self.counts.len() {
+            let c = self.counts[ci] as u32;
+            cells += c;
+            if c > 0 || self.dirty[ci] {
+                self.active.push(ci as u32);
+            }
+            self.dirty[ci] = false;
+        }
+        cells
+    }
+
+    /// 供测试：暴力扫描得到的活跃块集合（与 `active` 应一致）。
+    pub fn active_set_bruteforce(&self) -> Vec<u32> {
+        let mut v = Vec::new();
+        for ci in 0..self.chunks.len() {
+            let nonempty = match &self.chunks[ci] {
+                Some(c) => c.kind.iter().any(|&k| k != K_EMPTY),
+                None => false,
+            };
+            if nonempty || self.dirty[ci] {
+                v.push(ci as u32);
+            }
+        }
+        v
+    }
+
+    /// 非空格总数（测试/统计）。
+    pub fn count_nonempty(&self) -> u32 {
+        self.counts.iter().map(|&c| c as u32).sum()
+    }
+
+    pub fn count_kind(&self, kind: u8) -> u32 {
+        let mut n = 0u32;
+        for c in self.chunks.iter().flatten() {
+            n += c.kind.iter().filter(|&&k| k == kind).count() as u32;
+        }
+        n
+    }
+
+    pub fn allocated_chunks(&self) -> u32 {
+        self.chunks.iter().filter(|c| c.is_some()).count() as u32
+    }
+
+    /// 整步（不计时）。
+    pub fn tick(&mut self, tick: u64, field: &mut CoarseField, tiles: &mut TileLayer, seed: u64) -> ElemTickStats {
+        self.tick_impl(tick, field, tiles, seed, None)
+    }
+
+    /// 整步（带分项计时）。
+    pub fn tick_timed(
+        &mut self,
+        tick: u64,
+        field: &mut CoarseField,
+        tiles: &mut TileLayer,
+        seed: u64,
+        tm: &mut ElemTimings,
+    ) -> ElemTickStats {
+        self.tick_impl(tick, field, tiles, seed, Some(tm))
+    }
+
+    fn tick_impl(
+        &mut self,
+        tick: u64,
+        field: &mut CoarseField,
+        tiles: &mut TileLayer,
+        seed: u64,
+        mut tm: Option<&mut ElemTimings>,
+    ) -> ElemTickStats {
+        let timed = tm.is_some();
+        let mut t0 = if timed { Some(Instant::now()) } else { None };
+        self.cur_tick32 = tick as u32;
+        self.stats = ElemTickStats::default();
+
+        // ---- 0) 活跃块集合 + 活跃格上限（超限按块轮转欠账 elem_backlog）----
+        let active_cells = self.rebuild_active();
+        self.snapshot.clear();
+        self.snapshot.extend_from_slice(&self.active);
+        self.work.clear();
+        let mut processed_cells = 0u32;
+        let cap = self.cell_cap;
+        let n_act = self.active.len();
+        if cap == 0 || active_cells <= cap || n_act == 0 {
+            self.work.extend_from_slice(&self.active);
+            processed_cells = active_cells;
+        } else {
+            let start = (tick as usize) % n_act;
+            for k in 0..n_act {
+                let ci = self.active[(start + k) % n_act] as usize;
+                let c = self.counts[ci] as u32;
+                if processed_cells + c > cap && processed_cells > 0 {
+                    break;
+                }
+                self.work.push(ci as u32);
+                processed_cells += c;
+            }
+        }
+        self.stats.active_blocks = self.active.len() as u32;
+        self.stats.active_cells = active_cells;
+        self.stats.processed_cells = processed_cells;
+        self.stats.backlog_cells = active_cells.saturating_sub(processed_cells);
+
+        // ---- 1) 粗格空气/热场（只算活跃块覆盖 + 1 圈）----
+        field.build_active(&self.work, self.blocks_x);
+        field.update();
+        self.stats.coarse_active = field.active.len() as u32;
+        self.stats.coarse_backlog = field.backlog;
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.field_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+        if timed {
+            t0 = Some(Instant::now());
+        }
+
+        // ---- 2) 相变 / 热传导 / 反应 ----
+        self.phase_transition(tick, field, seed);
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.transition_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+        if timed {
+            t0 = Some(Instant::now());
+        }
+
+        // ---- 3) 元素 update（寿命 / Ember 放热）----
+        self.phase_update();
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.update_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+        if timed {
+            t0 = Some(Instant::now());
+        }
+
+        // ---- 4) 移动（奇偶扫描 + moved 位图）----
+        self.phase_move(tick, seed, field);
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.move_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+        if timed {
+            t0 = Some(Instant::now());
+        }
+
+        // ---- 5) 桥接桩（批量去重、按 cell 升序）----
+        self.phase_bridge(tiles);
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.bridge_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+
+        // ---- 6) 空块回收（阶段末，确定性）----
+        for &ci in &self.work {
+            let ci = ci as usize;
+            if self.counts[ci] == 0 && self.chunks[ci].is_some() {
+                self.chunks[ci] = None;
+            }
+        }
+        self.stats
+    }
+
+    // -----------------------------------------------------------------------
+    // 2) 相变 / 热传导 / 反应
+    // -----------------------------------------------------------------------
+    fn phase_transition(&mut self, tick: u64, field: &CoarseField, seed: u64) {
+        let idx = reaction_index();
+        let work_len = self.work.len();
+        for wi in 0..work_len {
+            let ci = self.work[wi] as usize;
+            if self.counts[ci] == 0 {
+                continue;
+            }
+            let bx = (ci as u32 % self.blocks_x) as u32;
+            let by = (ci as u32 / self.blocks_x) as u32;
+            let x0 = bx << 5;
+            let y0 = by << 5;
+            for ly in 0..32u32 {
+                for lx in 0..32u32 {
+                    let li = ((ly << 5) | lx) as usize;
+                    let (kind0, temp0, aux0) = match self.chunks[ci].as_ref() {
+                        Some(c) => (c.kind[li], c.temp_cx10[li], c.aux[li]),
+                        None => continue,
+                    };
+                    if kind0 == K_EMPTY || self.is_moved_ci(ci, li) {
+                        continue;
+                    }
+                    let x = x0 + lx;
+                    let y = y0 + ly;
+                    let def = &DEFS[kind0 as usize];
+                    let mut temp = temp0;
+
+                    // 2a) 热传导：向 1 个随机 4 邻（仅非空邻格且温差≠0 时掷骰）；空邻格 → 环境弛豫
+                    if def.heat_conduct > 0 {
+                        let h = hash(seed, SYS_ELEM, cell_key(x, y), tick, SALT_CONDUCT);
+                        if let Some((nx, ny)) = neighbor_xy(x, y, (h & 3) as u32, self.w, self.h) {
+                            let (nk, nt, _) = self.read_cell(nx, ny);
+                            if nk != K_EMPTY {
+                                if nt != temp && ((h >> 8) % 250) < def.heat_conduct as u64 {
+                                    let kb = DEFS[nk as usize].heat_capacity as i32;
+                                    let ka = def.heat_capacity as i32;
+                                    let diff = temp as i32 - nt as i32;
+                                    let q = diff * kb / (ka + kb) / 4;
+                                    if q != 0 {
+                                        temp = (temp as i32 - q).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
+                                        let nt2 = (nt as i32 + q).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
+                                        self.set_temp(nx, ny, nt2);
+                                    }
+                                }
+                            } else {
+                                let amb = field.temp_at(x, y) as i32;
+                                let d = amb - temp as i32;
+                                if d != 0 {
+                                    temp = (temp as i32 + (d >> 6)) as i16;
+                                }
+                            }
+                        }
+                    }
+
+                    // 2b) 相变（四阈值：先高温后低温；变类型后本 tick 不再 update/移动）
+                    let mut kind = kind0;
+                    let mut phase_changed = false;
+                    if temp >= def.high_temp && def.high_target != K_EMPTY {
+                        kind = def.high_target;
+                        phase_changed = true;
+                    } else if temp <= def.low_temp && def.low_target != K_EMPTY {
+                        kind = def.low_target;
+                        phase_changed = true;
+                    }
+                    if phase_changed {
+                        self.write_cell(x, y, kind, temp, life_aux(kind));
+                        self.set_moved_ci(ci, li);
+                        self.note_bridge(x, y, kind);
+                        self.stats.transitions += 1;
+                        continue;
+                    }
+
+                    // 2c) 反应：4 邻（N,E,S,W），只对 mask 命中的邻格掷骰
+                    let mask = idx.mask[kind as usize];
+                    if mask != 0 {
+                        'react: for dir in 0..4u32 {
+                            let (nx, ny) = match neighbor_xy(x, y, dir, self.w, self.h) {
+                                Some(p) => p,
+                                None => continue,
+                            };
+                            let (nk, nt, na) = self.read_cell(nx, ny);
+                            if nk == K_EMPTY || (mask & (1u32 << nk)) == 0 {
+                                continue;
+                            }
+                            for r in idx.get(kind, nk) {
+                                if temp < r.needs_heat {
+                                    continue;
+                                }
+                                let roll = hash(seed, SYS_ELEM, cell_key(x, y), tick, SALT_REACTION + dir as u64) % 1000;
+                                if (roll as u16) < r.prob_permille {
+                                    let (new_cell, new_nb) = if kind == r.a && nk == r.b {
+                                        (r.result_a, r.result_b)
+                                    } else {
+                                        (r.result_b, r.result_a)
+                                    };
+                                    let ct = temp.saturating_add(r.temp_delta);
+                                    let nt2 = nt.saturating_add(r.temp_delta);
+                                    let caux = if new_cell == kind { aux0 } else { life_aux(new_cell) };
+                                    let naux = if new_nb == nk { na } else { life_aux(new_nb) };
+                                    self.write_cell(x, y, new_cell, ct, caux);
+                                    self.write_cell(nx, ny, new_nb, nt2, naux);
+                                    self.set_moved_ci(ci, li);
+                                    self.set_moved(nx, ny);
+                                    self.note_bridge(x, y, new_cell);
+                                    self.note_bridge(nx, ny, new_nb);
+                                    self.stats.reactions += 1;
+                                    break 'react;
+                                }
+                            }
+                        }
+                        if self.stats.reactions > 0 && self.is_moved_ci(ci, li) {
+                            continue;
+                        }
+                    }
+
+                    if temp != temp0 {
+                        self.write_cell(x, y, kind, temp, aux0);
+                    }
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3) 元素 update：寿命递减；Ember 对 4 邻放热
+    // -----------------------------------------------------------------------
+    fn phase_update(&mut self) {
+        let work_len = self.work.len();
+        for wi in 0..work_len {
+            let ci = self.work[wi] as usize;
+            if self.counts[ci] == 0 {
+                continue;
+            }
+            let bx = (ci as u32 % self.blocks_x) as u32;
+            let by = (ci as u32 / self.blocks_x) as u32;
+            let x0 = bx << 5;
+            let y0 = by << 5;
+            for ly in 0..32u32 {
+                for lx in 0..32u32 {
+                    let li = ((ly << 5) | lx) as usize;
+                    let (kind, aux) = match self.chunks[ci].as_ref() {
+                        Some(c) => (c.kind[li], c.aux[li]),
+                        None => continue,
+                    };
+                    if kind == K_EMPTY || self.is_moved_ci(ci, li) {
+                        continue;
+                    }
+                    let def = &DEFS[kind as usize];
+                    if def.life > 0 {
+                        if aux <= 1 {
+                            let x = x0 + lx;
+                            let y = y0 + ly;
+                            self.write_cell(x, y, K_EMPTY, 200, 0);
+                            self.set_moved_ci(ci, li);
+                        } else if let Some(c) = self.chunks[ci].as_mut() {
+                            c.aux[li] = aux - 1;
+                        }
+                        self.stats.updated += 1;
+                    }
+                    if kind == K_EMBER {
+                        let x = x0 + lx;
+                        let y = y0 + ly;
+                        for dir in 0..4u32 {
+                            if let Some((nx, ny)) = neighbor_xy(x, y, dir, self.w, self.h) {
+                                self.add_temp(nx, ny, 4);
+                            }
+                        }
+                        self.stats.updated += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4) 移动：块内 y 自底向上、x 按 tick 奇偶交替；moved 位图防重入
+    // -----------------------------------------------------------------------
+    fn phase_move(&mut self, tick: u64, seed: u64, field: &CoarseField) {
+        let work_len = self.work.len();
+        let (order, order2): (&[usize; 16], &[usize; 16]) = if tick & 1 == 0 {
+            (&ORD_EVEN, &ORD_ODD)
+        } else {
+            (&ORD_ODD, &ORD_EVEN)
+        };
+        for wi in 0..work_len {
+            let ci = self.work[wi] as usize;
+            if self.counts[ci] == 0 {
+                continue;
+            }
+            let bx = (ci as u32 % self.blocks_x) as u32;
+            let by = (ci as u32 / self.blocks_x) as u32;
+            let x0 = bx << 5;
+            let y0 = by << 5;
+            for ly in (0..32u32).rev() {
+                for pass in 0..2 {
+                    let ord = if pass == 0 { order } else { order2 };
+                    for &lxu in ord.iter() {
+                        let lx = lxu as u32;
+                        let li = ((ly << 5) | lx) as usize;
+                        let kind = match self.chunks[ci].as_ref() {
+                            Some(c) => c.kind[li],
+                            None => continue,
+                        };
+                        if kind == K_EMPTY || self.is_moved_ci(ci, li) {
+                            continue;
+                        }
+                        if !DEFS[kind as usize].movable {
+                            continue;
+                        }
+                        let x = x0 + lx;
+                        let y = y0 + ly;
+                        self.try_move(kind, x, y, tick, seed, field);
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn can_into(mover: u8, target: u8) -> bool {
+        if target == K_EMPTY {
+            return true;
+        }
+        let td = &DEFS[target as usize];
+        if td.cat == Cat::Static {
+            return false;
+        }
+        DEFS[mover as usize].density > td.density
+    }
+
+    fn try_move(&mut self, kind: u8, x: u32, y: u32, tick: u64, seed: u64, field: &CoarseField) {
+        let def = &DEFS[kind as usize];
+        let w = self.w as i32;
+        let h = self.h as i32;
+        let xi = x as i32;
+        let yi = y as i32;
+        let cell = cell_key(x, y);
+        match def.cat {
+            Cat::Powder => {
+                if yi + 1 < h {
+                    if Self::can_into(kind, self.get(x, y + 1)) {
+                        self.move_cell(x, y, x, y + 1);
+                        return;
+                    }
+                    let hsh = hash(seed, SYS_ELEM, cell, tick, SALT_DIAG);
+                    let first: i32 = if hsh & 1 == 0 { -1 } else { 1 };
+                    for d in [first, -first] {
+                        let nx = xi + d;
+                        if nx >= 0 && nx < w && Self::can_into(kind, self.get(nx as u32, y + 1)) {
+                            self.move_cell(x, y, nx as u32, y + 1);
+                            return;
+                        }
+                    }
+                }
+            }
+            Cat::Liquid => {
+                // ① 下落
+                if yi + 1 < h && Self::can_into(kind, self.get(x, y + 1)) {
+                    self.move_cell(x, y, x, y + 1);
+                    return;
+                }
+                // ② 斜下
+                let hsh = hash(seed, SYS_ELEM, cell, tick, SALT_DIAG);
+                let first: i32 = if hsh & 1 == 0 { -1 } else { 1 };
+                if yi + 1 < h {
+                    for d in [first, -first] {
+                        let nx = xi + d;
+                        if nx >= 0 && nx < w && Self::can_into(kind, self.get(nx as u32, y + 1)) {
+                            self.move_cell(x, y, nx as u32, y + 1);
+                            return;
+                        }
+                    }
+                }
+                // ③ 横向扩散：沿首选方向找 ≤dispersion 内最远可入格；否则另一方向
+                let disp = def.dispersion as i32;
+                if disp > 0 {
+                    let hsh2 = hash(seed, SYS_ELEM, cell, tick, SALT_SPREAD);
+                    let first: i32 = if hsh2 & 1 == 0 { -1 } else { 1 };
+                    for d in [first, -first] {
+                        let mut best: Option<u32> = None;
+                        let mut k = 1;
+                        while k <= disp {
+                            let nx = xi + d * k;
+                            if nx < 0 || nx >= w {
+                                break;
+                            }
+                            let t = self.get(nx as u32, y);
+                            if t == K_EMPTY {
+                                best = Some(nx as u32);
+                                k += 1;
+                            } else if DEFS[t as usize].cat != Cat::Static
+                                && def.density > DEFS[t as usize].density
+                            {
+                                best = Some(nx as u32);
+                                break;
+                            } else {
+                                break;
+                            }
+                        }
+                        if let Some(nx) = best {
+                            self.move_cell(x, y, nx, y);
+                            return;
+                        }
+                    }
+                }
+            }
+            Cat::Gas | Cat::Energy => {
+                // ① 上升
+                let hsh = hash(seed, SYS_ELEM, cell, tick, SALT_DIAG);
+                let first: i32 = if hsh & 1 == 0 { -1 } else { 1 };
+                if yi > 0 {
+                    if Self::can_into(kind, self.get(x, y - 1)) {
+                        self.move_cell(x, y, x, y - 1);
+                        return;
+                    }
+                    for d in [first, -first] {
+                        let nx = xi + d;
+                        if nx >= 0 && nx < w && Self::can_into(kind, self.get(nx as u32, y - 1)) {
+                            self.move_cell(x, y, nx as u32, y - 1);
+                            return;
+                        }
+                    }
+                }
+                // ② 横向随机（50% 概率漂移）
+                for d in [first, -first] {
+                    let nx = xi + d;
+                    if nx >= 0 && nx < w && Self::can_into(kind, self.get(nx as u32, y)) {
+                        if (hash(seed, SYS_ELEM, cell, tick, SALT_SPREAD) & 1) == 0 {
+                            self.move_cell(x, y, nx as u32, y);
+                            return;
+                        }
+                        break;
+                    }
+                }
+                // ③ 粗格风平流（1/8 概率，方向 = sign(vx)）
+                if def.cat == Cat::Gas || kind == K_EMBER {
+                    let fi = ((y >> 2) * field.cw + (x >> 2)) as usize;
+                    let v = field.vx[fi];
+                    if v != 0 && (hash(seed, SYS_ELEM, cell, tick, SALT_WIND) & 7) == 0 {
+                        let nx = xi + if v > 0 { 1 } else { -1 };
+                        if nx >= 0 && nx < w && Self::can_into(kind, self.get(nx as u32, y)) {
+                            self.move_cell(x, y, nx as u32, y);
+                        }
+                    }
+                }
+            }
+            Cat::Static => {}
+        }
+    }
+
+    /// 移动/置换：目标格得到 mover，源格得到原目标（空或被置换元素）；两格均置 moved 位。
+    #[inline]
+    fn move_cell(&mut self, x: u32, y: u32, nx: u32, ny: u32) {
+        let (mk, mt, ma) = self.read_cell(x, y);
+        let (tk, tt, ta) = self.read_cell(nx, ny);
+        self.write_cell(nx, ny, mk, mt, ma);
+        self.write_cell(x, y, tk, tt, ta);
+        self.set_moved(x, y);
+        self.set_moved(nx, ny);
+        self.stats.moved += 1;
+    }
+
+    // -----------------------------------------------------------------------
+    // 5) 桥接桩：按 (y,x) 排序去重后写 tile 的 moist / fire / ice 位
+    // -----------------------------------------------------------------------
+    fn phase_bridge(&mut self, tiles: &mut TileLayer) {
+        if self.bridge.is_empty() {
+            return;
+        }
+        self.bridge.sort_unstable_by_key(|t| (t.1, t.0));
+        self.bridge.dedup_by_key(|t| (t.1, t.0));
+        let mut bridged = 0u32;
+        for &(x, y, k) in &self.bridge {
+            let i = tiles.idx(x, y);
+            match k {
+                K_WATER => tiles.moist[i] = tiles.moist[i].saturating_add(2),
+                K_ASH => tiles.moist[i] = tiles.moist[i].saturating_add(1),
+                K_ICE => {
+                    if tiles.ice_bits[i] < 1 {
+                        tiles.ice_bits[i] = 1;
+                    }
+                }
+                K_LAVA | K_EMBER => tiles.fire_bits[i] = 1,
+                _ => {}
+            }
+            bridged += 1;
+        }
+        self.bridge.clear();
+        self.stats.bridged = bridged;
+    }
+}
+
+pub fn default_elem_cap(w: u32) -> u32 {
+    match w {
+        512 => 32_000,
+        1024 => 64_000,
+        2048 => 128_000,
+        _ => 64_000,
+    }
+}
+
+/// 方向邻居：0=N(y-1) 1=E(x+1) 2=S(y+1) 3=W(x-1)；越界返回 None。
+#[inline(always)]
+pub fn neighbor_xy(x: u32, y: u32, dir: u32, w: u32, h: u32) -> Option<(u32, u32)> {
+    match dir {
+        0 => {
+            if y > 0 {
+                Some((x, y - 1))
+            } else {
+                None
+            }
+        }
+        1 => {
+            if x + 1 < w {
+                Some((x + 1, y))
+            } else {
+                None
+            }
+        }
+        2 => {
+            if y + 1 < h {
+                Some((x, y + 1))
+            } else {
+                None
+            }
+        }
+        _ => {
+            if x > 0 {
+                Some((x - 1, y))
+            } else {
+                None
+            }
+        }
+    }
+}

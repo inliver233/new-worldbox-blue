@@ -161,34 +161,36 @@ grep -R "unsafe_code" crates/*/Cargo.toml             # 默认 forbid；白名�
 #### 1.4.1 工具链与 `Cargo.toml` / profile 模板
 
 - **工具链锁定**：根 `rust-toolchain.toml` 固定 `channel = "1.100.1"`（与 `prototype-results.md` 实测环境一致；本机 `CARGO_HOME=E:\rust\cargo`、`RUSTUP_HOME=E:\rust\rustup`，C 盘满时工具链在 E 盘）；`Cargo.lock` 入库；CI 用 `cargo build --locked`。依赖升级单独 PR + 锁定文件 diff 审查 + 冒烟（`32-worldbox-mcp` 因 HarmonyX 传递依赖 `MonoMod.Backports` 与 Newtonsoft 重载冲突致 DLL 不加载，`docs/game-api-notes.md:326-336`）。
-- **成员划分**：`Cargo.toml` workspace 显式列出 16 个成员；禁止 wildcard 路径依赖；共享依赖用 `[workspace.dependencies]` 统一版本；`edition = "2024"`（或与工具链匹配的稳定 edition，由 M0 定并且写进 Note）。
+- **成员划分**：`Cargo.toml` workspace 显式列出 **13 个 active crate**（`wb_script` 为保留名、不入成员；不设 `wb_replay`/`wb_testkit`/`wb_engine`；`wb_ui` 不单列）；禁止 wildcard 路径依赖；共享依赖用 `[workspace.dependencies]` 统一版本；`edition = "2024"`、`rust-version = "1.100"`、`resolver = "3"`（〔R0:C-03/ENV-01〕）。
 
 ```toml
-# 根 Cargo.toml（示意，M0 落盘）
+# 根 Cargo.toml（示意，M0 落盘；R0 C-03/ENV-01）
 [workspace]
-resolver = "2"
+resolver = "3"
 members = ["crates/wb_core", "crates/wb_api", "crates/wb_data", "crates/wb_world",
-           "crates/wb_path", "crates/wb_sim", "crates/wb_save", "crates/wb_replay",
-           "crates/wb_headless", "crates/wb_render", "crates/wb_app", "crates/wb_testkit"]
+           "crates/wb_path", "crates/wb_sim", "crates/wb_save", "crates/wb_render",
+           "crates/wb_app", "crates/wb_headless", "crates/wb_mod", "crates/wb_net",
+           "crates/wb_narrative"]
+# 注：wb_script 为保留名（CRATE-06），不创建、不入 members；wb_ui 不单列（wb_render::ui/wb_app）
 
 [workspace.package]
 edition = "2024"
 rust-version = "1.100"
 license = "…"                     # 代码与素材分开声明（见 §1.9）
-unsafe_code = "forbid"           # 子 crate 用 [lints.rust] 统一
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "forbid"           # #![forbid(unsafe_code)]；白名单逐项 Note
 missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+disallowed_methods = "deny"      # 禁止 HashMap::iter 进裁决等（GATE-14）
 
 [profile.dev]
 opt-level = 0
 debug = true
-overflow-checks = true           # 早期开启，抓整数回绕类确定性 bug
+overflow-checks = true           # 核心 crate 早期开启，抓整数回绕类确定性 bug
 debug-assertions = true
 
 [profile.dev.package."*"]
@@ -200,8 +202,9 @@ opt-level = 3
 lto = "thin"                     # 与 prototype-results 实测一致；fat LTO 需基准验证再换
 codegen-units = 1
 debug = 1                        # 保留行号给崩溃报告；发布包可 strip
-overflow-checks = true           # 与 dev 行为一致；实测成本后可在 bench 中评估
+overflow-checks = true           # R0 ENV-01：核心 crate 开；是否全工作区开以基准验证后定
 panic = "unwind"                 # 保留 panic hook 写崩溃报告；改 abort 需先测崩溃可观测性
+# 禁止 -C target-cpu=native（R0 ENV-01）；Bevy 精确锁 =0.20.1（仅触发条件下 =0.18.1，〔R0:C-03/BEVY-01〕）
 
 [profile.bench]
 inherits = "release"
@@ -211,7 +214,7 @@ debug = 1
 - **特性开关纪律**：`dev-debug`（启用 `debug_assert!`、不变量审计与 `--trace` 额外检查）、`strict-content`（默认开；Mod 宽松档显式 `--mods.lax`）、`trace`（事件/阶段 trace，预分配 ring buffer）、`fault-injection`（仅测试与夜跑）。任何 feature 不得改变同种子、同 feature 集合下的规则结果；feature 组合进 CI 矩阵（至少 default、`dev-debug`、`strict-content`）。
 - **debug 断言与 release**：`debug_assert!` 只在 dev/测试生效，**不能作为唯一审计**；长跑与基准末尾用显式 `audit()`（四本账、名册一致、工单龄、幽灵人口）在 release 也执行（`DEMO_VALIDATION_PLAN.md` §2.0；`L-11` 的“只在 debug 断言不算通过”）。
 - **确定性相关 lint**：禁止 `std::time::Instant/SystemTime` 出现在 `wb_core/wb_data/wb_world/wb_path/wb_sim`（`wb_headless`/`wb_app` 可计时，但不得把墙钟写回模拟状态）；禁止 `thread_rng`/`rand::random`/`HashMap` 迭代顺序进入裁决路径（`HashMap` 可作索引，但遍历前必须按 `OrderKey` 排序或用 `BTreeMap`/`IndexMap`）；禁止在模拟路径用 `f32/f64` 作裁决（L1 允许的浮点位置写进“浮点替换表”）；`Instant` 仅用于遥测。
-- **依赖纪律**：优先成熟实现（`serde`、`bincode` 仅作对照不进 `wb_save`；`zstd`、`blake3`/`crc32fast`、`rayon`、`serde_json` 仅工具链）；`wb_save` 明文禁止 `bincode 1.3` 作正式格式（`PERF_BUDGET.md` §2.3 结论 9）；`cargo deny` 检查许可证与重复版本；`cargo tree -d` 进 verify（重复 `wb_sim` 视为错误，前作 `K-14`/`L-14`）；对 git 依赖必须钉 `rev` 并记入台账。
+- **依赖纪律**：优先成熟实现（`serde`、`zstd`、`blake3`/`crc32fast`、`rayon`、`serde_json` 仅工具链）；**`bincode`、`rand` 不进内核**；`wb_save` 明文禁止 `bincode 1.3` 作正式格式（`PERF_BUDGET.md` §2.3 结论 9）；**禁用 `-C target-cpu=native`**（〔R0:C-03/ENV-01〕）；`cargo deny` 检查许可证与重复版本；`cargo tree -d` 进 verify（重复 `wb_sim` 视为错误，前作 `K-14`/`L-14`）；对 git 依赖必须钉 `rev` 并记入台账。
 - **可复现构建**：CI 记录 `rustc -Vv`、`cargo -V`、`git_sha`、`data_hash`（内容定义集合哈希）、`Cargo.lock` 哈希进证据包；Windows 开发机路径（E 盘工具链）写进 `CONTRIBUTING.md`，避免新成员在 C 盘已满时卡住。
 
 ### 1.5 测试金字塔 T0–T9、属性与快照测试
@@ -228,7 +231,7 @@ debug = 1
 | T5 | 故事回归 | S0–S4「火种→村落→国家」0→40,000 tick；1000 年扩展（400,000 tick）；80 年家谱（32,000 tick）；观察者一致性 | `wb_headless scenario --scenario ignite_to_realm` / `longrun` | 夜间 + 发布前（1000 年 weekly） | 40,000 tick ≤15 min（默认档预算外） | 长期漂移、耦合断裂 |
 | T6 | 内容校验 | Schema、引用完整性、关系一致性、规则健康、数值 lint、三组测试骨架、规则覆盖、未读字段、死配置 | `wb_data::validate()` + `wb_headless validate-content` | 每次提交 | ≤20 s | 内容配置错误 |
 | T7 | 基准回归 | 微基准（criterion/divan）+ 整机 `wb_headless bench`；相对上一基线 P95 退化 >10% 失败 | `criterion 0.8.2`（正式）/`divan 0.1.21`（迭代）；`wb_headless bench --json` | 提交（冒烟）+ 夜间（全档） | 冒烟 ≤2 min；全档 ≤60 min | 性能退化 |
-| T8 | 混沌/故障注入 | 8 种故障 + 预留泄漏/流场过期/RNG 计数器未入档/迭代中结构修改/乱序/浮点/HashMap 迭代/存档段缺失/幽灵人口；随机命令流 | `wb_headless fault --all`、`chaos --seed --steps` | 夜间 + 发布前 | ≤30 min | 未覆盖交互或崩溃 |
+| T8 | 混沌/故障注入 | 8 种故障 + 预留泄漏/流场过期/RNG 派生 salt/SaltTag 误用或错误假设计数器/迭代中结构修改/乱序/浮点/HashMap 迭代/存档段缺失/幽灵人口；随机命令流 | `wb_headless fault --all`、`chaos --seed --steps` | 夜间 + 发布前 | ≤30 min | 未覆盖交互或崩溃 |
 | T9 | 性能门禁 | 报告字段齐全、`alloc_per_step.p95==0`、`unknown_rate≤5%`、`rules_evaluated_per_tick` 不异常放大、倍率如实、`invariants` 四项为真 | CI 脚本 + `bench` JSON 校验 | 提交（冒烟档）+ 夜间 | ≤1 min | 口径失守/不达标 |
 
 可选中增强：`miri`（仅 `wb_core`/`wb_path` 的不安全代码，夜间）；`loom`（仅 `Arc<FlowField>` 发布式只读副本的并发模型，夜间，不阻塞）；`cargo llvm-cov` 只用于发现“整块没测过的模块”，**不设百分比门槛**（草案 14 §9）。`cargo nextest` 可选但不作依赖（避免锁死工具链）。
@@ -287,7 +290,7 @@ contracts:
 
 - 契约至少覆盖：序列化/存档往返、队列不丢任务、规则可逆、存档字段全覆盖、补丁/钩子登记完整、配置键有调用点、关系对称/有向、需求可达（`demand_is_reachable`）、图标唯一、LOD 展开一致。
 - **bug → 反例测试**：每个修复必须附“先失败后通过”的测试，并在测试名或注释里引用缺陷编号；`33-zhulu` 的事故档案注释（`DegenerateCityGuardPatch.cs:9-16` 记录字符串类型名补丁致 5 守卫空枪、人口 3000→300）是该制度的正面样板（`33-zhulu-rebuild:Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`）。
-- **测试入口纪律**：除 `wb_testkit` 提供的最小夹具（且只用于纯数据结构单测）外，所有测试必须经 `World::new(seed, data_hash, threads)` 或 `wb_headless` 命令；CI 静态扫描禁止测试里出现私有构造器（如 `World::default()`/`World::blank()` 对外可见）。阈值从 `01` 需求读取（如首启 3 处×6 户×2），不沿用前作遗留阈值（前作 `L-11` 的“浏览器测试要求初始乡民超过 5 万，掩盖默认开局错误”）。
+- **测试入口纪律**：不设独立 `wb_testkit` crate；除各 crate `tests/fixtures/` 的最小夹具（仅用于纯数据结构单测）外，所有测试必须经 `World::new(seed, data_hash, threads)` 或 `wb_headless` 命令；CI 静态扫描禁止测试里出现私有构造器（如 `World::default()`/`World::blank()` 对外可见）。阈值从 `01` 需求读取（如首启 3 处×6 户×2），不沿用前作遗留阈值（前作 `L-11` 的“浏览器测试要求初始乡民超过 5 万，掩盖默认开局错误”）。
 
 ### 1.6 确定性回归与回放验证
 
@@ -295,7 +298,7 @@ contracts:
 
 | 等级 | 承诺 | 覆盖范围 | 何时启用 | 检查 |
 |---|---|---|---|---|
-| **L1（首版硬门禁）** | 同构建×同平台×同种子×同命令序列 → 逐字节一致 | 全部模拟状态与 `state_hash` | 每次提交 | `replay --verify`、双实例逐 tick、threads/batch 矩阵 |
+| **L1（首版硬门禁，〔R0:C-04/GATE-03〕）** | 同构建×同平台×同种子×同命令×同 `data_hash`×同线程数：每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 亦一致**（GAP-P04，另验并作为门禁子项） | 全部模拟状态与 `world_hash`/`StateHash`（不含 `shadow`/UI/槽位顺序/`narrative_log`；`〔R0:C-04/GATE-06〕`） | 每次提交 | `replay --verify`、双实例逐 tick、threads/batch 矩阵 |
 | L2（目标，夜跑） | 跨平台/跨构建逻辑一致与同构哈希 | 自研 `sqrt/acos/sin/cos` 查表或 `libm`；双实例夹具；量化/定点 | 夜跑/发布前给结论 | 跨平台 L2 报告（`DEMO_VALIDATION_PLAN.md` §4.4） |
 | L3（仅联机锁步/哈希失败热点） | 全定点 | 概率、坐标热点 | 仅当 L2 失败且无法用查表解决时，对指定热点启用 | 定点化等价测试；不默认 |
 
@@ -304,7 +307,7 @@ contracts:
 - **浮点进裁决必须登记**：`wb_core` 提供浮点替换表（`f32/f64` 允许的位置：渲染、插值、遥测、生成期噪声的 L2 目标），模拟裁决用整数/Q12/Q16 定点或 LUT；火蔓延、转向、需求等公式中的 `powf/cos/sin/normalized` 必须替换（基线 `C-02`；草案 02 §5）。
 - **活跃块积分补结（Integrated）必须与逐步精算等价或通过独立等价测试**（`D-02` / `D12-08`），否则不得启用；`DEMO_VALIDATION_PLAN.md` §4.5 给出测试入口。
 - **LOD 档位由持久模拟状态分区决定**（`Loaded/Settled/Periphery/Background`），不由渲染相机决定（`C-03`）；回放/联机锁定同一档位；错峰用派生种子 + 累计 dt / 离散概率（`p = 1 − (1 − p0)^(dt)`），避免改变每秒事件率。
-- **随机只有模拟可消耗**：`stream(seed, sys, entity, tick, salt)` 或入档 `RngStream`；渲染、镜头、UI、特效、散点不得消耗模拟随机（`K-01`、`PL-06`）；新增随机用途必须登记 `purpose`（`C-09` 的 salt 计数器方案在专题 12 已收敛为 `stream` + 无状态 SplitMix64，计数器入档只给需要顺序消耗的系统）。
+- **随机只有模拟可消耗**：唯一入口 `derive_seed(seed, sys, entity, tick, salt)` / `stream(seed, sys, entity, tick, salt)`（全 u64；`〔R0:C-02/HASH-01〕`）；**`salt` 是固定 `SaltTag` 标签而非计数器**；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；**删除“各系统 salt 计数器入档”**（存档段 5 只存 `world_seed`；`〔R0:C-03/SAVE-05〕`）。渲染、镜头、UI、特效、散点不得消耗模拟随机（`K-01`、`PL-06`）；新增随机用途必须登记固定 `SaltTag`/`purpose`，`entity` 用永久 `PermId`（批次/全局动作用 0）。
 
 #### 1.6.2 双实例逐 tick 对拍与 `state_hash`
 
@@ -316,24 +319,26 @@ fn determinism_check(seed, ticks, threads_a, threads_b):
         cmd = script.commands_at(t)                   # 同一命令日志/脚本（含 tick/seq/issuer）
         a.apply(cmd); b.apply(cmd)
         a.tick();     b.tick()
-        if t % 60 == 0 or t == ticks:
-            ha = a.state_hash(); hb = b.state_hash()
+        if t % 50 == 0 or t == ticks:                 # 〔R0:C-04/GATE-03〕每 50 tick
+            ha = a.world_hash(); hb = b.world_hash()   # StateHash{tick, world_hash, parts}
             if ha != hb: return FirstDivergence(t, ha, hb, diff(a, b))
     return Ok
 
-// state_hash：只覆盖影响模拟的字段；按稳定 ID 排序；浮点先量化（L1 下应无浮点）
-state_hash = blake3(
+// world_hash / StateHash：只覆盖影响模拟的字段（〔R0:C-03/TYPE-17、C-04/GATE-06〕）；按稳定 ID 排序；f32 不进裁决
+world_hash = blake3(
     world_seed || tick || data_hash || content_hash ||
-    hash(terrain_hot_chunks_sorted_by_chunk_id) ||
-    hash(entities_sorted_by_person_or_entity_id) ||
-    hash(event_log_tail_bounded) || hash(rng_streams_and_counters) ||
+    hash(terrain_hot_chunks_sorted_by_chunk_id) ||        # 18A 热层
+    hash(allocated_warm_chunks_sorted) ||                 # 18B 已分配暖层
+    hash(elem_chunks_sorted) ||                           # 18C 元素持久部分
+    hash(entities_sorted_by_perm_id) ||
+    hash(event_facts_bounded) ||                          # 不含 narrative_log（段 21）
     hash(per_system_state) || hash(active_lod_partition) || hash(schedule_registry_phase)
 )
 ```
 
-- **排除清单显式声明**：表现/缓存/临时字段（`shadow`、`river_flow` 派生、路径缓存、渲染实例、覆盖层纹理）不进 `state_hash`，但必须在 `docs/state-hash.md` 列出“为什么可排除 + 可由什么重建 + 重建幂等测试”。`06-rim-rs` 的 `fingerprint` 只含 Def 名字不含字段值是反例（`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`）。
+- **排除清单显式声明**：表现/缓存/临时字段（`shadow`、`river_flow` 派生、路径缓存、渲染实例、覆盖层纹理、`narrative_log`、UI、槽位/容器顺序）不进 `world_hash`/`StateHash`，但必须在 `docs/state-hash.md` 列出“为什么可排除 + 可由什么重建 + 重建幂等测试”（`〔R0:C-04/GATE-06〕`）。`06-rim-rs` 的 `fingerprint` 只含 Def 名字不含字段值是反例（`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`）。
 - **场景矩阵**（`DEMO_VALIDATION_PLAN.md` §4.6 `D1–D9`）：threads 1/8；batch 1/2/5；每 tick 后只读查询/差量编码；自动保存与不保存；暂停/倍速（10×）不改状态序列；镜头移动/缩放/图层切换不改哈希；LOD 切换顺序；`data_hash` 失配拒绝；存读中点续跑；同种子 `wb_headless` 与 `wb_app` 2000 tick 哈希一致。
-- **回放格式**：`header{magic, format_version, world_gen_version, content_hash, data_hash, seed, size, tick_rate}` + `initial_snapshot` + `commands[{tick, seq, issuer, kind, payload}]` + `periodic_state_hashes[{tick, hash}]`；`replay --verify` 检查格式与 hash；`replay --diff a b` 输出首个不同 tick/阶段/字段（`DEMO_VALIDATION_PLAN.md` §4.3）。
+- **回放格式**：`header{magic, format_version, world_gen_version, content_hash, data_hash, rule_hash, seed, size, tick_rate}` + `initial_snapshot` + 命令日志（`CommandBatch`/`Command` 带 `seq/commit_tick/issuer`）+ `external_inputs`（段 22；`〔R0:C-03/SAVE-22〕`）+ `periodic_state_hashes[{tick, hash}]`；`replay --verify` 检查格式与 hash；`replay --diff a b` 输出首个不同 tick/阶段/字段；`{content,rule}` 失配拒载（`〔R0:C-04/GATE-15〕`；`DEMO_VALIDATION_PLAN.md` §4.3）。
 - **失败处理**：输出 `FirstDivergence{observer, tick, action, event, resource_delta}` 五项；保留两份存档与完整种子/命令；**不得提高容差**；`[波动]` 只属于性能基准，不属于确定性测试。参考 `17-project-alice:tests/determinism_tests.cpp:95-119` 与 `13-widelands` 的 `.wse`（`13-widelands:src/network/gamehost.cc:2105-2180`）。
 
 ### 1.7 基准回归与性能门禁
@@ -1180,7 +1185,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | # | 动作 | 技术方案 | 参考锚点/依据 | 预估/风险 |
 |---:|---|---|---|---|
 | NICE-01 | 每里程碑独立审查轮次 | 固定 commit 的审查报告；逐条裁决（成立/部分成立/不成立 + 行号）；留“未核实项”；结论进决策记录 | `K-14`；`00-baseline-review.md` §6.3；`research-prior-lessons` R2/R3 | 1–2 人日/轮；风险低 |
-| NICE-02 | 故障注入与混沌测试全量 | 磁盘满、损坏档、断点、超时、并发命令、Mod 半加载、预留泄漏、流场过期、RNG 计数器未入档、迭代中结构修改、乱序、浮点、HashMap 迭代、存档段缺失、幽灵人口 | `DEMO_VALIDATION_PLAN.md` §5/§3.5 FT-01…16；前作 8 种故障注入 | 3–5 人日；风险中 |
+| NICE-02 | 故障注入与混沌测试全量 | 磁盘满、损坏档、断点、超时、并发命令、Mod 半加载、预留泄漏、流场过期、RNG 派生 salt/SaltTag 误用、迭代中结构修改、乱序、浮点、HashMap 迭代、存档段缺失、幽灵人口 | `DEMO_VALIDATION_PLAN.md` §5/§3.5 FT-01…16；前作 8 种故障注入 | 3–5 人日；风险中 |
 | NICE-03 | 外部调试/MCP 桥 | 只读快照 + 有界命令 + 权限/回合门（准入前 `Require`）+ 主线程调度器（阻塞 I/O 离帧）+ 看门狗（deadline 不是看门狗）+ 协作暂停点 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:30-40`；`35-dfhack` `CoreWakeup`；专题 20 NICE-3 | 5–8 人日；风险中高（安全/冻结） |
 | NICE-04 | 脚本沙箱（deferred）与 `script-bench` | WASM + WIT + fuel 限时；只读 Observation→白名单 Intent；失败回退原生 AI；只在决策边界/事件/任务完成调用；先做 `prototype/script-bench` 再承诺预算 | I-01 B/C-lite 裁决；C-04 五条硬约束；`PERF_BUDGET.md` §2.2 | 6–9 人周；风险高（不要提前） |
 | NICE-05 | 前沿原型：Story Sifting / 影响图 / HPA* 分层长途 | 事件模式 DSL + 重要性评分；4×4–8×8 `i16` 影响图只进 AI 打分；32×32 分区 + Portal 粗图长距 A*（Portal ≤4、1.5×/1.2× CI） | 专题 07/16；§6 Q-01/Q-02/Q-03；`L-07` 垂直切片约束 | 各 1–2 人周；风险中高（先做最小实验） |

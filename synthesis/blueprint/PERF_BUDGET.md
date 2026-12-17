@@ -1,27 +1,29 @@
 # 《新世界盒》性能预算书（PERF_BUDGET）——实测驱动 · R1 统一引用
 
-> 版本：v1.0（2026-12-17）｜定位：蓝图 R1 各章引用性能数字与预算口径的**统一入口**；13 章仍是“性能预算总表唯一来源”（C-16），本文件是 13 章预算表的**实测依据与修订底稿**。
-> 上游依据：`synthesis/blueprint/prototype-results.md`（sim-core 实测，下称 PR）、`prototype/sim-core/README.md` 与 `results/run{1,2,3}.txt`、`synthesis/blueprint/evidence-ledger.md`（数字唯一真源，EV-P 号段）、`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§7、`synthesis/blueprint/research-worldgen-climate-gridphysics.md`（下称 R-WG）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（下称 R-SA）、`synthesis/blueprint/ext-research-sim-foundations.md`（下称 ER-SF）、`synthesis/blueprint/ext-research-rendering-animation.md`（下称 ER-RA）、`synthesis/themes/11-performance-parallel-gpu.md`（下称 T11）、草案 `13-性能工程与基准.md`（下称《13》）/`02`/`03`/`04`/`05`。
-> **状态声明**：`prototype/sim-core` 已完整运行 3 次并出结果（PR 已落盘）；`prototype/render-demo` 源码已写（2,607 行，`results/` 为空）但**尚未产出任何实测**；`prototype/script-bench` **尚不存在**；`wb_headless bench` 尚不存在。凡未实测项一律写 `[待实测]`，推算写 `[推算]`，推断写 `[推断]`。
+> 版本：v1.1（2026-12-17；同步 `CONTRACTS-R0.md` v0.2 §4.2/§4.2.1 预算口径；补齐 render-demo / script-bench / content-schema / pixelfx 四个原型实测索引，EV-P01…P35）｜定位：蓝图 R1 各章引用性能数字与预算口径的**统一入口**；13 章仍是“性能预算总表唯一来源”（C-16），本文件是 13 章预算表的**实测依据与修订底稿**；**预算数字的权威在 `CONTRACTS-R0.md` v0.2 §C-04**（本文件 §3.3 起只引用 `〔R0:C-04/…〕`，不复制改写）。
+> 上游依据：`synthesis/blueprint/prototype-results.md`（五节：sim-core / script-bench / content-schema / render-demo / pixelfx，下称 PR）与各原型 `results/` 原始日志、`synthesis/blueprint/evidence-ledger.md` v1.2（数字唯一真源，EV-P01…P35 在 §7.2）、`synthesis/blueprint/CONTRACTS-R0.md` v0.2（C-04 预算/门禁/降级权威）、`synthesis/blueprint/ext-research-pixelfx.md`（下称 X-PX）、`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§7、`research-worldgen-climate-gridphysics.md`（R-WG）、`research-sim-ai-pathfinding-perf.md`（R-SA）、`ext-research-sim-foundations.md`（ER-SF）、`ext-research-rendering-animation.md`（ER-RA）、`themes/11-performance-parallel-gpu.md`（T11）、草案 `13-性能工程与基准.md`（《13》）/`02`/`03`/`04`/`05`。
+> **状态声明（v1.1）**：`prototype/sim-core`（EV-P01…P16）、`prototype/script-bench`（EV-P25…P28）、`prototype/content-schema`（EV-P29…P32）、`prototype/render-demo`（EV-P17…P24）、`prototype/pixelfx`（EV-P33…P35）均已完整运行并落盘 PR 与台账 v1.2；`wb_headless bench` 仍不存在（GAP-P18），`prototype/mini-sim-demo`、`prototype/path-bench` 未登记（预留 EV-P36+，不得引用）。凡未实测项一律写 `[待实测]`，推算写 `[推算]`，推断写 `[推断]`；所有原型数字标 `[原型未迁移]`（DR-06），不是目标机保证或验收阈值。
 
 ---
 
 ## 0. 引用总则（R1 开工先读）
 
 ### 0.1 四口径永远分开
-模拟步耗时（ms/步）、渲染帧率（FPS/帧时间）、实测倍率（committed/due）、吞吐（步/秒）是四个不同的数，任何一个达标不能替代另外三个（《13》§0、§2.1）。本文件的“实测”均为**进程内微基准**（模拟内核片段），不含渲染、UI、命令传输、磁盘 I/O 与整机世界负载；整机验收只认 `wb_headless bench`（《13》§8）。
+模拟步耗时（ms/步）、渲染帧率（FPS/帧时间）、实测倍率（committed/due）、吞吐（步/秒）是四个不同的数，任何一个达标不能替代另外三个（《13》§0、§2.1）。本文件的“实测”均为**进程内微基准**（模拟内核片段/脚本 VM/内容加载/离屏渲染/JS CPU 特效），不含端到端整机世界负载、UI、命令传输与磁盘 I/O；整机验收只认 `wb_headless bench`（《13》§8）。
 
 ### 0.2 数字等级与状态戳
-- 原型数字统一戳 **`【原型实测·开发机】`**（对应 `evidence-ledger.md` §1.1 的 `EV-Pxx` 号段；六档前作戳不适用于本项目原型，EV-P 行必须自带完整口径：主机/rustc/release/线程数/样本/中位数/后台负载）。台账 owner 若另定戳名，以台账为准，本文件 §2.4 的登记行可直接转写。
+- 原型数字统一戳 **`【原型实测·开发机】`**（对应 `evidence-ledger.md` §1.1 的 `EV-Pxx` 号段；六档前作戳不适用于本项目原型，EV-P 行必须自带完整口径：主机/构建/线程/模式/样本/中位数/后台负载）。分组：sim-core EV-P01…P16、render-demo EV-P17…P24、script-bench EV-P25…P28、content-schema EV-P29…P32、pixelfx EV-P33…P35（台账 v1.2 §7.2.1–§7.2.5 为 7 列正式行，**真源以台账为准**）。
 - 未出实测的项写 `[待实测]`；由实测外推的写 `[推算]`（附公式与假设）；由调研/源码推出的写 `[推断]`；前作数字按台账 EV-01（`【旧构建·旧规则】`）、EV-05（`【前作实测·现行】`）、EV-17（`【推算】`）引用，不得与 EV-P 混引。
 - **原型数字回答“量级是否可信”，不是验收阈值**（R-SA §5.8；DR-06：蓝图正文引用原型结论须附 fixture+test+差异说明，或标 `[原型未迁移]`）。
+- **预算数字（阶段/档位/内存/渲染/门禁）的权威是 `CONTRACTS-R0.md` v0.2 §4（`〔R0:C-04/…〕`）**；本文件只做实测对照与引用，不另立预算值。
 
-### 0.3 五条硬规则
-1. 任何章节不得复制无 EV-P/EV 编号、无口径、无状态戳的性能数字；引用本文件须写 `见 PERF_BUDGET.md §x / EV-Pxx`，并保留“开发机 + 3 次中位 + 后台负载”限制。
+### 0.3 六条硬规则
+1. 任何章节不得复制无 EV-P/EV 编号、无口径、无状态戳的性能数字；引用本文件须写 `见 PERF_BUDGET.md §x / EV-Pxx`，并保留各组“开发机 + 3 次中位 + 后台负载”限制。
 2. 凡引用 2048² 结果不得用 1024² 结果替代，反之亦然；三档必须分别标注（《13》§1.2）。
 3. 原型单线程基准用于“逻辑步预算”；多线程只在阶段 2/3/4 的只读/双缓冲并行成立，且必须与串行逐字节一致（PR 结论 3；T11 冲突 1）。
 4. 原型中带 `[波动]` 的项（三次最大相对波动 > 20%）只按量级使用，不得写进验收阈值；正式基线须在空闲机器上按《13》§12 复测。
-5. 预算分两类：**逻辑预算 = 固定工作量**（活跃块数、元素格数、A* 扩展节点数、请求条数），墙钟预算（1 ms/tick、4 ms/步、8 ms/帧）只做遥测与展示层守卫（T11 冲突 5；INBOX 2026-12-17T19:10 theme-11）。
+5. 预算分两类：**逻辑预算 = 固定工作量**（活跃块数、元素格数、A* 扩展节点数、请求条数），墙钟预算（4 ms/步等）只做遥测与展示层守卫（T11 冲突 5；INBOX 2026-12-17T19:10 theme-11）。
+6. **不得复制改写预算数字**：阶段/档位预算一律引用 `〔R0:C-04/STG-* / TIER-* / MEM-* / RENDER-* / GATE-*〕`；本文件 §3.3 的旧 v1.0 9 步数字全部 `deprecated (R0 v0.2)`，仅保留 PB 小节/修订编号供旧引用解析，禁止再引用其数值。
 
 ---
 
@@ -39,11 +41,25 @@
 | 正确性 | `cargo test --release` 11 项单测全过；每项基准自带校验（跳过==全量、并行==串行、守恒、哈希==朴素、A* 合法、BFS==最大连通分量、存档往返、调度 B==C==D），3 次运行全部 PASS（PR §表注 L55） |
 | 命令 | `cargo test --release` → `cargo run --release`（全量约 40–55 s；可 `-- ca` 等单项）；原始 stdout 在 `prototype/sim-core/results/run{1,2,3}.txt` |
 
+**其余原型的硬件/工具链（各节独立口径，不得与 sim-core 混用；详见 PR 各节与台账 §7.2）**：
+
+| 原型（EV-P 号段） | 主机/GPU | 运行时/构建 | 口径要点 |
+|---|---|---|---|
+| render-demo（EV-P17…P24） | RTX 3060 Laptop GPU（6144 MiB，驱动 560.94，Vulkan，TIMESTAMP_QUERY）· i7-12700H（14C/20T）· 15.8 GiB · Win11 10.0.26100 | rustc 1.100.1、edition 2024、release（opt3 / lto=false / cgu=16）；自研 wgpu 31.0.1 最小 2D 渲染器（WGSL、离屏 RT + `poll(wait)`、**无窗口/呈现**、非 Bevy）；Bevy 对照 0.20.1（=0.20.1、wgpu 30.0.2、真实 1280×720 窗口、AutoNoVsync、Msaa::Off、`scale_factor_override(1.0)`） | 26 配置×200 帧、预热 60、3 次完整运行中位；1% low=1000/P99；32 并发背景负载（小 N GPU 时间戳近噪声底 0.02–0.13 ms） |
+| script-bench（EV-P25…P28） | i7-12700H（14C/20T/24 MiB L3）· 15.8 GiB · Win11 10.0.26100 | rustc 1.100.1 release（opt3 / lto thin / cgu1）；Rhai 1.27.0（default-features=false，`std`）、wasmi 2.0.6（`consume_fuel(true)`+`floats(false)`、LazyTranslation）、wasmtime 51.0.1（Cranelift+runtime+std、`consume_fuel(true)`）、wat 1 | 单线程；最小整数/定点生物决策（2378 B Rhai / 703 B WAT）；3 引擎×131,072 输入对 Rust 参考 0 不一致；`Instant` 粒度 100 ns（逐次分布被量化，以批量均值为准）；3 次中位；run3 有后台负载慢 10–40%；两 wasm 的 fuel 单价不可比 |
+| content-schema（EV-P29…P32） | i7-12700H（14C/20T/24 MiB L3）· 15.8 GiB · Win11 10.0.26100 | rustc 1.100.1 release（opt3 / lto thin / cgu1）；serde 1.0.230 + ron 0.8.1（`implicit_some`）；计数分配器量堆 | 单线程；每规模 3 次完整管线（每次重读磁盘）×100 随机查询（10 热身）取中位；top_k=5；后台负载未隔离（查询中位波动 ~10–15%）；10 集成测试全过 |
+| pixelfx（EV-P33…P35） | i7-12700H（14C/20T/24 MiB L3）· 15.8 GiB · Win11 10.0.26100 | Node 24.11.1（V8 单线程）；Rust 对拍 rustc 1.100.1 `-O`；上游 patch-gg/pixelfx v0.3.1（commit `5294518`，MIT，字体除外） | JS CPU 逐像素、无 GPU；`check.mjs` 全量 244；`bench.mjs` 仅 21/244 代表特效单次运行；`sheetsize.mjs` 为 `frames×w×h×4`（1× 未裁剪）估算；有背景负载；不是验收阈值 |
+
 ### 1.2 测量口径
-- **中位数**：每项先对多 tick/多轮取中位数，再对 3 次完整运行取中位数（PR L14）；P95 用“排序后向上取整第 k 个”（最近秩，与《13》§8.3 一致）。计时用 `std::time::Instant`，单位 ms/µs/ns。
+- **中位数**：每项先对多 tick/多轮取中位数，再对 3 次完整运行取中位数（PR L14）；P95 用“排序后向上取整第 k 个”（最近秩，与《13》§8.3 一致）。计时用 `std::time::Instant`（script-bench 本机 `Instant` 粒度 100 ns，wasmtime 逐次值被量化，以批量均值为准）。
 - **单线程 vs 多线程**：除“并行 CA”外，全部基准为**单线程**（与《13》§8.1 `--threads` 默认 1 一致）。并行 CA 用 rayon 线程池，线程数 ∈ {1, 2, 4, 8, 20}，按 32×32 块划分、双缓冲 `cur→next`，每线程只写自己的 `next` 块，结果与串行全量**逐字节一致**。
-- **后台负载（重要限制）**：测试期间机器有约 **50% 背景 CPU 占用**（其他子进程/浏览器）；**run2 中途出现负载尖峰**，部分 2048² 与并行指标约 2× 慢（例：2048² 全量 7.74/13.22/7.45 ms；1024² 8 线程 0.404/0.830/0.389 ms）。三次间最大相对波动 > 20% 的项在 PR 中标 `[波动]`。**本文件所有数字均带此背景**；正式基线须在空闲机器、固定电源模式下复测（§5 GAP-P01）。
-- **覆盖边界**：CA 为简化“沙/水”规则（每格 `kind u8 + energy u16` = 3 B，双缓冲 6 B/格，1024² 3.0 MiB/缓冲、2048² 12.0 MiB/缓冲），**不是**生产环境物理（火/温度/压力/蒸汽/植被）；空间索引用 `FxHashMap<u64, Vec<u32>>`（非《09》的侵入式链表 + CSR）；流场为均匀 BFS（非生产 10/14 代价 Dijkstra）；存档只测内存内往返（未测磁盘/压缩/冷热分页）；未测整机世界负载、AI 效用/规则求值、渲染。
+- **后台负载（重要限制）**：sim-core 测试期间机器有约 **50% 背景 CPU 占用**（其他子进程/浏览器）；**run2 中途出现负载尖峰**，部分 2048² 与并行指标约 2× 慢（例：2048² 全量 7.74/13.22/7.45 ms；1024² 8 线程 0.404/0.830/0.389 ms）。三次间最大相对波动 > 20% 的项在 PR 中标 `[波动]`。其余原型同样在非空闲机（32 并发任务环境）测得，各自在 PR 小节标注（render-demo 双峰、script-bench run3 慢 10–40%、content-schema 查询波动 10–15%、pixelfx 有背景负载）。**本文件所有数字均带此背景**；正式基线须在空闲机器、固定电源模式下复测（§5 GAP-P01）。
+- **覆盖边界**：
+  - sim-core：CA 为简化“沙/水”规则（每格 `kind u8 + energy u16` = 3 B，双缓冲 6 B/格，1024² 3.0 MiB/缓冲、2048² 12.0 MiB/缓冲），**不是**生产环境物理（火/温度/压力/蒸汽/植被）；空间索引用 `FxHashMap<u64, Vec<u32>>`（非《09》的侵入式链表 + CSR）；流场为均匀 BFS（非生产 10/14 代价 Dijkstra）；存档只测内存内往返（未测磁盘/压缩/冷热分页）；未测整机世界负载、AI 效用/规则求值。
+  - render-demo：离屏无呈现、非 Bevy（Bevy 对照另测且含窗口呈现）；无 UI/中文/交互吸附；光照为简化全屏 pass（无法线/半分辨率阴影）；软渲染为单线程无 GPU 降级基准。
+  - script-bench：只测纯计算导出函数（未测 host 导入跨边界调用）、最小整数逻辑、单线程；wasmi 默认 `LazyTranslation`、wasmtime JIT。
+  - content-schema：随机规则集为最坏情况（与“规则模板×标签→Derived”真实体积不同）；未测热重载/代码生成/本地化/Mod 覆盖/规则实际执行（EffectQueue/冷却/空间查询）。
+  - pixelfx：JS CPU 逐像素、21/244 特效抽样；Rust 只对拍 `composite` 与 4×4 Bayer；未跑 ffmpeg/esbuild 相关路径。
 
 ---
 

@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::grid::{Cell, Layer, LAYERS};
+use crate::grid::{Layer, LAYERS};
 
 pub const BUCKET: u32 = 8;
 pub const CHUNK: u32 = 32;
@@ -457,9 +457,20 @@ mod tests {
         let (w, h) = (256u32, 256u32);
         let mut rng = SplitMix64::new(42);
         let n = 1500usize;
-        let mut pos: Vec<u32> = (0..n)
-            .map(|_| pack(rng.below(w), rng.below(h)))
-            .collect();
+        let mut used = vec![false; (w as usize) * (h as usize)];
+        let mut pos: Vec<u32> = Vec::with_capacity(n);
+        for _ in 0..n {
+            loop {
+                let x = rng.below(w);
+                let y = rng.below(h);
+                let i = (y as usize) * (w as usize) + (x as usize);
+                if !used[i] {
+                    used[i] = true;
+                    pos.push(pack(x, y));
+                    break;
+                }
+            }
+        }
         let ids: Vec<u32> = (0..n as u32).collect();
         let mut idx = SpatialIndex::new();
         idx.rebuild(w, h, &ids, &pos, 0);

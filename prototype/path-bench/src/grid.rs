@@ -394,7 +394,7 @@ mod tests {
         // octile 可采纳：任意步代价 ≥ 对应 octile 增量
         let d = Cell::new(20, 24);
         let oct = octile(a.x as u32, a.y as u32, d.x as u32, d.y as u32);
-        assert_eq!(oct, 10 * 14 + 4 * 4);
+        assert_eq!(oct, 10 * 14 + 4 * 10);
         // 修订号
         assert_eq!(g.revision(), 1);
         assert_eq!(g.chunk_revision(0, 0), 1);

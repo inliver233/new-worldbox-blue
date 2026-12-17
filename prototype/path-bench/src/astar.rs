@@ -14,7 +14,7 @@
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 
-use crate::grid::{octile, Cell, Layer, PassGrid, Profile, DIR4, DIR8};
+use crate::grid::{octile, Cell, Layer, PassGrid, DIR4, DIR8};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum NeighborMode {
@@ -685,7 +685,7 @@ mod tests {
                 continue;
             }
             let oct = octile(x1, y1, x2, y2);
-            if !(150..=220).contains(&oct) {
+            if !(1500..=2200).contains(&oct) {
                 continue;
             }
             let from = Cell::new(x1 as u16, y1 as u16);

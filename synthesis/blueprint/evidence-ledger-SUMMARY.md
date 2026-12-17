@@ -1,9 +1,9 @@
-# evidence-ledger 摘要（v1.1，2026-12-17，R1 进行中）
+# evidence-ledger 摘要（v1.2，2026-12-17，R1 进行中）
 
-- 产出：`synthesis/blueprint/evidence-ledger.md` v1.1（EV-01…EV-30 编号/主判不变；只改台账、本摘要与 INBOX）。
-- ① **§7 合入真实 EV-P01…EV-P16**：对应 `PERF_BUDGET.md` §2.1/§2.4；来源 `prototype-results.md` §sim-core（L7–L78）与 `run{1,2,3}.txt`；硬件 i7-12700H/20T·Win11、rustc 1.100.1 release、3 次中位、约 50% 后台负载、`[波动]` 只按量级；戳 `【原型实测·开发机】`。明示“非目标机保证/验收阈值”，未附 fixture+test 须标 `[原型未迁移]`；§7.5 给 13/05/02/11 等章引用规则。
-- ② **§1.2.1** 定稿第七类原型戳与 EV-R 辅助戳（【契约给定】/【设计推断·待实测】/【研究给定·待核】/【待实测】）及六档映射。
-- ③ **新增 §8 R1 新增数字登记规则（EV-R-xx）**：适用于裁决/契约/研究给定、非原型实测的数字；含 7 列格式、选戳顺序、RACI（章 owner→维护者→R3→R2→主进程）、候选草表 C1–C8（四档 P95、8 阶段预算、16 B 热层、渲染预算、脚本预算、实体内存、内存/存档上限、门禁）。未创建 `evidence-ledger-additions.md`（超出可写范围），替代通道见 §8.6。
-- ④ **§4** 标注 12/13/14/15“R1 处理中”（13 v0.4、15 v0.2、12 v0.2 已初融；14 仍 v0.1）。⑤ §6 正则/规则增 EV-R 与原型越界检查；§9 增一致性核对与 16 项待核验。
-- **一致性结论**：EV-23/24/25–30、EV-05、两套 bench 与卷 01/05/06 无实质冲突；主要差异：EV-P 被外称“§8”实为 §7.2；script-bench 已实测未登记 EV-P（PERF_BUDGET 仍称不存在）；render-demo 结果已落盘未入 PR；GAP-P17 已由 R0 §4.2.1 裁（planning 1.00）但 PERF_BUDGET §3.3 未同步、Move 0.40<EV-P09 1 万移动≈0.47 ms；卷 05 仍称 PERF_BUDGET 缺失；EV-P 缺逐项 fixture/test 绑定。
-- 待办：v1.2 分配 EV-R、登记 script-bench/render-demo EV-P、同步预算冲突与 §8/§7 引用。
+- 产出：`synthesis/blueprint/evidence-ledger.md` v1.2（EV-01…EV-30 编号/主判不变；在 v1.1 上新增 EV-P17…P35、同步 PERF_BUDGET v1.1 / R0 v0.2、更新 §9）。同步日志 `synthesis/qa/perf-sync-v02-log.md`。
+- ① **§7.2 新增 EV-P17…P35（19 行，7 列，`【原型实测·开发机】`，全部 `[原型未迁移]`）**：render-demo **EV-P17…P24**（主路径/合批/模式/光照/排序/软渲染/Bevy 对照/自测；RTX 3060 Laptop·Vulkan·wgpu 31.0.1·离屏无呈现·非 Bevy）、script-bench **EV-P25…P28**（单次/批量/加载内存/限额确定性；131,072 输入 0 不一致）、content-schema **EV-P29…P32**（手写数据与诊断 / 500·5000 / 1000·20000 / 规则匹配）、pixelfx **EV-P33…P35**（244 pass·0 fail·4 warn / 每帧 / 2.94 GB 资产与 Rust 对拍）；预留 **EV-P36+**＝`wb_headless bench`/空闲机复测/mini-sim-demo/path-bench。
+- ② **§1.1 / §7.1 / §7.3–§7.5 更新**：号段总表、五组主机口径（不得跨原型混用）、引用映射（10/25/11/20/02/12/14/16 等可引新 EV-P，仍须带 `[原型未迁移]`）。
+- ③ **§8.5 C1–C8 刷新**：C2 按当前 `CONTRACTS-R0.md` v0.2（commit d84c175，L628-655/732）——2a 0.60+2b 0.50=1.10、Perception 0.70、Planning 0.80（4u 0.30+4p 0.50）、Adjudicate 0.25、Move 0.40、Cycle 0.30、Event 0.15、Publish 0.25、Command 0.05；峰值 4.00/常规 2.32、512² 2.00、2048² 8.00；PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 摊销。**R0 v0.1 的 “planning 1.00=0.30+0.70 / 环境 0.80=0.30+0.50 / 感知 0.75 / 周期 0.35” 已在 d84c175 被取代**（R0:650-655,757,829 明确禁止带回）。C4 反映渲染实测已登记（EV-P17–P24）；C5 反映 script-bench 已登记（0.4 ms 非契约值、契约起点 0.1–0.2 ms、当前 `BUD-SCRIPT` 恒 0）。
+- ④ **§9.2/§9.3 销账**：#2 script-bench、#3 render-demo、#4 GAP-P17/PERF_BUDGET §3.3 主体已解决；残余冲突 3 项：**(a)** Move 0.40 ms < EV-P09 外推 10,000 移动≈0.47 ms（2,000 具名≈0.093 ms；主进程裁决）；**(b)** R0 GATE-12（`:736`）仍写 render-demo results 为空、GATE-13（`:737`）仍写 script-bench 不存在（R0 只读，已写 INBOX）；**(c)** 专题 11/13（及 `theme-11-fix-log.md`、INBOX 19:09 条目）若按旧版 R0 写 planning 1.00=0.30+0.70 须按 R0 §4.2.1/§5.1 回改；另 `CONTRACTS-R0-SUMMARY.md` 仍是 v0.1 数字。
+- 一致性结论：EV-23/24/25–30、EV-05、两套 bench 与卷 01/05/06 无实质冲突；卷 01/06 “§8 EV-P”、卷 05 “PERF_BUDGET 缺失”、卷 01 §11 GAP-P17“待裁决”仍为只读卷旧文（待主进程勘误）；EV-P01…P35 均缺逐项 fixture/test 绑定（维持 `[原型未迁移]`）。
+- 待办（v1.3）：分配 EV-R-01…（§8.5）；登记 EV-P36+；R2/R3 按 §9.3 销账；主进程处置 INBOX 的 R0 GATE-12/13、Move 0.40、预算回退回改与 R0-SUMMARY。

@@ -1,0 +1,13 @@
+[package]
+name = "ai-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》AI 决策/调度微基准原型：效用 AI、数据驱动规则索引、JobClaim/预约、4096 桶时间轮与分频、宏观 LifeEvent、确定性（纯 std，零外部依赖）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

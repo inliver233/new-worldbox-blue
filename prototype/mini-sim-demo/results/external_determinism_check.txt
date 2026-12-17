@@ -1,0 +1,9 @@
+external process determinism check (two independent invocations of E:/rust/target/release/mini-sim-demo.exe)
+run1: seed=135 256x160 entities=320 ticks=1000
+run2: seed=135 256x160 entities=320 ticks=1000
+cmp _ext_seq1.txt _ext_seq2.txt: IDENTICAL (byte-identical)
+cmp _ext_seq1.txt results/hashseq_seed135_run1.txt: IDENTICAL (matches in-process determinism run)
+sha256-like sanity (first/last lines):
+0 0x5a0770607ea31502
+1000 0xc72223f4c3300eb3
+entries: 21

@@ -145,7 +145,11 @@ impl FlowField {
                 return if self.dist[i] == 0 { Some(d0) } else { None };
             }
             let (dx, dy) = DIR8[k as usize];
-            c = Cell::on((c.x as i32 + dx) as u16, (c.y as i32 + dy) as u16, c.layer);
+            c = Cell {
+                x: (c.x as i32 + dx) as u16,
+                y: (c.y as i32 + dy) as u16,
+                layer: c.layer,
+            };
         }
         None
     }
