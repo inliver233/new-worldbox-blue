@@ -31,8 +31,9 @@
       "slug": "performance-bench",
       "agent": "a256fed6e1216ae5f",
       "status": "done",
-      "words": 19095,
-      "finished_at": "2026-12-17T11:03:59.739Z"
+      "words": 22931,
+      "finished_at": "2026-12-17T11:03:59.739Z",
+      "revised": true
     },
     {
       "doc": "15",

@@ -706,7 +706,8 @@
       "id": "qa",
       "probe": "impl_review_i1_wbapi",
       "agent": "a3c2f8798e430a274",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:41:04.471Z"
     },
     {
       "id": "qa",

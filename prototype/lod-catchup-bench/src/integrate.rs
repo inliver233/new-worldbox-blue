@@ -391,6 +391,21 @@ pub fn catch_up_exact(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord
     Some(rec)
 }
 
+/// 精确步进（`integrated=false` / Settled 低频精算）：从 `last_tick+1` 到 `t1` 逐 tick 应用 `step_active`。
+pub fn advance_exact(g: &mut Group, t1: u64, seed: u64) -> u32 {
+    let t0 = g.last_tick;
+    if t1 <= t0 {
+        return 0;
+    }
+    for t in (t0 + 1)..=t1 {
+        step_active(g, t, seed);
+    }
+    g.last_tick = t1;
+    g.dirty = true;
+    g.revision = g.revision.wrapping_add(1);
+    (t1 - t0) as u32
+}
+
 /// 背景/远区周期积分（不切 zone）：按 `period` 积分点推进到 `t1`，写回 `last_tick` 并置 dirty。
 pub fn integrate_block(g: &mut Group, t1: u64, seed: u64, period: u64) -> (u32, u32) {
     let t0 = g.last_tick;
