@@ -181,7 +181,8 @@ impl JobBoard {
                     }
                 }
             }
-            if found && (r as u32 + 1) * (1 << CELL_SHIFT) > best_d {
+            // 桶环 ≥ r+1 的槽与个体所在格至少相差 (r+1)·64−63 = r·64+1 格（Manhattan 下界）
+            if found && best_d <= (r as u32) * (1 << CELL_SHIFT) {
                 return Some((best_si, best_d as u16, false));
             }
         }

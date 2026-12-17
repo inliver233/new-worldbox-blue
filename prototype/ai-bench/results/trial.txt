@@ -1,0 +1,82 @@
+=== ai-bench AI 决策/调度微基准（《新世界盒》05/06/13 原型）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100
+toolchain: rustc 1.100.1 (20ddd0171 2026-11-25) | profile=release(opt-level=3, lto=thin, codegen-units=1) | available_parallelism=20
+
+## agent：效用 AI 决策（Q12 整数 + LUT 响应曲线；8 候选 × 6 需求）
+[agent] N=500 纯决策吞吐（无漂移，10000 次）: 28.7 ns/decision (28.7 ns) | 全量 2000 决策外推 14.3 µs
+[agent] phase-grouped N=500 think_rate=1 tick: median=12.45 µs p95=15.00 µs p99=17.90 µs max=33.50 µs mean=12.37 µs | decisions/tick=500 | 24.9 ns/decision | vs 4u 0.30ms: 4.2% (余量 24.10x)
+[agent] phase-grouped N=500 think_rate=5 tick: median=2.90 µs p95=3.60 µs p99=4.00 µs max=10.20 µs mean=2.80 µs | decisions/tick=100 | 29.0 ns/decision | vs 4u 0.30ms: 1.0% (余量 103.45x)
+[agent] phase-grouped N=500 think_rate=10 tick: median=1.40 µs p95=1.90 µs p99=2.30 µs max=15.10 µs mean=1.42 µs | decisions/tick=50 | 28.0 ns/decision | vs 4u 0.30ms: 0.5% (余量 214.29x)
+[agent] full-scan+filter N=500 think_rate=5 tick: median=3.00 µs p95=3.70 µs p99=4.80 µs max=15.90 µs mean=3.03 µs | decisions/tick=100 | 30.0 ns/decision | vs 4u 0.30ms: 1.0% (余量 100.00x)
+[agent] full-scan+filter N=500 think_rate=10 tick: median=1.50 µs p95=2.20 µs p99=2.70 µs max=30.90 µs mean=1.58 µs | decisions/tick=50 | 30.0 ns/decision | vs 4u 0.30ms: 0.5% (余量 200.00x)
+[agent] drift N=500 tick: median=0.80 µs p95=1.10 µs (1.6 ns/agent)
+[agent] N=2000 纯决策吞吐（无漂移，40000 次）: 23.7 ns/decision (23.7 ns) | 全量 2000 决策外推 47.5 µs
+[agent] phase-grouped N=2000 think_rate=1 tick: median=57.30 µs p95=70.60 µs p99=93.70 µs max=120.40 µs mean=56.94 µs | decisions/tick=2000 | 28.6 ns/decision | vs 4u 0.30ms: 19.1% (余量 5.24x)
+[agent] phase-grouped N=2000 think_rate=5 tick: median=13.90 µs p95=17.40 µs p99=33.70 µs max=106.30 µs mean=14.35 µs | decisions/tick=400 | 34.8 ns/decision | vs 4u 0.30ms: 4.6% (余量 21.58x)
+[agent] phase-grouped N=2000 think_rate=10 tick: median=6.10 µs p95=9.30 µs p99=20.90 µs max=42.50 µs mean=6.68 µs | decisions/tick=200 | 30.5 ns/decision | vs 4u 0.30ms: 2.0% (余量 49.18x)
+[agent] full-scan+filter N=2000 think_rate=5 tick: median=11.60 µs p95=17.50 µs p99=22.30 µs max=45.90 µs mean=12.63 µs | decisions/tick=400 | 29.0 ns/decision | vs 4u 0.30ms: 3.9% (余量 25.86x)
+[agent] full-scan+filter N=2000 think_rate=10 tick: median=9.10 µs p95=10.40 µs p99=11.40 µs max=27.70 µs mean=9.19 µs | decisions/tick=200 | 45.5 ns/decision | vs 4u 0.30ms: 3.0% (余量 32.97x)
+[agent] drift N=2000 tick: median=4.10 µs p95=7.70 µs (2.0 ns/agent)
+
+## rules：数据驱动规则表 + event×tag 位集倒排索引（128 条 const 规则；规模 128/1024/4096）
+[rules] build: rules=128 words=2 index_bytes=4352 B build_time=4700 ns (4 µs)
+[rules] 128 条索引查询（16 事件 × 1000 主体 = 16000 次）: 67.3 ns/query | 候选/查询=1.76 评估/查询=1.76 命中/查询=0.162 | 38.1 ns/规则评估
+[rules]   ev=00: 70.5 ns/query | 候选=2.31 评估=2.31 命中=0.186
+[rules]   ev=01: 62.3 ns/query | 候选=1.63 评估=1.63 命中=0.089
+[rules]   ev=02: 69.8 ns/query | 候选=2.32 评估=2.32 命中=0.149
+[rules]   ev=03: 63.2 ns/query | 候选=1.42 评估=1.42 命中=0.188
+[rules]   ev=04: 67.4 ns/query | 候选=1.46 评估=1.46 命中=0.316
+[rules]   ev=05: 65.8 ns/query | 候选=1.65 评估=1.65 命中=0.104
+[rules]   ev=06: 65.6 ns/query | 候选=2.08 评估=2.08 命中=0.030
+[rules]   ev=07: 64.4 ns/query | 候选=1.47 评估=1.47 命中=0.180
+[rules]   ev=08: 68.4 ns/query | 候选=2.13 评估=2.13 命中=0.082
+[rules]   ev=09: 65.4 ns/query | 候选=1.65 评估=1.65 命中=0.251
+[rules]   ev=10: 66.9 ns/query | 候选=2.07 评估=2.07 命中=0.105
+[rules]   ev=11: 64.0 ns/query | 候选=1.51 评估=1.51 命中=0.074
+[rules]   ev=12: 67.0 ns/query | 候选=1.23 评估=1.23 命中=0.300
+[rules]   ev=13: 63.2 ns/query | 候选=1.49 评估=1.49 命中=0.170
+[rules]   ev=14: 70.5 ns/query | 候选=2.21 评估=2.21 命中=0.225
+[rules]   ev=15: 82.1 ns/query | 候选=1.60 评估=1.60 命中=0.136
+[rules] 128 条暴力扫描对照: 104.5 ns/query（命中合计 2585）| 索引加速 1.6x
+[rules] N=2000 每 tick 2000 次查询: median=74.80 µs p95=133.60 µs p99=157.00 µs | 37.4 ns/query | vs 4u 0.30ms: 24.9%（差 -225.2 µs，0.25x 预算）
+[rules] N=2000 每 tick 500 次查询: median=28.65 µs p95=35.50 µs p99=56.20 µs | 57.3 ns/query | vs 4u 0.30ms: 9.6%（差 -271.4 µs，0.10x 预算）
+[rules] 规模 1024 条: words=16 index_bytes=34816 B build=19.8 µs | 81.2 ns/query | 候选/查询=13.77 评估/查询=13.77 命中/查询=1.317 | 5.9 ns/规则评估 | 2000 次/tick 外推 162.4 µs
+[rules] 规模 4096 条: words=64 index_bytes=139264 B build=42.3 µs | 222.3 ns/query | 候选/查询=55.31 评估/查询=55.31 命中/查询=5.223 | 4.0 ns/规则评估 | 2000 次/tick 外推 444.6 µs
+
+## jobs：JobClaim / Reservation（512 稀疏工作位；空间网格 16×16 桶；裁决 (score desc, id asc)）
+[jobs] 最近可用位搜索（512 槽全部可用，20000 次随机位置）: 空间网格 52.8 ns/req vs 直接扫描 736.8 ns/req（13.9x）| 结果一致=false（不一致 3649）
+[jobs] 默认档饱和(N=2000, think=4) slots=512 ticks=2000: 到期=500/tick 提交请求=316.6/tick 成功 claim=14.9/tick 释放=14.7/tick 争用=95.3% 失败=95.3% 无空闲跳过=116.9/tick 活跃=371 | fallback=2303 | 不变量=OK
+[jobs]   默认档饱和(N=2000, think=4) tick: median=120.10 µs p95=212.60 µs p99=697.70 µs max=1103.50 µs mean=118.14 µs | 单请求均摊 240.2 ns
+[jobs] 小档(N=500, think=4) slots=512 ticks=2000: 到期=125/tick 提交请求=43.7/tick 成功 claim=15.1/tick 释放=14.9/tick 争用=65.6% 失败=65.6% 无空闲跳过=0.0/tick 活跃=358 | fallback=4 | 不变量=OK
+[jobs]   小档(N=500, think=4) tick: median=12.90 µs p95=45.90 µs p99=62.40 µs max=127.60 µs mean=18.47 µs | 单请求均摊 103.2 ns
+[jobs] 压力(N=2000, think=1 全量) slots=512 ticks=2000: 到期=2000/tick 提交请求=1708.9/tick 成功 claim=15.9/tick 释放=15.8/tick 争用=99.1% 失败=99.1% 无空闲跳过=0.0/tick 活跃=345 | fallback=0 | 不变量=OK
+[jobs]   压力(N=2000, think=1 全量) tick: median=643.55 µs p95=1384.20 µs p99=2808.50 µs max=12793.30 µs mean=745.86 µs | 单请求均摊 321.8 ns
+
+## wheel：4096 桶时间轮 + 分频注册表调度（C-02/WHEEL-01；25 系统；对照 EV-P15）
+[wheel] 顺序校验（10,000 事件，半在窗口内/半在溢出区，BTreeSet 全序参考）: 一致=true popped=10000 migrated=5005 reference=10000
+[wheel] 空轮 advance（1,000,000 tick）: 4.1 ns/tick (4.1 ns)
+[wheel] schedule 入轮（100,000 次，窗口内均匀分布）: 52.7 ns/op | pending=100000
+[wheel] 已排 1000 事件·逐 tick 推进 4096 tick（仅弹出）: 合计 0.20 ms | median=0.00 µs p95=0.10 µs max=1.40 µs | 每事件弹出 200.0 ns/op | popped=1000
+[wheel] 已排 10000 事件·逐 tick 推进 4096 tick（仅弹出）: 合计 0.23 ms | median=0.10 µs p95=0.10 µs max=1.80 µs | 每事件弹出 22.9 ns/op | popped=10000
+[wheel] 稳态 churn pending=1000（4096 tick，弹出即重排）: tick median=0.60 µs p95=1.20 µs p99=3.40 µs max=59.80 µs | popped/tick=9.3 | 每事件 80.0 ns（含重排）
+[wheel] 稳态 churn pending=10000（4096 tick，弹出即重排）: tick median=6.10 µs p95=11.40 µs p99=38.40 µs max=165.20 µs | popped/tick=70.2 | 每事件 98.2 ns（含重排）
+[wheel] 分频注册表: 25 系统 | 周期集合含 1/2/3/4/8/10/16/40/100/400/4000 | LCM 窗口=12000 tick (93.75 KB) | 到期系统均值=12.27/tick | 循环 vs 位图一致=true（不一致 0）
+[wheel] 25 系统调度开销（1,000,000 tick）: 循环取模 36.6 ns/tick vs LCM 位图 2.1 ns/tick（17.4x）| 到期系统合计=12268583 / 12268583 | 占 STG-1 0.05ms 预算 0.0731% / 0.0042% | 对照 EV-P15 0.103 ms/百万到期
+
+## life：宏观 LifeEvent 加权抽样（20,000 统计群体）+ 具名个体 LifeEvent（2,000 人 × 24 def）
+[life] macro E=100/tick (groups=20000): tick median=9.10 µs p95=13.20 µs p99=15.00 µs max=65.00 µs | 91.0 ns/event | vs 06 share 0.10ms: 9.1% · BUD-CYC 0.30ms: 3.0% | births=87533 deaths=60317 migrations=42151 pop=96960 守恒=true
+[life] macro E=250/tick (groups=20000): tick median=23.00 µs p95=34.10 µs p99=38.70 µs max=117.00 µs | 92.0 ns/event | vs 06 share 0.10ms: 23.0% · BUD-CYC 0.30ms: 7.7% | births=218935 deaths=157889 migrations=102831 pop=130790 守恒=true
+[life] macro E=500/tick (groups=20000): tick median=44.70 µs p95=74.30 µs p99=87.40 µs max=171.70 µs | 89.4 ns/event | vs 06 share 0.10ms: 44.7% · BUD-CYC 0.30ms: 14.9% | births=440274 deaths=331396 migrations=200548 pop=178622 守恒=true
+[life] macro 全量扫描对照（20000 组 × 3 类事件判定/tick）: median=0.08 ms/tick p95=0.14 ms | 每 tick 判定 60000 次 | 较 E=100 抽样慢 8x | births=32041 deaths=21279 migrations=16107
+[life] named LifeEvent（2000 人错峰 1/100 → 均值 20.0 人/tick，最大 32；24 def × 5 考虑项）: tick median=10.70 µs p95=18.20 µs p99=23.60 µs | 535.0 ns/人 | 22.3 ns/def 评估 | 命中=74465 无候选=9535 候选均值=5.67/人 | vs 06 份额 0.10ms: 10.7%
+[life] named 命中分布（前 12）: [("court", 2264), ("marry", 2633), ("divorce", 2412), ("have_child", 1741), ("apprentice", 196), ("graduate", 594), ("start_job", 5950), ("promote", 5730), ("quit_job", 2856), ("retire", 814), ("inherit", 18362), ("move_out", 1832)]
+
+## det：确定性集成世界（8 阶段；N=2000 个体 think=5 / 512 槽 JOB_CLAIM=4 / 20000 群体 LifeEvent=100 / 128 规则 / 4096 桶时间轮）
+[det] 双实例 10000 tick 同种子: 每 tick state_hash 相同 10000/10000 | 逐字节一致=true | 末态 state_hash A=6aab9c4364362eb2 B=6aab9c4364362eb2 | rolling_hash A=f67cd95b5f5f99bd B=f67cd95b5f5f99bd 相等=true
+[det] 集成世界耗时: 实例A 2761.8 ms（276.2 µs/tick；tick median=255.8 µs p95=419.2 µs p99=511.6 µs max=1038.8 µs）| 实例B 2994.3 ms（299.4 µs/tick）
+[det] 阶段顺序: 首 tick trace=[1, 2, 3, 4, 5, 6, 7, 8] | 全部 10000 tick 固定为 [1..=8] = true (A) / true (B)
+[det] 事件计数（10,000 tick）: decisions=4000000 rule_queries=4000000 rule_hits=135540 claim_reqs=921594 claims=161972 conflicts=759622 skipped_no_free=9901 wheel_scheduled=161972 wheel_ops=161612 life_events=1000000 births=418990 deaths=314266 migrations=192764 | 活跃槽位=360 守恒=true
+[det] 异种子（seed^1，200 tick）哈希不同=true (A@199=30821257c3497275 C@199=61646a79f86f4525)
+[det] 10,000 tick 哈希链摘要=12c200f1e47b21c6 | 逻辑代码 0 处浮点（f32/f64 仅用于计时统计）| HashMap 0 处（仅 Vec/定长数组/BTreeMap 溢出表）| unsafe 0 处（#![forbid(unsafe_code)]）
+
+=== 全部完成，总耗时 8.21 s ===

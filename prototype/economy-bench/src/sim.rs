@@ -696,7 +696,8 @@ impl Sim {
                     + s.imported_cycle[g] as i64;
                 // 需求 = 最终消费 + 生产领料 + 外销 + 合意库存。
                 // 合意库存取 floor/target 锯齿策略下的稳态期初库存（由本周期吞吐 c 推出）：
-                // c <= 0 → target；否则 K = (target-floor)/c + 1，desired = target - c*(K+1)/2。
+                // c <= 0 → 取本期可供量（无需求商品价格不漂移）；否则
+                // K = (target-floor)/c + 1，desired = target - c*(K+1)/2。
                 // 这样在 price = base（plan_target = target）时 E[supply] = E[demand]，价格不漂移。
                 let c = s.consumed_need_cycle[g] as i64
                     + s.inputs_used_cycle[g] as i64
@@ -704,8 +705,6 @@ impl Sim {
                 let target = s.market.target[g] as i64;
                 let floor = s.market.floor[g] as i64;
                 let desired = if c <= 0 {
-                    // 无消费/无外销的商品（如石料）：需求仅来自合意库存，取本期可供量，
-                    // 使 supply == demand（价格不因“库存低于 target”而单边漂移）。
                     supply[g]
                 } else {
                     let k = (target - floor) / c + 1;

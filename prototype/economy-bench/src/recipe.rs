@@ -146,7 +146,7 @@ pub const PRODUCER_RECIPE: [Option<u8>; 16] = [
     Some(7),  // Bread ← BakeBread
     Some(2),  // Meat ← HuntMeat
     Some(1),  // Fish ← GatherFish
-    Some(2),  // Hide ← HuntMeat（副产物）
+    None,     // Hide 为 HuntMeat 副产物（由 Meat 政策驱动，不单独派单，避免双驱动过产）
     Some(3),  // Wood ← GatherWood
     Some(8),  // Plank ← SawPlank
     Some(4),  // Stone ← QuarryStone
@@ -283,14 +283,18 @@ mod tests {
     #[test]
     fn every_active_good_has_a_producer() {
         for g in 0..GOOD_COUNT {
-            if !ACTIVE_GOOD[g] {
-                assert!(PRODUCER_RECIPE[g].is_none());
-                continue;
+            // 每种活跃商品至少被一条配方产出（主产出或副产物）
+            let produced_by_some = RECIPES.iter().any(|r| r.outputs[g as GoodId] > 0);
+            if ACTIVE_GOOD[g] {
+                assert!(produced_by_some, "active good {g} has no producing recipe");
             }
-            let ridx = PRODUCER_RECIPE[g].expect("active good must have a producer") as usize;
-            let r = &RECIPES[ridx];
-            assert!(r.outputs[g as GoodId] > 0, "producer for {g} does not output it");
+            if let Some(ridx) = PRODUCER_RECIPE[g] {
+                let r = &RECIPES[ridx as usize];
+                assert!(r.outputs[g as GoodId] > 0, "producer for {g} does not output it");
+            }
         }
+        // Hide 为副产物，不单独派单（避免与 Meat 双驱动过产）
+        assert!(PRODUCER_RECIPE[crate::goods::HIDE as usize].is_none());
         // 任务要求的 8 类配方全部存在
         let names: Vec<&str> = RECIPES.iter().map(|r| r.name).collect();
         for need in [

@@ -74,9 +74,9 @@ pub const TARGET_PER_1000_POP: [i32; GOOD_COUNT] = [
     2000, // Grain
     300,  // Flour
     1000, // Bread
-    800,  // Meat
+    400,  // Meat
     800,  // Fish
-    400,  // Hide
+    500,  // Hide（副产物：由 HuntMeat 产出，不单独派单）
     1500, // Wood
     400,  // Plank
     400,  // Stone
@@ -99,7 +99,7 @@ pub const CONSUME_PER_1000_POP: [i32; GOOD_COUNT] = [
     60,  // Hide：皮革磨损 6 件/100 人/周期（与 HuntMeat 副产物平衡：0.1P = 0.06P + 2×0.02P）
     0,   // Wood
     0,   // Plank
-    0,   // Stone
+    20,  // Stone：建筑/维护磨损 2 件/100 人/周期（使石料有稳定需求与基准价均衡）
     0,   // Ore
     0,   // Ingot
     10,  // Tool：1 件/100 人/周期

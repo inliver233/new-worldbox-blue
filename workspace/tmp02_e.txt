@@ -1,0 +1,81 @@
+250: | 3 | `PermId` | `wb_core` | R0 C-03/ID-01 | `u64`，0 保留；单调、永不复用 | 各段引用 | 间接 | R0 v0.1 |
+251: | 4 | 域 ID 包装（13 域） | `wb_core` | R0 C-03/ID-02 | `PersonId(AgentId)`、`ItemId`、`JobId`、`BuildId`、`EventId`、`SettlementId`、`RealmId`、`MotionId`、`HazardId`、`WeatherId`、`NarrativeId`、`ModId`；高水位 13×u64 | 6 | 否 | R0 v0.1 |
+252: | 5 | `Cell` / `Layer` | `wb_core` | R0 C-03/ID-05 | `{x:u16, y:u16, layer:u8}`；`Ground/Water/Bed/Air/Cave/Sky` | 随宿主 | — | R0 v0.1 |
+253: | 6 | `OrderKey` / `Phase` | `wb_core::sys` | R0 C-03/ID-04；C-02/STAGE | `(tick, phase, priority:u16, id:u64)` 全序 | — | 排序用 | R0 v0.1 |
+254: | 7 | `SystemId` | `wb_core::sys` | R0 C-02/SYS-* | `u16` 全大写；0 保留；核心 `0x0001..=0x7FFF`；Mod `0x8000..=0xFFFF` | 17（分配表） | content_hash 元数据 | R0 v0.1 |
+255: | 8 | `FreqSpec` / `Stagger` | `wb_core::sys` | R0 C-02/FREQ | `period/stagger/phase_in_step/budget_key`；`due()` 纯函数 | data_hash（`frequencies.ron`） | 否 | R0 v0.1 |
+256: | 9 | `Rng` / `SaltTag` | `wb_core::rng` | R0 C-02/HASH-01 | `stream(seed, sys, entity, tick, salt)`；salt 为固定标签 | — | 派生 | R0 v0.1 |
+257: | 10 | `Q12` / `Q16` 定点 | `wb_core` | 本章 §3.2 | `i32` 定点；千分比 `u32` 概率 | 量化后入档 | 量化后入 | R0 v0.1 |
+258: | 11 | `TerrainBase`/`CellFields` | 03 | R0 C-01/H-01..H-12 | 16 B/格、12 字段、零填充；`state` 火/冰权威 | 18A | ✓ | R0 v0.1 |
+259: | 12 | `ChunkHot` | 03 | R0 C-01/INV-02 | 12 个 SoA 列；16 KiB/块 | 18A | ✓ | R0 v0.1 |
+260: | 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块；`SimMode` | 10（模式）/18D | 模式/last_tick | R0 v0.1 |
+261: | 14 | `WorldMap` / `WorldHeader` | 03 | 本章 §3.4；BL-C-07 | `w/h/chunks/seed/revision/gen_t`；`gen_version` 在 header；无 `river_flow` | 18D | `gen_t` 等 | R0 v0.1 |
+262: | 15 | `StageSeeds` | 03 | R0 C-02/HASH-01 | 32 槽（0–15 固定：MASK…ROADS；16–31 预留） | 18D | ✓ | R0 v0.1 |
+263: | 16 | `EcoDynamic` | 04 | R0 C-01/W-01 | 64×64 懒分配；`grazed/recover` 2 B/格最坏 | 18B（稀疏/RLE） | ✓ 已分配 | R0 v0.1 |
+264: | 17 | `ElemChunk` | 19 | R0 C-01/W-02 | 32×32 懒分配；4 B/格；`wb_world::elem` | 18C | ✓ | R0 v0.1 |
+265: | 18 | `TerritoryChunk`/`TerritoryField` | 08（存储 03） | R0 C-01/W-03 | `settlement_owner:u32` 入档；`dist` 派生不落盘 | 18B | 仅 `settlement_owner` | R0 v0.1 |
+266: | 19 | `Burns` / `HeatSources` | 04 / 19 | R0 C-01/W-04、W-05 | 稀疏 `BTreeMap<Cell, _>` | 18B / 16C | ✓ | R0 v0.1 |
+267: | 20 | `ClimateGrid` / `shadow` | 04 | R0 C-01/D-01、D-03 | 粗格 9 B/粗格；`shadow` 1 B/格派生 | 不存档 | 否 | R0 v0.1 |
+268: | 21 | `Where` / `Presence` | 06 | C-05；本章 §3.5.2 | `where_`（Ground/Aboard/Inside/Air）与 `presence`；02 只引用 | 7 | ✓ | R0 v0.1 |
+269: | 22 | `DeathCause` | `wb_core::death` / 06 | C-15 | 统一枚举（Person/Agent 兼容层）；`kill` 唯一入口 | 事件事实 | ✓（事实） | R0 v0.1 |
+270: | 23 | `Ledger` | 04 | C-15；04 章 | 11 项物种账本 | 14 / 事实 | ✓ | R0 v0.1 |
+271: | 24 | `Roster` | 06 | 本章 §3.3；SAVE-07 | 热列 SoA + 冷页 `LifeArchive` | 7 | ✓ | R0 v0.1 |
+272: | 25 | `Fauna` | 05 | 本章 §3.5.1；SAVE-07 | 与 `Roster` 同构 SoA；`MythState` 旁表 | 7 | ✓ | R0 v0.1 |
+273: | 26 | `MythState` | 05 | 05 章；旁表 | `SideTable<MythState>` 稀疏挂载 | 7（旁表） | ✓ | R0 v0.1 |
+274: | 27 | `Table<T>` / `SideTable<T>` | `wb_core`/`wb_sim` | 本章 §3.2 | 世代槽位、延迟压实、旁表稀疏映射 | 随宿主 | 随宿主 | R0 v0.1 |
+275: | 28 | `DeferredOps` | `wb_sim` | R0 C-02/SYS-0054 | `spawns`/`kills`，阶段 6 末/8 应用 | — | 否 | R0 v0.1 |
+276: | 29 | `Location` / `Item` / `Transfer` | 07 | 本章 §3.5；C-14 | 统一 `Location::Consumed`；`custody::transfer` 唯一写入口 | 9 | ✓ | R0 v0.1 |
+277: | 30 | `Receipt` | `wb_api` / 07 | R0 C-03/TYPE-06 | `Applied/Refused/Duplicate/Undone` | 11（ops 窗口） | 间接 | R0 v0.1 |
+278: | 31 | `Reservation` | 07 | 07 章 | Item/Cell/Slot/Tool/Pile + Destination + TTL | 9 | ✓ | R0 v0.1 |
+279: | 32 | `Job` / `JobStep` | 07 | 07 章；SAVE-11 | 状态机 `phase/pre_reqs/parent/attempts` | 11 | ✓ | R0 v0.1 |
+280: | 33 | `BlueprintDef` / `RecipeDef` / `Stockpile` | 07 | 07 章 | 数据驱动建筑/配方/仓储 | 11 / 16B | ✓ | R0 v0.1 |
+281: | 34 | `Vessel` / `BuildSite` / `MaterialLedger` | 07 | 07 章 | 船、工地、物料账 | 15 / 11 | ✓ | R0 v0.1 |
+282: | 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |
+283: | 36 | `Realm`/`Dynasty`/`Treaty`/`Motion`/`Army`/`Battle` | 08 | 08 章；SAVE-16A | 政权/外交/议案/战争；`WarScore` 纯函数 | 16A | ✓ | R0 v0.1 |
+284: | 37 | `Culture` / `Faith`/`FaithState` / `Language` | 08 / 21 | 08/21 章；SAVE-16D | 文化向量、信仰、程序化语言 | 16A / 16D | ✓ | R0 v0.1 |
+285: | 38 | `TradeRoute`/`Coin`/`TaxLedger`/`Treasury`/`Stability` | 08 | 08 章 | T2 贸易路线与货币；T3 财政 | 16B | ✓ | R0 v0.1 |
+286: | 39 | `Event`/`EventKind`/`Fact`/`EventLog`/`ChronicleEntry` | 22（`Event` 见 12/06） | 22 章；SAVE-14 | 事件史 append-only；Fact 入哈希，Narrative 不入 | 14 | Fact ✓ | R0 v0.1 |
+287: | 40 | `Command`/`CommandKind`/`Issuer` | `wb_api` / 12 | R0 C-03/TYPE-15 | `seq/commit_tick/issuer/kind`；唯一世界写入口 | 命令日志/回放 | 否 | R0 v0.1 |
+288: | 41 | `CommandBatch`/`BatchHeader` | `wb_api` | R0 C-03/TYPE-16 | `world_id/epoch/seq/prev_seq/from_tick/to_tick/data_hash` | 回放/联机 | 否 | R0 v0.1 |
+289: | 42 | `FrameDelta`/`ChunkDelta`/`EntityDelta` | `wb_api` / 10 | R0 C-03/TYPE-01 | `epoch/seq/prev_seq/dirty_chunks/entity_changes/fx` | 否 | 否 | R0 v0.1 |
+290: | 43 | `Change` | 10 / 12 | 本章 §4.5 | 语义标签 `Upsert/Remove/Terrain/Owner/…`，承载于 delta | 否 | 否 | R1 |
+291: | 44 | `ViewSource`/`WorldView`/`EntityView`/`Cue` | `wb_api` | R0 C-03/TYPE-02、03、21 | 只读分页查询，按稳定 ID 升序 | 否 | 否 | R0 v0.1 |
+292: | 45 | `PowerOp`/`PowerHandler`/`RefuseReason` | `wb_api` / 21 | R0 C-03/TYPE-04、05、07 | 神力命令化可预览回滚；封闭失败枚举 | 16C（PowerState） | 间接 | R0 v0.1 |
+293: | 46 | `FxEvent`/`OverlayLayer`/`Tool`/`Pickable`/`DebugPanel` | `wb_api` | R0 C-03/TYPE-08..12 | 纯视觉/覆盖层/工具/拾取/调试；不进哈希 | 否 | 否 | R0 v0.1 |
+294: | 47 | `Observation`/`Intent`/`IntentKind` | `wb_api` | R0 C-03/TYPE-13、14 | 只读输入与白名单意图；与原生 AI 同裁决 | 否 | 否 | R0 v0.1 |
+295: | 48 | `StateHash`/`PartsHash` | `wb_api` / 12 | R0 C-03/TYPE-17 | `tick/world_hash[32]/parts`；每 50 tick 或批次后 | 否（校验） | 输出 | R0 v0.1 |
+296: | 49 | `SnapshotSource`/`SaveSectionProvider`/`HookHost`/`HookId` | `wb_api` | R0 C-03/TYPE-18、19、20 | 实现留在 `wb_sim`；`HookId` 绑定 H01–H19 | 否 | 否 | R0 v0.1 |
+297: | 50 | `Aabb`/`TargetRef` | `wb_api` | R0 C-03/TYPE-22 | 跨 API 寻址基础；不泄露槽位 | 否 | 否 | R0 v0.1 |
+298: | 51 | `PassGrid`/`Reach`/`Wake`/`BlockedReason`/`RouteCache`/`FlowKey`/`PathRequest` | 09 | 09 章 | 寻路与空间索引；`Reach::Unknown≠No` | 不存档（路径缓存可选） | 否 | R0 v0.1 |
+299: | 52 | `KnownGrid` | 05 / 09 | 05/09 章 | `(cell, flag, version)` 同步字段 | 12（beliefs） | 视字段 | R0 v0.1 |
+300: | 53 | `WeatherState`/`WeatherCell`/`WeatherKind`/`Hazard` | 21 | 21 章；SAVE-16C | 13 种天气；灾害 FSM；地形改动走 `WorldMap::edit` | 16C | ✓ | R0 v0.1 |
+301: | 54 | `PowerState`/`PowerDef`/`FaithState`/`DoomRun` | 21 | 21 章；SAVE-16C/16D | 神力/信仰/神话/末日 | 16C/16D | ✓ | R0 v0.1 |
+302: | 55 | `EditLog`/`EditKind`/`History` | 03 / 12 | 03/12 章；SAVE-18 18D | 编辑账本；内容寻址页撤销 | 18D / 可选 | 事实部分 | R0 v0.1 |
+303: | 56 | `NarrativeRecord`/`NarrativeProposal`/`ExternalInput`/`TaskSpec` | 24 | 24 章；SAVE-21/22 | 叙述层；录制回放；**不进 `world_hash`** | 21 / 22 | 否 | R0 v0.1 |
+304: | 57 | `ModManifest`/`PatchOp`/`ModData` | 23 | 23 章；SAVE-17/19/20 | 清单/补丁/模组数据；未知命名空间保留 | 17 / 19 / 20 | 注册槽 | R0 v0.1 |
+305: | 58 | `SpeciesPrototype`/`CreatureDef`/`RuleDef`/`Reaction`/`PowerDef`/`BiomeDef` | 20 / 04 / 21 | 20 章；`wb_data` | 内容 schema；由 `data_hash` 门禁，不进存档 | 不入存档 | 否 | R0 v0.1 |
+306: | 59 | `ArtDef` | 25 / 20 | 25 章；20 章 `art` 字段 | `{template, palette_series, parts, scale, anims, hit_body}` | 否 | 否 | R1 |
+307: | 60 | `Snapshot`/`PublishedFrame` | 02 / 10 | 本章 §6.2 | 三缓冲只读快照；只发脏 ID | 否 | 否 | R0 v0.1 |
+308: | 61 | `ModelArtifact`/`BehaviorParams`（可选，I-02 探索） | 05 / 13 | 待裁决 | 仅在采纳 I-02 方案 C 时登记；权重不入档本体 | 否 | 否 | 待定 |
+309: 
+310: ---
+311: 
+312: ## 4. 线程模型、阶段与数据流
+313: 
+314: ### 4.1 八阶段与发布子步（替换旧 9 步编号）
+315: 
+316: 时间基准（R0 C-02/STAGE；DR-05）：`Tick(pub u64)` 从 0 起单调递增；**1× = 10 tick/s = 100 ms/tick**；倍速 = 每帧多跑整数 tick，不改 dt；`1 年 = 400 tick`、`1 季 = 100 tick`、`DAY_TICKS = 240`。单步（step）固定 8 阶段，`Phase` 判别值即顺序；草案旧"9 步"中的 `apply_commands` 并入阶段 1、`environment` 并入阶段 2、`publish` 改为阶段 8 末尾的 **I/O 子步（不是第 9 个模拟阶段）**，与 12 章编号对齐【依据: R-SA §1.3 SA-06；R0 C-02/STAGE-01..08、STAGE-IO】。
+317: 
+318: | # | 阶段枚举 | 名称 | 并行性 | 唯一写者/允许工作 | 主要输出 | R0 行 |
+319: |---:|---|---|---|---|---|---|
+320: | 1 | `Phase::Command` | 命令 | 否（按 `seq` 串行） | 命令去重/epoch 作废、神力/编辑命令、时间轮 `pop_due`、延迟命令入队 | 命令日志、回执队、待应用命令 | C-02/STAGE-01 |
+321: | 2 | `Phase::Environment` | 环境 | 按空间块（rayon，各写各的脏格）；2b 独立子步 | 2a 火/水/气候/天气/灾害/植被/生态地表；2b 元素与粗格空气/热场；非活跃块积分 | 热层/暖层脏格、元素层、`Burns`、气候场、`dirty` | C-02/STAGE-02 |
+322: | 3 | `Phase::Perception` | 感知 | 是（按分区，只读→分区缓冲） | 空间桶/视线/听觉/事件线索→`Cue/Observation`；Belief 更新 | 分区 `Cue/Observation` 缓冲 | C-02/STAGE-03 |
+323: | 4 | `Phase::Planning` | 规划 | 是（按分区，只读→分区缓冲） | 效用/Job 选择、转向、路径请求消费（预算内）、脚本决策边界 | 分区 `Intent` 缓冲、路径请求进度 | C-02/STAGE-04 |
+324: | 5 | `Phase::Adjudicate` | 裁决 | 否（串行，`OrderKey` 全序） | 可行性/冲突/抢占/目标占用检查；`OrderKey(tick, phase, priority, id)` | 裁决后的 `Intent`/命令队列 | C-02/STAGE-05 |
+325: | 6 | `Phase::Move` | 移动/保管/战斗 | 否（串行） | 位置提交、`custody::transfer`、工单执行提交、战斗与死亡事务、`DeferredOps` 应用 | 已提交事实、回执、实体表变更 | C-02/STAGE-06 |
+326: | 7 | `Phase::Cycle` | 周期 | 否（内部可按分区/聚落并行，写者唯一或分区隔离） | 分频系统：生态 4/植被 10/家庭 8/聚落 16/经济与政权 40/季节 100/年 400 等 | 派生量、议案、市场、外交/战争、忠诚、结算事实 | C-02/STAGE-07 |
+327: | 8 | `Phase::Event` | 事件 | 否 | 事实归档、编年史、统计、哈希、快照差量编码；末尾 I/O 子步 `Publish` | 事件日志、`FrameDelta`、存档触发、发布快照 | C-02/STAGE-08 |
+328: | — | `Publish`（I/O 子步） | 发布 | 主线程/视图线程读 | 只发脏 ID/三缓冲差量；可并行于下一 tick 的模拟（只读快照） | 视图快照、`FrameDelta` | C-02/STAGE-IO |
+329: 
+330: **阶段边界规则**（R0 C-02/STAGE 注）：① 阶段 3/4/6 禁止增删实体，派生/销毁写 `DeferredOps`，阶段 6 末或阶段 8 统一应用；② 阶段 6 的提交在阶段 7 可见，阶段 7 只读"本步已提交事实"，跨阶段传递只能在阶段边界（12 章截止点表）；③ 阶段 2 并行为块级"只读上一 tick 完整状态→写本块新值"，块间不共享写目标；阶段 3/4 并行按固定分区并集合并；④ 任何阶段不得读渲染视口/镜头决定模拟（LOD 档位由持久模拟状态决定）；⑤ 发布不是第 9 个模拟阶段。**阶段预算（P95，1024² 默认档）不在本章复写**：见 13 §1.4、`PERF_BUDGET.md` §3.3 与 R0 C-04 `BUD-*` 键。

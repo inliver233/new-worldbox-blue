@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::grid::{Layer, LAYERS};
+use crate::grid::{LAYERS, Layer};
 
 pub const BUCKET: u32 = 8;
 pub const CHUNK: u32 = 32;
@@ -484,23 +484,28 @@ mod tests {
         let mut alive = vec![true; n];
         let mut out = Vec::new();
         let mut brute = Vec::new();
-        let mut check = |idx: &SpatialIndex, pres: &BlockPresenceSet, pos: &[u32], alive: &[bool]| {
-            let mut rng = SplitMix64::new(7);
-            for _ in 0..200 {
-                let cx = rng.below(w);
-                let cy = rng.below(h);
-                let r = rng.range(1, 24);
-                idx.query_radius(Layer::Ground, cx, cy, r, pres, pos, &mut out);
-                naive_radius(pos, alive, cx, cy, r, &mut brute);
-                assert_eq!(out, brute, "radius query mismatch");
-            }
-        };
+        let mut check =
+            |idx: &SpatialIndex, pres: &BlockPresenceSet, pos: &[u32], alive: &[bool]| {
+                let mut rng = SplitMix64::new(7);
+                for _ in 0..200 {
+                    let cx = rng.below(w);
+                    let cy = rng.below(h);
+                    let r = rng.range(1, 24);
+                    idx.query_radius(Layer::Ground, cx, cy, r, pres, pos, &mut out);
+                    naive_radius(pos, alive, cx, cy, r, &mut brute);
+                    assert_eq!(out, brute, "radius query mismatch");
+                }
+            };
         check(&idx, &pres, &pos, &alive);
         // 覆盖层：50% move / 25% remove / 25% insert
         for _ in 0..4000 {
             let id = rng.below(n as u32);
             let roll = rng.below(100);
-            let b_old = idx.bucket_of(Layer::Ground, pos[id as usize] & 0xFFFF, pos[id as usize] >> 16);
+            let b_old = idx.bucket_of(
+                Layer::Ground,
+                pos[id as usize] & 0xFFFF,
+                pos[id as usize] >> 16,
+            );
             if alive[id as usize] {
                 if roll < 50 {
                     let (nx, ny) = (rng.below(w), rng.below(h));

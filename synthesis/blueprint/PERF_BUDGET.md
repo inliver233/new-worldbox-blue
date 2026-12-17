@@ -133,6 +133,7 @@
 | `prototype/script-bench` | **已实测并落盘**：PR §script-bench L80–L171；`results/summary.txt`、`run{1,2,3}.txt`、`probe.txt` | 已覆盖：Rhai 1.27 / wasmi 2.0.6 / wasmtime 51 单次与批量延迟、加载/实例/内存、fuel/操作数限额、131,072 输入确定性。**未覆盖**：host 导入调用、多线程分区、wasmi Eager 全量回放、Lua/QuickJS、更强脚本复杂度 | **EV-P25…P28**（台账 §7.2.3）；GAP-P03 改为“已测待迁移/重访时用”；I-01 仍 C-lite deferred（`BUD-SCRIPT` 恒 0） |
 | `prototype/content-schema` | **已实测并落盘**：PR §content-schema L173–L228；`results/{validate,demo-errors,gen_500_5000,run1..3}.txt` | 已覆盖：53/29 手写样例、500/5000 与 1000/20000 管线、诊断、内存、匹配。**未覆盖**：热重载、代码生成、本地化、Mod 覆盖、模板×标签展开器、规则实际执行、pair_cache/复合倒排 | **EV-P29…P32**（台账 §7.2.4）；规则匹配 0.5 ms 目标**未达标**（当前最小索引 22–32 ms/500 事件 `[推断]`） |
 | `prototype/pixelfx-demo` | **已实测并落盘**：PR §pixelfx L330–L395；`check-all.log`、`bench-out.txt`、`port_check.out`、`sheetsize.mjs`；调研 `ext-research-pixelfx.md` | 已覆盖：244 全量自检、21 代表特效每帧、精灵表体积估算、Rust 对拍 composite/Bayer。**未覆盖**：244 全量逐帧基准、WGSL 移植、Painter 全量移植、ffmpeg/esbuild 路径、空闲机复测 | **EV-P33…P35**（台账 §7.2.5）；pixelfx 仅作配方/离线烘焙/门禁范本，不作运行时 |
+| `prototype/mini-sim-demo`（未登记） | PR 第六节 L399–L455 已落初步结果（纯 std、23 单测、256×160/512 实体/1024² 回归；另 `path-bench` 未登记） | **未分配 EV-P（预留 EV-P36+）**；暴露合同冲突：全图 FNV 哈希 tick 使 P99 超 `GATE-09` 且远超 `STG-8` 预算、512² 活跃块比例超 `ENV-06` ≤10% 假设、CHUNK 32 vs 64、阶段序、2b/PUB 预算归属、稀疏暖层等价/哈希、计数预算缺轮转 | 登记前**不得引用其数字**；原型 owner 按 §7.3 落 EV-P、主进程按 INBOX 裁决合同冲突 |
 | `wb_headless bench` | 尚不存在（R-SA §5.8 的整机基准） | 《13》§8.1 命令与 JSON；四档 × C0/C1/C2；`alloc_per_step`、阶段 P95、RSS、存档峰值、实测倍率 | 正式验收唯一依据；**预留 EV-P36+**（含 mini-sim-demo/path-bench/空闲机复测）；未登记前不得引用其数字 |
 
 ### 2.3 由实测直接得出的十条结论（R1 可直接引用）
@@ -193,7 +194,7 @@
 | **EV-P25…P28** | script-bench | 单次调用、每 tick 批量、加载/实例/内存、限额与确定性 | §7.2.3 | `prototype/script-bench/results/{summary.txt,run{1,2,3}.txt,probe.txt}` | PR L80–L171 | i7-12700H/20T·Win11·rustc 1.100.1 release；单线程；Rhai 1.27/wasmi 2.0.6/wasmtime 51；3 引擎×131,072 输入对拍；3 次中位；后台负载（run3 慢 10–40%） |
 | **EV-P29…P32** | content-schema | 手写数据与诊断、500/5000 与 1000/20000 管线、规则匹配 | §7.2.4 | `prototype/content-schema/results/{validate.txt,demo-errors.txt,gen_500_5000.txt,run{1,2,3}.txt}` | PR L173–L228 | i7-12700H/20T·Win11·rustc 1.100.1 release；单线程；serde+ron（`implicit_some`）；计数分配器；3 次中位×100 查询；后台负载未隔离 |
 | **EV-P33…P35** | pixelfx | 244 全量自检、21 特效每帧耗时、精灵表体积估算、Rust 对拍 | §7.2.5 | `prototype/pixelfx-demo/{check-all.log,bench-out.txt,port_check.out,bench.mjs,sheetsize.mjs,port_check.rs}`；`ext-research-pixelfx.md` | PR L330–L395 | i7-12700H/20T·Win11；Node 24.11.1 V8 单线程（+rustc 1.100.1 `-O` 对拍）；JS CPU 逐像素；21/244 抽样；估算非实测表；背景负载 |
-| EV-P36+（预留） | `wb_headless bench` / 空闲机复测 / mini-sim-demo / path-bench | 整机四档 × C0/C1/C2、阶段 P95/RSS/存档峰值/实测倍率；空闲机复测；后续原型 | 待登记 | 待产出 | 未落节 | 未登记前**不得引用**任何数字 |
+| EV-P36+（预留） | `wb_headless bench` / 空闲机复测 / mini-sim-demo / path-bench | 整机四档 × C0/C1/C2、阶段 P95/RSS/存档峰值/实测倍率；空闲机复测；后续原型（mini-sim-demo 已落 PR 第六节 L399–L455 但**未登记**；path-bench 未登记） | 待登记 | 待产出 | 未登记 | 未登记前**不得引用**任何数字；mini-sim-demo 暴露的哈希 tick/P99/活跃块/CHUNK/阶段序等合同冲突已写 INBOX |
 
 ---
 

@@ -382,6 +382,8 @@ pub struct ElemLayer {
     /// 活跃元素格上限/tick（1024²→64_000、2048²→128_000；0=不限）
     pub cell_cap: u32,
     pub stats: ElemTickStats,
+    /// 累计越界写尝试次数（测试断言 0；跨 tick 累计，不随 stats 清零）
+    pub bounds_violations_total: u64,
     cur_tick32: u32,
     bridge: Vec<(u32, u32, u8)>,
 }
@@ -406,6 +408,7 @@ impl ElemLayer {
             snapshot: Vec::new(),
             cell_cap: default_elem_cap(w),
             stats: ElemTickStats::default(),
+            bounds_violations_total: 0,
             cur_tick32: u32::MAX,
             bridge: Vec::new(),
         }
@@ -473,6 +476,7 @@ impl ElemLayer {
     pub fn set(&mut self, x: u32, y: u32, kind: u8, temp: i16, aux: u8) {
         if x >= self.w || y >= self.h {
             self.stats.bounds_violations += 1;
+            self.bounds_violations_total += 1;
             return;
         }
         self.write_cell(x, y, kind, temp, aux);
@@ -488,6 +492,7 @@ impl ElemLayer {
     pub fn move_elem(&mut self, x: u32, y: u32, nx: u32, ny: u32) -> bool {
         if x >= self.w || y >= self.h || nx >= self.w || ny >= self.h {
             self.stats.bounds_violations += 1;
+            self.bounds_violations_total += 1;
             return false;
         }
         let (k, t, a) = self.read_cell(x, y);
@@ -562,7 +567,6 @@ impl ElemLayer {
             if c > 0 || self.dirty[ci] {
                 self.active.push(ci as u32);
             }
-            self.dirty[ci] = false;
         }
         cells
     }
@@ -702,12 +706,13 @@ impl ElemLayer {
             t.bridge_ms = t0v.elapsed().as_secs_f64() * 1e3;
         }
 
-        // ---- 6) 空块回收（阶段末，确定性）----
-        for &ci in &self.work {
+        // ---- 6) 空块回收（阶段末，确定性）+ 清除本 tick 活跃块的 dirty 标记 ----
+        for &ci in &self.active {
             let ci = ci as usize;
             if self.counts[ci] == 0 && self.chunks[ci].is_some() {
                 self.chunks[ci] = None;
             }
+            self.dirty[ci] = false;
         }
         self.stats
     }
@@ -1139,6 +1144,362 @@ pub fn neighbor_xy(x: u32, y: u32, dir: u32, w: u32, h: u32) -> Option<(u32, u32
                 Some((x - 1, y))
             } else {
                 None
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::field::CoarseField;
+    use crate::tiles::TileLayer;
+
+    fn world(w: u32, h: u32) -> (ElemLayer, CoarseField, TileLayer) {
+        (ElemLayer::new(w, h), CoarseField::new(w, h), TileLayer::new(1, w, h))
+    }
+
+    #[test]
+    fn chunk_layout_is_4096_bytes_plus_transient_moved() {
+        assert_eq!(std::mem::size_of::<ElemChunk>(), 4096);
+        assert_eq!(BLOCK_CELLS, 1024);
+        let e = ElemLayer::new(1024, 1024);
+        assert_eq!(e.moved.len(), 1024);
+        assert_eq!(std::mem::size_of_val(&e.moved[0]), 128);
+        // 持久 4 B/格 + 瞬态 0.125 B/格 = 4.125 B/格
+        assert!((ELEM_BYTES_PER_CELL_PERSISTENT + 0.125 - ELEM_BYTES_PER_CELL_TOTAL).abs() < 1e-6);
+        // 24 个元素定义齐全，id 连续
+        for (i, d) in DEFS.iter().enumerate() {
+            assert_eq!(d.id as usize, i);
+        }
+        assert_eq!(DEFS.len(), ELEM_KINDS);
+        // 12 个样例元素均有定义
+        for k in [K_SAND, K_WATER, K_STEAM, K_SMOKE, K_EMBER, K_LAVA, K_OIL, K_ACID, K_ASH, K_SPARK, K_ICE, K_GAS] {
+            assert!((k as usize) < ELEM_KINDS);
+            assert!(!kind_name(k).is_empty());
+        }
+        // R-WG ElemKind 枚举与常量一致
+        assert_eq!(ElemKind::Water as u8, K_WATER);
+        assert_eq!(ElemKind::Ember as u8, K_EMBER);
+        assert_eq!(ElemKind::Magic as u8, K_MAGIC);
+    }
+
+    #[test]
+    fn phase_thresholds_with_hysteresis() {
+        // 水 ↔ 蒸汽：Water high=1001 (100.1°C)；Steam low=1000 (100.0°C)
+        assert_eq!(phase_target(K_WATER, 1001), Some(K_STEAM));
+        assert_eq!(phase_target(K_WATER, 1000), None);
+        assert_eq!(phase_target(K_STEAM, 1000), Some(K_WATER));
+        assert_eq!(phase_target(K_STEAM, 1001), None);
+        // 水 ↔ 冰：Water low=-1 (-0.1°C)；Ice high=0 (0.0°C)
+        assert_eq!(phase_target(K_WATER, -1), Some(K_ICE));
+        assert_eq!(phase_target(K_WATER, 0), None);
+        assert_eq!(phase_target(K_ICE, 0), Some(K_WATER));
+        assert_eq!(phase_target(K_ICE, -1), None);
+        assert_eq!(phase_target(K_SNOW, 0), Some(K_WATER));
+        // 熔岩 ↔ 石：Lava low=7000 (700°C)；Stone high=11000 (1100°C)
+        assert_eq!(phase_target(K_LAVA, 7000), Some(K_STONE));
+        assert_eq!(phase_target(K_LAVA, 7001), None);
+        assert_eq!(phase_target(K_STONE, 11000), Some(K_LAVA));
+        assert_eq!(phase_target(K_STONE, 10999), None);
+        // 无相变元素
+        assert_eq!(phase_target(K_SAND, 30000), None);
+        assert_eq!(phase_target(K_EMPTY, 30000), None);
+
+        // 集成：高于阈值 → tick 后变类型（带传导弛豫余量）
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(5, 5, K_WATER, 1500, 0); // 150°C
+        e.set(20, 5, K_ICE, 500, 0); // 50°C
+        e.set(40, 5, K_LAVA, 300, 0); // 30°C
+        e.tick(0, &mut f, &mut t, 1);
+        assert_eq!(e.get(5, 5), K_STEAM, "hot water should boil");
+        assert_eq!(e.get(20, 5), K_WATER, "ice above 0°C should melt");
+        assert_eq!(e.get(40, 5), K_STONE, "cold lava should solidify");
+    }
+
+    #[test]
+    fn reaction_table_is_valid() {
+        let idx = reaction_index();
+        let mut pairs = std::collections::BTreeSet::new();
+        for r in REACTIONS {
+            assert!(r.prob_permille <= 1000);
+            assert!(r.a <= r.b);
+            assert!((r.a as usize) < ELEM_KINDS && (r.b as usize) < ELEM_KINDS);
+            assert!((r.result_a as usize) < ELEM_KINDS && (r.result_b as usize) < ELEM_KINDS);
+            assert_ne!(r.a, K_EMPTY);
+            assert_ne!(r.b, K_EMPTY);
+            // 非永动：结果不能与原对完全相同且无温度变化
+            assert!(!(r.result_a == r.a && r.result_b == r.b && r.temp_delta == 0 && r.prob_permille == 1000));
+            pairs.insert((r.a, r.b));
+            assert!(!idx.get(r.a, r.b).is_empty());
+            assert!(!idx.get(r.b, r.a).is_empty());
+        }
+        assert!(pairs.len() >= 6, "need >= 6 distinct reactions, got {}", pairs.len());
+        // 无反应对返回空
+        assert!(idx.get(K_SAND, K_WATER).is_empty());
+        assert!(idx.mask[K_WATER as usize] & (1 << K_LAVA) != 0);
+        assert!(idx.mask[K_SAND as usize] == 0);
+    }
+
+    #[test]
+    fn reaction_water_lava_gives_steam_stone() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(10, 10, K_WATER, 200, 0);
+        e.set(11, 10, K_LAVA, 12000, 0);
+        e.tick(0, &mut f, &mut t, 7);
+        assert_eq!(e.get(10, 10), K_STEAM);
+        assert_eq!(e.get(11, 10), K_STONE);
+        assert_eq!(e.count_nonempty(), 2, "2→2 reaction conserves cell count");
+    }
+
+    #[test]
+    fn reaction_water_ember_ledger() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        let pairs = 48u32;
+        for k in 0..pairs {
+            let x = 2 + (k % 16) * 3;
+            let y = 4 + (k / 16) * 8;
+            e.set(x, y, K_WATER, 200, 0);
+            e.set(x + 1, y, K_EMBER, 6000, 20);
+        }
+        e.tick(0, &mut f, &mut t, 7);
+        let steam = e.count_kind(K_STEAM);
+        let water = e.count_kind(K_WATER);
+        let ember = e.count_kind(K_EMBER);
+        assert!(steam > 0 && steam < pairs, "steam={steam}");
+        assert_eq!(water, pairs - steam, "each reaction consumes 1 Water");
+        assert_eq!(ember, pairs - steam, "each reaction consumes 1 Ember");
+        assert_eq!(e.count_nonempty(), 2 * pairs - steam, "Water+Ember→Steam+Empty: -1 cell per reaction");
+    }
+
+    #[test]
+    fn reactions_acid_wood_ember_spark() {
+        // Acid + Stone → Empty + Acid（酸不消耗）
+        let (mut e, mut f, mut t) = world(64, 64);
+        let pairs = 48u32;
+        for k in 0..pairs {
+            let x = 2 + (k % 16) * 3;
+            let y = 4 + (k / 16) * 8;
+            e.set(x, y, K_STONE, 200, 0);
+            e.set(x + 1, y, K_ACID, 200, 0);
+        }
+        e.tick(0, &mut f, &mut t, 7);
+        let stone = e.count_kind(K_STONE);
+        assert!(stone < pairs, "acid should corrode some stone");
+        assert_eq!(e.count_kind(K_ACID), pairs, "acid is not consumed in Stone+Acid→Empty+Acid");
+
+        // Ember + Wood → Smoke + Ember（火粒保留，木→烟）
+        let (mut e, mut f, mut t) = world(64, 64);
+        for k in 0..pairs {
+            let x = 2 + (k % 16) * 3;
+            let y = 4 + (k / 16) * 8;
+            e.set(x, y, K_WOOD, 200, 0);
+            e.set(x + 1, y, K_EMBER, 6000, 20);
+        }
+        e.tick(0, &mut f, &mut t, 7);
+        let smoke = e.count_kind(K_SMOKE);
+        assert!(smoke > 0 && smoke < pairs, "smoke={smoke}");
+        assert_eq!(e.count_kind(K_WOOD), pairs - smoke);
+        assert_eq!(e.count_kind(K_EMBER), pairs, "ember persists after igniting wood");
+
+        // Spark + Gas → Ember + Ember
+        let (mut e, mut f, mut t) = world(64, 64);
+        for k in 0..pairs {
+            let x = 2 + (k % 16) * 3;
+            let y = 4 + (k / 16) * 8;
+            e.set(x, y, K_GAS, 200, 200);
+            e.set(x + 1, y, K_SPARK, 200, 4);
+        }
+        e.tick(0, &mut f, &mut t, 7);
+        let ember = e.count_kind(K_EMBER);
+        assert!(ember > 0 && ember % 2 == 0, "ember={ember}");
+        let reacted = ember / 2;
+        assert_eq!(e.count_kind(K_GAS), pairs - reacted);
+        assert_eq!(e.count_kind(K_SPARK), pairs - reacted);
+
+        // Lava + Wood → Ember + Smoke
+        let (mut e, mut f, mut t) = world(64, 64);
+        for k in 0..pairs {
+            let x = 2 + (k % 16) * 3;
+            let y = 4 + (k / 16) * 8;
+            e.set(x, y, K_WOOD, 200, 0);
+            e.set(x + 1, y, K_LAVA, 12000, 0);
+        }
+        e.tick(0, &mut f, &mut t, 7);
+        assert!(e.count_kind(K_SMOKE) > 0);
+        assert!(e.count_kind(K_EMBER) > 0);
+    }
+
+    #[test]
+    fn element_count_conserved_without_life_limited_kinds() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        // 40 Water + 10 Lava：只发生 Water+Lava → Steam+Stone（2→2），Steam 寿命 200 tick
+        for r in 0..4u32 {
+            for c in 0..10u32 {
+                e.set(10 + c, 10 + r, K_WATER, 200, 0);
+            }
+        }
+        for c in 0..10u32 {
+            e.set(10 + c, 14, K_LAVA, 12000, 0);
+        }
+        assert_eq!(e.count_nonempty(), 50);
+        let mut saw_steam = false;
+        for tick in 0..30u64 {
+            e.tick(tick, &mut f, &mut t, 3);
+            assert_eq!(e.count_nonempty(), 50, "count changed at tick {tick}");
+            if e.count_kind(K_STEAM) > 0 {
+                saw_steam = true;
+            }
+        }
+        assert!(saw_steam, "water+lava should have produced steam");
+    }
+
+    #[test]
+    fn active_block_set_tracks_inserts_removals_and_reclaim() {
+        let mut e = ElemLayer::new(128, 128); // 4×4 块
+        e.set(1, 1, K_SAND, 200, 0); // block 0
+        e.set(33, 33, K_SAND, 200, 0); // block 5 = (1,1)
+        e.set(97, 97, K_WALL, 200, 0); // block 15 = (3,3)
+        let n = e.rebuild_active();
+        assert_eq!(n, 3);
+        assert_eq!(e.active, vec![0u32, 5, 15]);
+        assert_eq!(e.active, e.active_set_bruteforce());
+        // 清空 block 5 的格 → dirty 使其仍出现在本次活跃集
+        e.write_cell(33, 33, K_EMPTY, 200, 0);
+        e.rebuild_active();
+        assert_eq!(e.active, e.active_set_bruteforce());
+        assert!(e.active.contains(&5), "dirty block must be in active set");
+        // tick 后空块回收；下一 tick 活跃集不再含 5
+        let mut f = CoarseField::new(128, 128);
+        let mut t = TileLayer::new(1, 128, 128);
+        e.tick(0, &mut f, &mut t, 1);
+        assert!(e.chunks[5].is_none(), "empty chunk should be reclaimed at end of tick");
+        e.rebuild_active();
+        assert_eq!(e.active, vec![0u32, 15]);
+        assert_eq!(e.active, e.active_set_bruteforce());
+        // 越界 set 计入 bounds_violations
+        e.set(128, 0, K_SAND, 200, 0);
+        assert_eq!(e.bounds_violations_total, 1);
+    }
+
+    #[test]
+    fn movement_crosses_chunk_boundary_updating_counts() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(30, 63, K_WALL, 200, 0); // block 0 左侧挡板
+        e.set(31, 63, K_WATER, 200, 0); // 块 0 最右列底行
+        e.tick(0, &mut f, &mut t, 5);
+        assert_eq!(e.count_kind(K_WATER), 1);
+        assert_eq!(e.count_kind(K_WALL), 1);
+        // 64×64 = 2×2 块：底行属于块行 1 → 左块 2、右块 3
+        assert_eq!(e.counts[2], 1, "block 2 should keep only the wall");
+        assert_eq!(e.counts[3], 1, "water should have moved into block 3");
+        assert!(e.chunks[3].is_some());
+        let mut wx = None;
+        for x in 32..64u32 {
+            if e.get(x, 63) == K_WATER {
+                wx = Some(x);
+            }
+        }
+        assert!(wx.is_some(), "water should be in block 1 at bottom row");
+        assert!(wx.unwrap() <= 36, "lateral spread bounded by dispersion 5");
+        assert_eq!(e.count_nonempty(), 2);
+    }
+
+    #[test]
+    fn sand_falls_one_cell_per_tick_and_water_spreads() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(10, 0, K_SAND, 200, 0);
+        e.tick(0, &mut f, &mut t, 5);
+        assert_eq!(e.get(10, 0), K_EMPTY);
+        assert_eq!(e.get(10, 1), K_SAND, "sand falls exactly 1 cell per tick");
+        for tick in 1..5u64 {
+            e.tick(tick, &mut f, &mut t, 5);
+        }
+        assert_eq!(e.get(10, 5), K_SAND);
+        assert_eq!(e.count_nonempty(), 1);
+
+        // 水落到底后横向铺开（≤dispersion=5 格/侧）
+        let (mut e, mut f, mut t) = world(64, 64);
+        for x in [29u32, 30, 31] {
+            e.set(x, 63, K_WATER, 200, 0);
+        }
+        for tick in 0..40u64 {
+            e.tick(tick, &mut f, &mut t, 9);
+        }
+        let mut xs = Vec::new();
+        for x in 0..64u32 {
+            if e.get(x, 63) == K_WATER {
+                xs.push(x);
+            }
+        }
+        assert_eq!(xs.len(), 3);
+        assert!(xs.iter().max().unwrap() - xs.iter().min().unwrap() >= 2, "water should spread: {:?}", xs);
+    }
+
+    #[test]
+    fn gas_rises_and_ember_has_life() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(10, 30, K_GAS, 200, 200);
+        e.tick(0, &mut f, &mut t, 5);
+        assert_eq!(e.get(10, 29), K_GAS, "gas should rise 1 cell");
+        assert_eq!(e.get(10, 30), K_EMPTY);
+
+        // Ember 寿命 20 tick 后消失
+        let (mut e, mut f, mut t) = world(64, 64);
+        e.set(10, 10, K_EMBER, 6000, 20);
+        for tick in 0..20u64 {
+            e.tick(tick, &mut f, &mut t, 5);
+        }
+        assert_eq!(e.count_kind(K_EMBER), 0, "ember should die after 20 ticks");
+        assert_eq!(e.count_nonempty(), 0);
+    }
+
+    #[test]
+    fn bridge_stub_writes_tile_moist_and_fire() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        let before = t.moist[t.idx(20, 5)];
+        e.set(20, 5, K_ICE, 500, 0); // 50°C → 融为 Water → 桥接 moist+2
+        e.tick(0, &mut f, &mut t, 1);
+        assert_eq!(e.get(20, 5), K_WATER);
+        assert_eq!(t.moist[t.idx(20, 5)], before + 2);
+        assert_eq!(t.ice_bits[t.idx(20, 5)], 0, "melting ice does not set ice bit");
+    }
+
+    #[test]
+    fn no_out_of_bounds_under_edge_stress() {
+        let (mut e, mut f, mut t) = world(64, 64);
+        let edge = [
+            (0u32, 0u32), (63, 0), (0, 63), (63, 63), (31, 63), (32, 63), (0, 32), (63, 32),
+            (31, 0), (32, 0), (31, 31), (32, 32),
+        ];
+        let kinds = [K_SAND, K_WATER, K_GAS, K_STEAM, K_EMBER, K_OIL, K_ACID, K_LAVA, K_SMOKE, K_SPARK, K_ICE, K_SAND];
+        for (i, &(x, y)) in edge.iter().enumerate() {
+            e.place(x, y, kinds[i % kinds.len()]);
+        }
+        // 随机 300 格（含边界附近）
+        for i in 0..300u64 {
+            let h0 = hash(77, SYS_ELEM, i, 0, 0xBEEF);
+            let x = (h0 % 64) as u32;
+            let y = ((h0 >> 32) % 64) as u32;
+            if e.get(x, y) == 0 {
+                e.place(x, y, kinds[(i as usize) % kinds.len()]);
+            }
+        }
+        for tick in 0..250u64 {
+            e.tick(tick, &mut f, &mut t, 77);
+            assert_eq!(e.bounds_violations_total, 0, "bounds violation at tick {tick}");
+            // 计数不变量：counts 之和 == 非空格数；每块 counts ≤ 1024
+            let sum: u32 = e.counts.iter().map(|&c| c as u32).sum();
+            assert_eq!(sum, e.count_nonempty());
+            assert!(e.counts.iter().all(|&c| c <= 1024));
+            // chunk 存在性与 counts 一致
+            for ci in 0..e.chunks.len() {
+                if let Some(c) = &e.chunks[ci] {
+                    let real = c.kind.iter().filter(|&&k| k != 0).count() as u16;
+                    assert_eq!(real, e.counts[ci], "counts[{}] mismatch", ci);
+                } else {
+                    assert_eq!(e.counts[ci], 0);
+                }
             }
         }
     }

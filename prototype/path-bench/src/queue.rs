@@ -193,7 +193,12 @@ impl PathQueue {
     pub fn new(cfg: QueueCfg) -> Self {
         PathQueue {
             cfg,
-            buckets: [VecDeque::new(), VecDeque::new(), VecDeque::new(), VecDeque::new()],
+            buckets: [
+                VecDeque::new(),
+                VecDeque::new(),
+                VecDeque::new(),
+                VecDeque::new(),
+            ],
             in_flight: BTreeMap::new(),
             order: BTreeSet::new(),
             pending: 0,
@@ -511,7 +516,7 @@ impl PathQueue {
 mod tests {
     use super::*;
     use crate::grid::RectGrid;
-    use crate::rng::{mix_seed, SplitMix64};
+    use crate::rng::{SplitMix64, mix_seed};
 
     fn workload_grid() -> RectGrid {
         RectGrid::generate(128, 128, 4242, 200)
@@ -531,8 +536,10 @@ mod tests {
             }
             let dist = if id % 3 == 0 { 60 } else { 20 };
             loop {
-                tx = (fx as i32 + rng.range(0, dist) as i32 - dist as i32 / 2).clamp(0, grid.w as i32 - 1) as u32;
-                ty = (fy as i32 + rng.range(0, dist) as i32 - dist as i32 / 2).clamp(0, grid.h as i32 - 1) as u32;
+                tx = (fx as i32 + rng.range(0, dist) as i32 - dist as i32 / 2)
+                    .clamp(0, grid.w as i32 - 1) as u32;
+                ty = (fy as i32 + rng.range(0, dist) as i32 - dist as i32 / 2)
+                    .clamp(0, grid.h as i32 - 1) as u32;
                 if grid.is_passable(tx, ty) {
                     break;
                 }
@@ -612,17 +619,41 @@ mod tests {
         // 填满 pending（8 个闲逛）
         let mut id = 0u64;
         for e in 0..8u32 {
-            let r = PathReq::new(id, e, Cell::new(10, 10), Cell::new(12, 12), 3, ReqKind::Idle, 0);
+            let r = PathReq::new(
+                id,
+                e,
+                Cell::new(10, 10),
+                Cell::new(12, 12),
+                3,
+                ReqKind::Idle,
+                0,
+            );
             assert!(q.submit(r, 0));
             id += 1;
         }
         assert_eq!(q.pending, 8);
         // 第 9 个闲逛被拒
-        let r = PathReq::new(id, 99, Cell::new(10, 10), Cell::new(12, 12), 3, ReqKind::Idle, 0);
+        let r = PathReq::new(
+            id,
+            99,
+            Cell::new(10, 10),
+            Cell::new(12, 12),
+            3,
+            ReqKind::Idle,
+            0,
+        );
         assert!(!q.submit(r, 0));
         assert_eq!(q.rejected_full, 1);
         // 紧急请求抢占最旧闲逛
-        let r = PathReq::new(id + 1, 100, Cell::new(10, 10), Cell::new(12, 12), 0, ReqKind::Flee, 0);
+        let r = PathReq::new(
+            id + 1,
+            100,
+            Cell::new(10, 10),
+            Cell::new(12, 12),
+            0,
+            ReqKind::Flee,
+            0,
+        );
         assert!(q.submit(r, 0));
         assert_eq!(q.dropped_idle, 1);
         assert_eq!(q.pending, 8);
@@ -631,11 +662,27 @@ mod tests {
         assert!(q.in_flight_len() <= 2);
         assert_eq!(q.in_flight.keys().count(), q.in_flight.len());
         // 同一实体重复提交 → 旧请求取消
-        let mut r1 = PathReq::new(500, 7, Cell::new(10, 10), Cell::new(30, 30), 1, ReqKind::Job, 0);
+        let mut r1 = PathReq::new(
+            500,
+            7,
+            Cell::new(10, 10),
+            Cell::new(30, 30),
+            1,
+            ReqKind::Job,
+            0,
+        );
         r1.allow_extend = true;
         q.submit(r1, 0);
         let _ = q.tick(&grid, 1, 500);
-        let r2 = PathReq::new(501, 7, Cell::new(10, 10), Cell::new(15, 15), 1, ReqKind::Job, 2);
+        let r2 = PathReq::new(
+            501,
+            7,
+            Cell::new(10, 10),
+            Cell::new(15, 15),
+            1,
+            ReqKind::Job,
+            2,
+        );
         q.submit(r2, 1000);
         assert!(q.cancelled >= 1 || q.in_flight.len() <= 1);
     }

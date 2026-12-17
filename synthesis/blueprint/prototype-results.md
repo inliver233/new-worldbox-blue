@@ -464,3 +464,16 @@
 - 确定性 L2（跨平台/跨构建）、1T vs 8T（GATE-03）、L3 全定点、存档往返、命令回放、热路径零分配（GATE-07 Counting allocator）；空闲机复测（本机共享且有后台负载，3 次试验 P95 波动 512² 0.386–0.431 ms、1024² 0.494–0.503 ms）。
 - 完整 17 步世界生成（侵蚀/填洼/汇流/河网/过渡/资源）预算；本原型仅简化 5 步（1024² 152.6 ms）。
 - README/结果文件：`prototype/mini-sim-demo/README.md`、`results/run_256x160_1000ticks_seed135.json`、`determinism.json`、`bench.json`、`bench_{512x512,1024x1024}.json`、`hashseq_seed*.txt`、`external_determinism_check.txt`、`run_log.txt`。
+
+## save-bench 存档/回放原型（2026-12-17）
+
+- **原型路径**：`prototype/save-bench/`（纯 std、零外部依赖、`#![forbid(unsafe_code)]`；`README.md` 说明格式/模块/局限；原始 stdout `results/run{1,2,3}.txt`、汇总 `results/summary.txt`、单测 `results/tests.txt`）。**详细结果表、WBSV/NWRP 格式、与 12 章/R0 的差异见独立文件 [`prototype-results-save.md`](prototype-results-save.md)**（本小节仅要点与链接）。
+- **构建/口径**：`rustc 1.100.1`、release `opt-level=3, lto="thin", codegen-units=1`、`CARGO_TARGET_DIR='E:\rust\target-save'`；`cargo test --release` 18/18 通过（0.16 s）→ 运行 `save-bench.exe` 3 次（每次 ~25–35 s）；`i7-12700H/20T · 15.8 GiB · Win11`；自写标量 BLAKE3（官方测试向量全过，851.7 MiB/s）；合成世界：1024²=256 个 64×64 块/2048²=1024 块、`TerrainBase` 16 B/格（12 字段按 R0 §1.2 拆 16 字节平面）、稀疏 `EcoDynamic`/`ElemChunk`、64 B 定长实体 20k/100k、物品/工单/ops/事实/聚落/市场/天气/信仰/编辑账本/PRNG 流/叙事日志/外部输入；WBSV 全 23 段（0–22）+ TOC + footer；NWRP 初始快照 + 927 条命令（5 种）+ 每 400 tick StateHash。
+- **关键实测（3 次中位，[原型实测·开发机]）**：
+  - 地形 RLE（GAP-P13）：1024² 16.00 MiB → **10.58 MiB（1.51×）**，编码 21.7 ms/解码 18.4 ms；2048² 64.00 → 42.45 MiB（1.51×），91.1/76.5 ms；32×32 块 1.49×（略差 1.7%）；行内 delta+RLE 1.43×（负收益）；随机地形最坏 **0.335×**（膨胀 3×，须 raw 回退）。
+  - 存档/读档：**1024²/20k 整档 13.13 MiB（超 8 MiB 上限）**，编码+哈希 62.3 ms、磁盘写 12.7 ms、仅校验 32.2 ms、读档 51.9 ms、磁盘读+读档 57.9 ms；1024²/100k 18.20 MiB（73.8/65.2 ms）；2048²/100k **53.36 MiB（超 32 MiB 上限）**，325.4 ms `[波动]`/225.8 ms；往返 `world_hash` 与重编码逐字节一致 3/3。
+  - `world_hash` 全图：1024²/20k **23.2 ms**（地形 blake3 19.0 ms + 其余 4.3 ms）；2048²/100k **93.7 ms**；`PartsHash` 23.6 ms。
+  - 回放（1024²/20k，10,000 tick，hash/400）：校验 4762.5 ms `[波动]` = **0.476 ms/tick**（step 0.399 + hash 0.062）；录制 5682.9 ms；NWRP 13.16 MiB；3 次最终哈希全同；篡改首条命令 → 首个不匹配 **tick=400**（`part=roster`）；hash/100 短测 0.746 ms/tick。
+  - 迁移（简化 v0→v1）：0.367 ms、12 条 Assumption、`world_hash` 一致；损坏 1 bit→`ChecksumMismatch`、高版本→`UnsupportedVersion`、坏 magic→`Invalid`。
+- **结论**：① GAP-P13：**RLE 单独不足**（1.51×），蓝图“RLE+zstd”的 zstd 阶段是进 8 MiB/32 MiB 上限的必要条件；RLE 需 raw 回退。② `world_hash` 全图 23 ms（标量）≫ 12 §8 的 1–3 ms 估计；SIMD blake3 约 5–7 ms `[推断]`，2048² 建议降频或按块 Merkle 增量；`PartsHash` 只在失配时算；热层直接哈希规范平面字节（不必先 RLE）。③ 12 §6.1 需明确 TOC 不进段 1 `section_hash`（否则自指）；§8 需补列 `epoch/seq/world_seed`。④ 任务书 64×64 块 vs R0 `C-01/K-01` 32×32 不一致（生产按 R0；RLE 比几乎无差）。⑤ 2048² 存档一次性 ~390 ms 超 100 ms 槽位，需后台/分帧。
+- **`[待验证]`**：RLE+zstd 后真实体积/耗时；`blake3` crate SIMD/rayon 实测与按块 Merkle 增量；真实世界生成器地形 RLE 比；真实 AI/环境下的回放 step 成本；Keyframe/ExternalInput/真实 v0-draft12 迁移；空闲机复测。

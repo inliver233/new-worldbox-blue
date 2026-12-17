@@ -8,7 +8,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::astar::Node;
-use crate::grid::{Cell, Layer, PassGrid, Profile, DIR8};
+use crate::grid::{Cell, DIR8, Layer, PassGrid, Profile};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rect {
@@ -20,12 +20,7 @@ pub struct Rect {
 
 impl Rect {
     pub fn full(w: u32, h: u32) -> Self {
-        Rect {
-            x0: 0,
-            y0: 0,
-            w,
-            h,
-        }
+        Rect { x0: 0, y0: 0, w, h }
     }
     #[inline(always)]
     pub fn contains(&self, x: u32, y: u32) -> bool {
@@ -208,7 +203,13 @@ impl FlowBuild {
     }
 
     /// 最多再结算 `max_pops` 个节点；返回是否完成（堆空）。
-    pub fn advance(&mut self, grid: &impl PassGrid, layer: Layer, p: &Profile, max_pops: u32) -> bool {
+    pub fn advance(
+        &mut self,
+        grid: &impl PassGrid,
+        layer: Layer,
+        p: &Profile,
+        max_pops: u32,
+    ) -> bool {
         if self.done {
             return true;
         }
@@ -228,7 +229,11 @@ impl FlowBuild {
             pops += 1;
             self.pops_done += 1;
             let (lx, ly) = ((ci as i32) % rw, (ci as i32) / rw);
-            let cur = Cell::on((region.x0 as i32 + lx) as u16, (region.y0 as i32 + ly) as u16, layer);
+            let cur = Cell::on(
+                (region.x0 as i32 + lx) as u16,
+                (region.y0 as i32 + ly) as u16,
+                layer,
+            );
             let cost = node.cost;
             for (k, &(dx, dy)) in DIR8.iter().enumerate() {
                 // nb = cur - DIR8[k]（反向松弛：从 nb 沿 DIR8[k] 到 cur）
@@ -289,7 +294,7 @@ pub fn build_flow(
 mod tests {
     use super::*;
     use crate::astar::{AStarJob, DenseAStar, Poll};
-    use crate::grid::{components_4, RectGrid};
+    use crate::grid::{RectGrid, components_4};
     use crate::rng::SplitMix64;
 
     fn retrace_checked(f: &FlowField, g: &RectGrid, from: Cell) -> Option<u32> {
@@ -332,7 +337,11 @@ mod tests {
                 expect += 1;
             }
         }
-        assert_eq!(f.reachable(), expect, "reachable set must equal goal component");
+        assert_eq!(
+            f.reachable(),
+            expect,
+            "reachable set must equal goal component"
+        );
         // 下半区格不可达
         for y in 49..96 {
             for x in 0..96 {

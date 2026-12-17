@@ -440,12 +440,26 @@ pub fn run() {
         let (_, _, tot, ns) = bench_queries(&idx, seed, qn, tick);
         let nq2 = (N_EVENTS * qn) as f64;
         let per_q = ns as f64 / nq2;
+        // 暴力扫描对照（同批查询）
+        let t0 = Instant::now();
+        let mut bf = 0u64;
+        for ev in 0..N_EVENTS as u8 {
+            for q in 0..qn {
+                let (_, s) = make_subject(seed, (ev as u64) << 32 | q as u64, tick, Some(ev));
+                let r = idx.query_bruteforce(ev, &s, tick);
+                black_box(r.best_rule);
+                bf += r.hits as u64;
+            }
+        }
+        let bf_per_q = t0.elapsed().as_nanos() as f64 / nq2;
         println!(
-            "[rules] 规模 {nrules} 条: words={} index_bytes={} B build={:.1} µs | {:.1} ns/query | 候选/查询={:.2} 评估/查询={:.2} 命中/查询={:.3} | {:.1} ns/规则评估 | 2000 次/tick 外推 {:.1} µs",
+            "[rules] 规模 {nrules} 条: words={} index_bytes={} B build={:.1} µs | 索引 {:.1} ns/query vs 暴力 {:.1} ns/query（{:.1}x，暴力命中 {bf}）| 候选/查询={:.2} 评估/查询={:.2} 命中/查询={:.3} | {:.1} ns/规则评估 | 2000 次/tick 外推 {:.1} µs",
             idx.words,
             idx.index_bytes(),
             idx.build_ns as f64 / 1e3,
             per_q,
+            bf_per_q,
+            bf_per_q / per_q,
             tot.cand as f64 / nq2,
             tot.eval as f64 / nq2,
             tot.hits as f64 / nq2,

@@ -513,3 +513,310 @@
   - **itch.io 素材包 / jsfxr / sfxr**：逐包核对许可；`jsfxr`/`sfxr` 合成产物视为原创（自录自建）；`[待验证]`。
   - **OFL 字体**（用于 UI/中文文本，对应 [X-RA] §6.4）：Google Fonts（Noto Sans SC/Noto Serif SC 等 OFL 1.1）、霞鹜文楷 LXGW WenKai（OFL 1.1）、思源黑体/宋体（Source Han，OFL 1.1）；随包附 OFL 文本，保留字体名（OFL 保留字体名条款）`[待验证]` 具体字体条款。
   - 与 `AUDIO_PLAN.md` 的既有不变量一致：CC-BY-SA/GPL/CC-BY-NC/自定义不明条款禁入；AI 音频仅草稿并登记；`audio.lock.json` 与 `--audio-null` 可断言事件 JSONL 进 CI；**音频资产与 `audio_hash` 不进 `world_hash`/回放**。
+
+---
+
+## 8. CI / 工程
+
+> 目标：在不写 C 盘（本机）与 14 GB SSD（GitHub Windows runner）约束下，把 `IMPLEMENTATION_PHASE_PLAN.md` 的质量门（`cargo fmt --check`、`clippy -D warnings`、`cargo test`、基准、确定性、截图、内容校验）落到可执行的工作流。所有 Action 版本以 2026-12-17 抓取为准。
+
+### 8.1 GitHub Actions 组件（版本/用法/注意）
+
+| Action / 工具 | 2026-12-17 状态（`[实证]`） | 用法要点 | 风险/注意 |
+|---|---|---|---|
+| `dtolnay/rust-toolchain` 或 `actions-rust-lang/setup-rust-toolchain` | `dtolnay/rust-toolchain` ★1618，最近提交 2026-12-10 | 按 `rust-toolchain.toml`（1.100.1）安装；若用 `dtolnay/rust-toolchain@stable` 则绕过了钉版本，**不推荐**；应 `uses: dtolnay/rust-toolchain@master` + `with: toolchain: 1.100.1` 或直接 `shell: rustup show` 让其读文件 `[待验证]` | 必须**在缓存之前**安装 toolchain（rust-cache 的 key 用 rustc 版本） |
+| `Swatinem/rust-cache@v2` | README 示例 `@v2`；默认 `prefix-key: "v0-rust"`；★1994，最近提交 2026-12-17 | 输入：`prefix-key`、`shared-key`、`key`、`workspaces`、`cache-on-failure`、`cache-all-crates`、`save-if`（示例 `${{ github.ref == 'refs/heads/master' }}`）；自动缓存 cargo registry + target 子集 | Windows 14 GB 盘：缓存恢复 + 新构建可能撑爆；设 `CARGO_TARGET_DIR` 并在 job 末尾清理不需要的 profile；PR 不保存缓存（`save-if` 仅 main） |
+| `taiki-e/install-action@v2` | README 示例 `@v2`；`checksum` 默认 `true`（强烈不建议关闭）；`fallback` 默认 `cargo-binstall`；★566，最近提交 2026-12-16 | 例：`with: tool: cargo-nextest@0.9.154`、`cargo-llvm-cov@0.9.4`、`cargo-mutants@27.1.0`、`cargo-deny@0.22.3`、`cargo-audit@0.23.0`、`cargo-machete@0.10.1`、`cargo-semver-checks@0.52.0`（具体支持列表以 README "Supported tools" 为准）；可 `@tool` 简写（不钉版本） | 钉版本，避免“今天能跑明天挂”；无预编译二进制的工具会 fallback 到 `cargo-binstall`/`cargo-install`（慢） |
+| `actions/upload-artifact@v4`（或更新） | README 顶部提示从 v3 升级到 v4；★4281，最近提交 2026-10-07 | `if-no-files-found: error`（截图/基准/基准基线缺失必须红）；`retention-days`（失败工件 7 天、基线 90 天等）；`compression-level: 0`（PNG/已压缩二进制/大型 JSONL）或默认 6（文本）；`overwrite: true`（同名重传）；输出 `artifact-id` | v3 已退役；工件名唯一（含矩阵维度）；私有仓库注意存储配额 |
+| `actions/cache` | `@v4` `[待验证]` 当前主版本；`pages/actions_cache_README.md` 抓到 | 若不用 rust-cache 可手动缓存 `~/.cargo/registry`；用了 rust-cache 就不要重复缓存同一目录 | 两个缓存 Action 的 key 冲突/失效 |
+| `actions/checkout` | README 示例 `@v6`（见 rust-cache README） | `fetch-depth: 0` 仅在需要 `git diff`（`cargo mutants --in-diff`、semver baseline）时使用；否则默认浅克隆即可 | 浅克隆导致 `--in-diff` 找不到 base |
+| GitHub 托管 runner | 公共仓库：ubuntu/windows 均 **4 CPU / 16 GB RAM / 14 GB SSD / x64**；Windows 以管理员运行且 UAC 关闭（Docs，2026-12-17） | 提交级：`ubuntu-latest` 为主，`windows-latest` 跑编译/测试/截图子集；夜间：ubuntu 跑 fuzz/gungraun/mutants | Windows 14 GB 磁盘是主要瓶颈；私有仓库计费倍率 `[待验证]` |
+
+### 8.2 推荐工作流矩阵（提交级 ≤10 分钟内，夜间 ≤4 小时，对应 `DEMO_VALIDATION_PLAN.md` §1.3）
+
+| Job | Runner | 触发 | 命令（要点） | 失败处理 |
+|---|---|---|---|---|
+| `fmt-clippy` | ubuntu | push/PR | `cargo fmt --all --check`；`cargo clippy --workspace --all-targets --all-features -D warnings`（注意 `all-features` 含 `dev_panel`/`bevy_ci_testing`，需确认它们可编译 `[待验证]`；可拆成 `--features dev_panel`） | 阻断 ≤2 min |
+| `test-ubuntu` | ubuntu | push/PR | `cargo nextest run --workspace --profile ci`（+ `cargo test --doc` 可选）；`INSTA_UPDATE=no`，`cargo insta test --unreferenced=reject`（若安装 cargo-insta） | 阻断 ≤5 min |
+| `test-windows` | windows | push/PR | 同上（`--no-fail-fast`）；不跑 doctest/截图可选 | 阻断 |
+| `content-validate` | ubuntu | push/PR | `wb_headless validate-content --content C0 --lint`；RON 解析/校验错误快照 | 阻断 ≤30 s |
+| `determinism-fast` | ubuntu | push/PR | `wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8`；`--seed 135 --ticks 2000 --compare-batch 1,2,5`；双实例逐 tick 200 tick；`--compare-step-callback` | 阻断 ≤3 min |
+| `bench-smoke` | ubuntu（或 windows） | push/PR | `wb_headless bench --profile small --ticks 2000 --json bench.json` + 报告字段校验（`scripts/ci/check_bench_report.*`） | 退化 >10% 阻断（对同一 runner 历史基线；无基线时只存工件） |
+| `screenshots-subset` | windows（或 ubuntu 软渲染 `[待验证]`） | push/PR | `wb_app --screenshot --set subset`（6 张）；逐像素对比 + 摘要 insta 快照；上传 expected/actual/diff | 阻断并附对比图 ≤2 min |
+| `ci-gates` | ubuntu | push/PR | `cargo deny check`；`cargo audit`；`cargo machete`；`cargo tree` 禁止边检查（GATE-02）；`cargo fmt/clippy` 结果已在前面 | 阻断 ≤1 min |
+| `nightly-fuzz` | ubuntu | schedule | `cargo +nightly fuzz run ron_parse -- -max_total_time=300`（其余目标同）；种子语料回归作为普通单测在 PR 已跑 | 通报；失败样本 `tmin` 后入回归夹具 |
+| `nightly-proptest-big` | ubuntu | schedule | `PROPTEST_CASES=1024` 或按 crate 的大样本；全量 T3/T4 矩阵 | 通报；发布前必须绿 |
+| `nightly-mutants` | ubuntu | schedule | `cargo mutants --in-place -vV --in-diff origin/main`（或全量、按 crate 分批）；上传 `mutants.out` | 通报（不阻断 PR） |
+| `nightly-gungraun` | ubuntu | schedule | `apt-get install valgrind`；`cargo gungraun ...` 与基线比指令数 | 通报 |
+| `nightly-screenshots-full` | windows/ubuntu | schedule | 72 张全矩阵（3 时段 × 多缩放 × 多视口/画质档/种子 65537）；跨平台报告（L2） | 通报；发布前须复盘 |
+| `nightly-save-migrate` | ubuntu | schedule | 旧版本存档迁移夹具（insta 快照）+ 迁移往返 proptest + 回放兼容；`cargo llvm-cov --nextest` 产报告，人工看“整块未测” | 通报 |
+| `release-semver` | ubuntu | 发布 tag | `cargo semver-checks`（仅对对外发布 crate）；`cargo llvm-lines`/`cargo bloat` 报告 | 阻断发布（semver）|
+
+**YAML 骨架（要点版，供 I0 `impl-I0-ci` 任务参考；占位以实际 crate 名为准）**：
+
+```yaml
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: "0 18 * * *" }]   # UTC 18:00 = 北京 02:00
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+env:
+  CARGO_TERM_COLOR: always
+  INSTA_UPDATE: "no"
+  RUST_BACKTRACE: "1"
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "1.100.1", components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+        with: { prefix-key: "v0-rust", save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@v2
+        with: { tool: cargo-nextest@0.9.154 }
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -D warnings
+      - run: cargo nextest run --workspace --no-fail-fast
+      - name: determinism fast
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo run --release -p wb_headless -- replay --verify --seed 3271 --ticks 2000 --compare-threads 1,8
+          cargo run --release -p wb_headless -- replay --verify --seed 135 --ticks 2000 --compare-batch 1,2,5
+      - name: content validate
+        run: cargo run --release -p wb_headless -- validate-content --content C0 --lint
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fail-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            target/nextest/ci/junit.xml
+            artifacts/fail/
+          if-no-files-found: warn
+          retention-days: 7
+```
+
+> 注：`cargo clippy --all-features` 可能启用 `dev_panel`/`bevy_ci_testing` 等重依赖；I0 可先 `--workspace --all-targets`（默认 features），另设一个 `clippy-dev` job 编译 `--features dev_panel` 防 rot。截图/基准 job 在独立 workflow 文件（`screenshots.yml`）中，避免拖慢主 CI。
+
+### 8.3 依赖治理与版本策略
+
+**事实（`[实证]`）**：
+- `cargo-deny 0.22.3`（2026-12-03，MIT OR Apache-2.0，EmbarkStudios/cargo-deny，★2535，最近提交 2026-12-08，MSRV 1.95（crates 元数据）/README 徽章写 1.88，按 1.95 处理）：“Cargo plugin for linting your dependencies”；`cargo deny init && cargo deny check`；四类检查 advisories / bans / licenses / sources；SPDX 3.25.0；官方 GitHub Action `EmbarkStudios/cargo-deny-action`。
+- `cargo-audit 0.23.0`（2026-11-10，Apache-2.0 OR MIT，rustsec/rustsec，★2018，最近提交 2026-12-16，MSRV 1.88）：审计 `Cargo.lock` 的 RustSec 漏洞；对不可信项目用 `--file <Cargo.lock>` 且从项目外运行。
+- `cargo-machete 0.10.1`（2026-11-16，MIT，bnjbvr/cargo-machete，★1427，最近提交 2026-12-16）：未使用依赖；稳定工具链可运行；误报用 `[workspace.metadata.cargo-machete] ignored = [...]` 或 `renamed` 表；支持 JSON。
+- `cargo-udeps 0.1.61`（2026-04-29，MIT OR Apache-2.0，est31/cargo-udeps，★2158，最近提交 2026-10-22）：README 明示“needs Rust nightly to actually run”；可选夜间。
+- `cargo-semver-checks 0.52.0`（2026-12-02，Apache-2.0 OR MIT，obi1kenobi/cargo-semver-checks，★1714，最近提交 2026-12-16，MSRV 1.93）：基于 rustdoc JSON；每个版本至少支持发布时的 stable+beta；不需要发布到 crates.io（可指定 baseline）；Action `obi1kenobi/cargo-semver-checks-action@v2`。
+- `cargo-llvm-cov 0.9.4`（2026-12-06，Apache-2.0 OR MIT，taiki-e/cargo-llvm-cov，★1514，最近提交 2026-12-10，MSRV 1.87）：支持 `cargo test`/`cargo nextest`；输出 html/lcov/cobertura/json。
+- `sccache 0.21.0`（2026-12-04，Apache-2.0，mozilla/sccache，MSRV 1.91）；`bacon 3.27.0`（2026-12-12，AGPL-3.0，本地后台检查）；`cargo-hack 0.6.48`（2026-12-09，Apache-2.0 OR MIT，feature powerset 测试）。
+
+**建议（DT-43/DT-44/DT-45/DT-46）**：
+1. `deny.toml` 白名单（与 [X-SF] 及本文实测许可证对齐）：`MIT`、`Apache-2.0`、`Apache-2.0 WITH LLVM-exception`、`BSD-3-Clause`、`BSD-2-Clause`、`ISC`、`Zlib`、`CC0-1.0`、`Unlicense`、`NCSA`（`libfuzzer-sys`）、`BSL-1.0`（`xxhash-rust`，如采用）；禁用 `AGPL-3.0`（`dssim`）、`CDDL-1.0`（`inferno`，仅在被 dev 依赖拉入时评估）、`CC-BY-NC-*`、`GPL-*`；`bans` 里可禁 `bevy_ggrs`/`bevy_replicon`/`lightyear`/`wasmtime`/`wasmi`/`extism` 等“禁止进入内核依赖图”的 crate（配合 GATE-02/13 的 `cargo tree` 检查），`deny.toml` 的 `bans` 与 `cargo tree` 脚本互为备份。
+2. `cargo-audit` 与 `cargo-deny advisories` 二选一或都跑（都很快）；advisory 数据库需联网（CI 环境有网）。
+3. `cargo-machete` 作为提交级门禁（快），`cargo-udeps` 仅夜间（nightly 安装成本）。
+4. `cargo-semver-checks` 只在发布对外 crate 时阻断；内部 workspace 的 crate 为 0.x 且未发布，semver 规则不适用，可跳过。
+5. `cargo-llvm-cov` 不设百分比阈值，只产出报告并人工发现“整块没测的模块”（与 `DEMO_VALIDATION_PLAN.md` §1.1 一致）；`--nextest` 集成可减半耗时。
+
+### 8.4 Windows runner 的工程注意事项
+
+1. **磁盘 14 GB**：`target/` 在 Windows 上动辄 5–10 GB（尤其 Bevy 的全量编译 + 多 profile）。措施：只构建需要的 profile（CI 用 `--release` 做 headless 冒烟，debug 只跑 `cargo nextest`）；`CARGO_PROFILE_DEV_DEBUG=0`（或 `CARGO_PROFILE_TEST_DEBUG=0` / `line-tables-only`）降低 PDB 体积；`cargo clean` 不需要的包；单 job 只跑一类任务；`Swatinem/rust-cache` 会压缩缓存并设上限（默认会清理旧缓存，具体上限 `[待验证]`）；在 job 末尾 `df -h`/`Get-PSDrive` 打印剩余空间便于排查。
+2. **换行与权限位**：仓库加 `.gitattributes`（`* text=auto`，`*.snap text eol=lf`、`*.ron text eol=lf`、`*.json text eol=lf`、`*.png binary`、`*.bin binary`），避免 Windows checkout 把 golden 文件改成 CRLF 导致逐字节比较失败；脚本用 LF。
+3. **路径长度**：Windows 默认 260 字符限制；`E:\新worldbox项目调查\...` 本机路径含中文与长目录名；`game` 仓库建议用短路径或在 CI 用 `C:\a\<repo>`（GitHub 默认短路径）；Rust target 路径保持短。
+4. **Defender / 杀软**：Windows runner 上实时扫描会显著拖慢 `rustc`/`cargo`（[推断]，CI 环境无法改 Defender 设置；本地开发机可把 `E:\rust\target` 加入排除项）。`sccache` 在 Windows MSVC 上可用本地磁盘缓存，可选。
+5. **MSVC 工具链**：`windows-latest` 已带 VS Build Tools；Bevy 在 Windows 上默认 DX12/Vulkan 后端；截图在无 GPU runner 上的软件渲染可用性必须实测（`[待验证]`），不可用则截图子集只跑 ubuntu（lavapipe）或改用自托管机器。
+6. **测试临时目录**：`wb_headless` 测试用 `tempfile`/`std::env::temp_dir()` 下的唯一目录，避免并发测试互踩；Windows 文件删除延迟（句柄未释放）导致清理失败时重试。
+7. **超时/膨胀**：给每个 job 设 `timeout-minutes`（测试 20、夜间 job 60–180、fuzz 目标 10）；PR 的 `cargo mutants --in-diff` 设 `timeout-minutes: 30` 防止单变异体超时拖死。
+
+### 8.5 版本与锁定策略（跨文档一致）
+
+- `Cargo.toml`：所有直接依赖用精确版本或 `=x.y.z` 锁（Bevy 子系统 `=0.20.1`；`ron = "=0.12.3"`）；`Cargo.lock` 入仓；renovate/dependabot 的升级 PR 必须跑完整 CI + 截图回归 + `cargo deny`（[X-RA] §1.3 同建议）。
+- `rust-toolchain.toml`：`channel = "1.100.1"`，`components = ["rustfmt", "clippy"]`；夜间 job 另用 `nightly-YYYY-MM-DD` 钉日期（fuzz/udeps）。
+- 工具二进制（nextest/mutants/llvm-cov/deny/audit/machete/gungraun）在 CI 中钉版本（`taiki-e/install-action` 的 `tool: name@x.y.z`），版本变更走单独 PR 并记录原因。
+- 禁止：在发布构建启用 `dev`/`dev_panel`/`file_watcher`；在内核 crate 的 `[dependencies]` 出现任何测试/基准/渲染/网络/WASM crate；`cargo tree` 检查（GATE-02）与 `deny.toml` bans 双保险。
+
+---
+
+## 9. 与 I1–I6 的实现映射与可采纳清单
+
+### 9.1 里程碑 × 工具 × 门禁命令
+
+> 里程碑定义见 `IMPLEMENTATION_PHASE_PLAN.md` §二（I0 脚手架、I1 内核基础件、I2 内容与数据、I3 模拟循环与 AI、I4 存档/回放/无头、I5 渲染/表现层、I6 内容与玩法闭环）。下表把本文工具落到每个里程碑的**首个可执行动作**与**完成判据**。
+
+| 里程碑 | 工具/机制（新增或确认） | 首个动作（任务书可拆） | 完成判据（CI 可判定） |
+|---|---|---|---|
+| **I0 脚手架** | `rust-toolchain.toml`(1.100.1)；`cargo-nextest 0.9.154`；`insta 1.49.0`；`cargo-deny 0.22.3`；`cargo-audit 0.23.0`；`cargo-machete 0.10.1`；`Swatinem/rust-cache@v2`；`taiki-e/install-action@v2`；`actions/upload-artifact@v4+`；`.gitattributes`（LF/二进制）；`deny.toml`；`.config/nextest.toml`（profile ci） | `impl-I0-scaffold` 增补：workspace 级 `[workspace.dependencies]`（dev：proptest/insta/criterion/divan/rand_pcg/rstest/assert_cmd/trybuild；不把 nextest 当依赖）；`impl-I0-ci`：`.github/workflows/ci.yml` + `screenshots.yml` + `deny.toml` + `scripts/ci/check_bench_report.*`；`impl-I0-testkit`：`tests/common` 夹具（固定种子、临时目录、`INSTA_UPDATE=no`） | CI 绿：fmt/clippy/nextest（空测试通过）/deny/audit/machete；`cargo tree` 禁止边脚本就位（GATE-02 骨架）；`deny.toml` 白名单含 `BSL-1.0`/`CC0-1.0`/`NCSA`/`Apache-2.0 WITH LLVM-exception`，bans 含 `bevy_ggrs`/`wasmi`/`wasmtime`/`extism`/`turmoil`/`madsim` |
+| **I1 内核基础件** | `proptest 1.12.0`（+state-machine 0.9.0）；`insta`；`criterion 0.8.2` + `divan 0.1.21`；自研 `Counting` allocator；`memory-stats 1.2.0`（可选依赖）；dev 对拍 `rand_pcg 0.10.3`/`rand_chacha 0.10.0`；`blake3 1.8.9`；`twox-hash 2.1.5` 或 `xxhash-rust 0.8.21`；`loom 0.7.3`（cfg(loom)）；`rstest 0.29.1`/`pretty_assertions 1.4.1` | `wb_core`：RNG 参考向量测试（SplitMix64/PCG32 对 rand_pcg 快照）、`derive_seed`/`stream()` 属性测试、Q12 定点往返/边界、哈希聚合稳定性快照（`world_hash` 空世界金值）；`wb_world`：`Table`/世代槽位 proptest vs `BTreeMap`、`TerrainBase` 16B/偏移编译期断言（GATE-01）；`wb_*` `benches/`（divan 模板）；Counting allocator 测试（`alloc_per_step` 字段可读） | `cargo nextest run -p wb_core -p wb_world` 绿；`PROPTEST_CASES=64` 提交级；`alloc_per_step.p95==0` 的测试夹具可用；criterion 基线文件入库（`benches/baseline`）；哈希/快照金值有 insta 快照（含 `INSTA_UPDATE=no` 验证） |
+| **I2 内容与数据** | `ron =0.12.3`；`serde_ignored 0.1.14`；`serde_path_to_error 0.1.20`；`schemars 1.2.3`（可选）；`jsonschema 0.66.1`（JSON 侧）；`cargo-fuzz 0.13.2`（解析器目标）；`arbitrary 1.5.0`；`trybuild 1.0.128`（可选） | `wb_data`：升级 RON 0.12.3 + `Options` 扩展统一（`implicit_some`）；`deserialize` 包 `serde_path_to_error`；`serde_ignored` 收集未读键进 `validate()`（错误/警告分级）；错误报告 `insta` 快照（文件+条目+字段路径）；fuzz 目标 `ron_parse_validate`（种子语料入仓）；`validate-content --lint` 输出 JSON schema 校验（如提供 `schema/*.json`） | `validate-content --content C0 --lint` 全绿；fuzz 种子语料回归通过（PR）；`ron::from_str` 裸调用清零检查（代码审查/脚本）；500 生物/5000 规则基准与原型对照（无回归） |
+| **I3 模拟循环与 AI** | 自研双世界 synctest（`wb_headless replay --synctest`）；`proptest` 状态机；`loom`（仅自研并发原语，可选）；`puffin`（可选 `--profile-frame`） | `wb_sim`：8 阶段调度 + `OrderKey` 全序 proptest（全序/无并列）；命令队列随机 `seq/tick` 交错 proptest；双实例逐 tick `world_hash` 对照（D1/D2/D3/D5/D9）；每阶段 checksum；T8 故障注入表（借鉴 turmoil 模式）`fault --all`；`wb_path`：A* vs Dijkstra、流场 vs Dijkstra 对拍 proptest；桶重建基准（divan/criterion） | `replay --synctest` 在 1T/8T、batch 1/2/5、step-callback 下哈希一致（GATE-03 激活）；`fault --all` 全部“必须检出”；`PathQueue` 冒烟（P95 指标字段可读） |
+| **I4 存档/回放/无头** | 自研 NWRP + `wb_headless replay --verify/--diff/--dump-at`；`blake3` 全量 + `crc32fast` 段校验 + XXH3 轻量；`insta`（存档头/段布局/迁移快照）；`proptest`（迁移往返）；`cargo-fuzz` 存档解析；`assert_cmd 2.2.2` + `predicates 3.1.4`（CLI 测试）；`tickwise` 模式；`memory-stats 1.2.0`（`peak_mib`） | `wb_save`：TOC 分段 + `file_hash` + 迁移链 + 旧档夹具 `tests/fixtures/v*/`；`wb_headless`：`replay --verify/--diff/--dump-at`、`scenario`、`bench --json`、`validate-content`、`fault/chaos`；fuzz 目标 `save_parse`/`replay_header_parse`；CLI `assert_cmd` 测试（退出码 0/1/2） | 存档往返一致（GATE-05 激活）；回放逐字节一致（GATE-15 激活）；8 类损坏注入全部拒绝且不覆盖原档；`replay --diff` 对“人为注入分歧”给出首个分歧 tick/阶段/字段；`bench.json` 字段齐全（§8 报告 schema 校验） |
+| **I5 渲染/表现层** | Bevy `=0.20.1`（`default-features=false`，去 `audio`，无 `dev`）；`bevy_ci_testing` feature；`Screenshot`/`save_to_disk` 或自研离屏读回；`image 0.25.10`/`png 0.18.1`（像素 diff）；`dify 0.8.0`（诊断，可选）；`bevy_egui 0.43.2` + `bevy-inspector-egui 0.38.0` + `puffin_egui 0.30.0`（`dev_panel` feature）；`file_watcher`（仅 dev）；`texture_packer 0.30.0`/`guillotiere 0.7.0`（离线打包）；`samply 0.13.1`（开发剖析） | `wb_app`：`fn build_app(plugins) -> App` + `--screenshot --set subset|full --out <dir>` 固定参数驱动；`bevy_ci_testing` RON 配置（`ci_testing_config.ron`）用于冒烟；`tests/screenshots.rs`（harness=false 或 libtest-mimic）；`dev_panel` feature；截图 diff 工具（`scripts/ci/img_diff` 或 `wb_app --img-diff`）；`assets.lock.json`/图集清单哈希检查 | 截图子集 6 张逐像素一致（GATE-12 激活）且 `manifest.json` 字段齐全；像素断言（吸附/无渗色/步态相位/静止帧不变）通过；`dev_panel` 不进入 release 二进制（`cargo tree` 检查）；`--screenshot` 在 CI 无 GPU 环境可跑（或明确限定 runner） |
+| **I6 内容与玩法闭环** | 全量：`replay --verify` 长跑、全量截图矩阵 72 张、V1–V6 Demo、`cargo-llvm-cov` 报告、`cargo-mutants` 夜间、`gungraun` 指令计数（Linux）、`cargo-fuzz` 夜间、`cargo-semver-checks`（对外 crate） | 把 `DEMO_VALIDATION_PLAN.md` §2 V1–V6、§3 用例、§4 D1–D9 全部映射到 `wb_headless` 场景与 CI job；积累 1000 年/400,000 tick 长跑基线；每周一次 mutants/fuzz/全矩阵截图 | M0–M6 门禁全部激活（`CONTRACTS-R0.md` §4.6 GATE-01…GATE-15）；夜间全绿；发布前 tag 跑 release 流程（semver + 全量回放 + 全量截图） |
+
+### 9.2 可采纳清单 DT-01 … DT-50
+
+> 列含义：**编号**｜**工具/机制**｜**机制要点**｜**落地章**｜**责任里程碑**｜**许可证**｜**风险/备注**。章号指蓝图 7 分册中的章节（14=测试与验证、12=确定性存档与重放、13=性能工程与基准、10=渲染与像素美术、02=技术栈与架构、20=内容与规则 DSL、23=Mod 与脚本、25=美术素材管线、26=Demo 与验证用例集；以 R1 定稿为准）。
+
+| 编号 | 工具/机制 | 机制要点 | 落地章 | 里程碑 | 许可证 | 风险/备注 |
+|---|---|---|---|---|---|---|
+| DT-01 | `cargo-nextest 0.9.154` | 并行 + 进程隔离 + 过滤集 + JUnit（`--profile ci`）；`cargo test` 保留兜底 | 14、02 | I0 | Apache-2.0 OR MIT | `harness=false` 需 nextest 接口（`libtest-mimic`）；doctest 需另跑（`[待验证]`） |
+| DT-02 | `insta 1.49.0` + `cargo-insta 1.49.0` | `.snap` 快照 + `INSTA_UPDATE=no` + `cargo insta test --unreferenced=reject`；`.snap.new` 不入仓 | 14、12、20 | I0 | Apache-2.0 | 不 snapshot 时间/路径噪声；只对文本/摘要 JSON |
+| DT-03 | `proptest 1.12.0`（+`proptest-derive 0.9.0`） | 属性 + shrink；提交小样本、夜间大样本；`proptest-regressions/` 入仓 | 14、12、09 | I1 | MIT OR Apache-2.0 | 运行时长；策略必须避免无限收缩 |
+| DT-04 | `proptest-state-machine 0.9.0` | 操作序列 + 不变量：`Table`、存档迁移、命令队列交错 | 14、12 | I1、I4 | MIT OR Apache-2.0 | 需写 reference model；学习成本 |
+| DT-05 | `cargo-fuzz 0.13.2` + `libfuzzer-sys 0.4.13` + `arbitrary 1.5.0` | 解析器/迁移器 fuzz（RON、存档 TOC、回放头）；`tmin/cmin` 最小化 | 14、12、20 | I2、I4（夜间 ubuntu） | MIT OR Apache-2.0 + NCSA | **Windows 不支持**（README 实证）；需 nightly；语料体积控制 |
+| DT-06 | fuzz 语料治理 | 最小种子语料回归进 PR 单测；崩溃样本 `tmin` 后入 `tests/fixtures/fuzz/` | 14 | I2、I4 | — | 语料腐化/重复；每目标 `timeout-minutes: 10` |
+| DT-07 | `cargo-mutants 27.1.0` | PR `--in-diff` 增量 + 夜间全量（`--in-place -vV`）；GitHub annotations；上传 `mutants.out` | 14 | I1 后夜间 | MIT | 慢、需超时；仅内核 crate；不作硬数字门禁 |
+| DT-08 | 不采用 `quickcheck` / `afl` / `honggfuzz` | proptest 已覆盖；cargo-fuzz 足够 | 14 | — | — | 减少依赖面 |
+| DT-09 | `turmoil 0.7.2` **模式移植**（不依赖） | 单线程确定性世界 + 种子化故障（延迟/丢包/分区/崩溃/撕裂写）+ `hold/release` 检视在途消息 | 14、12 | I4（`wb_headless fault/chaos`） | MIT（只参考） | 绑定 tokio；不引入异步运行时；模式自研 |
+| DT-10 | 不采用 `madsim 0.2.34` | `--cfg madsim` 全局替换 tokio/tonic 依赖图 | 14 | — | Apache-2.0 | 侵入大、无 tokio 主路径；只引思路 |
+| DT-11 | `loom 0.7.3`（`cfg(loom)` 条件依赖） | 穷举并发交错；仅自研小同步原语（≤百行） | 14、13 | I3 可选夜间 | MIT | 不支持 `SeqCst` 访存/load buffering；**不能**用于 rayon 并行段 |
+| DT-12 | `shuttle 0.9.12`（备选） | 随机化并发测试（PCT），可扩展更大用例 | 14 | 可选夜间 | Apache-2.0 | 非 sound；不与 loom 并用；不进提交级 |
+| DT-13 | 自研确定性测试模式（SyncTest 式） | 双 `World` 逐 tick 对照 + 8 阶段 checksum + 每 200 tick 全 `world_hash` + D1–D9 | 12、14 | I3、I4 | 自研 | 覆盖不足会漏（配 DT-15 陷阱清单）；性能开销需预算 |
+| DT-14 | `tickwise 0.2.2` **模式借鉴**（不依赖） | 两遍法：轻哈希每 tick → `compare` 首分歧 tick → 重放 dump → 字段级 `diff`（Structural/Exact/SubEpsilonFloat）；dump_interval；退出码 0/1/2 | 12、14、26 | I4 | MIT OR Apache-2.0（只参考） | pre-1.0、下载 109；只移植设计 |
+| DT-15 | GGRS 0.13.0 / bevy_ggrs 0.22.0 **规范借鉴** | `SyncTest`（重演 K 帧 + checksum 注册 + `SyncTestMismatch`）、`DesyncDetection::On{interval}`、8 条 rollback 陷阱→本项目检查表 | 12、14 | I3 | MIT OR Apache-2.0（只参考） | bevy_ggrs 0.22 只到 Bevy 0.19（0.20 需 main）；不引入 |
+| DT-16 | 不采用 `backroll`/`naia`/`bevy_replicon`/`lightyear`/`bevy_save` | 联机复制/回滚/保存框架；仅借鉴“协议哈希不匹配拒载”等 | 12、26 | — | ISC / MIT-Apache | 不在 I1–I6 范围；依赖重、版本绑 Bevy |
+| DT-17 | 哈希三段式：`blake3 1.8.9` + XXH3（`twox-hash 2.1.5` MIT 或 `xxhash-rust 0.8.21` BSL-1.0）+ `crc32fast 1.5.6` | 全文件/段 blake3；每 tick 轻哈希；段 CRC32；轻哈希不用于防篡改 | 12、13 | I1、I4 | CC0/Apache；MIT 或 BSL-1.0；MIT/Apache | 轻哈希必须固定顺序、无指针/无随机种子；选 BSL-1.0 需 deny 白名单 |
+| DT-18 | 淘汰 FNV-1a（`fnv 1.0.7`） | 2020 后未发版；原型实测 5.52 ms/5.6 MB 占编码 80%；雪崩弱、抗碰撞弱 | 12 | I1 | Apache-2.0 / MIT | 禁止用于 `file_hash`/段哈希/`world_hash` 聚合；哈希表内部可另用固定种子 `rustc-hash`/`foldhash` |
+| DT-19 | RNG：自研 SplitMix64/PCG32 + dev 对拍 `rand_pcg 0.10.3`/`rand_chacha 0.10.0`/`rand_xoshiro 0.8.2`；视图可用 `bevy_rand 0.16.0` | 参考向量 + 同键同值属性；`SaltTag` 隔离系统/视图/音频 | 12、14 | I1 | MIT OR Apache-2.0 | 禁 `StdRng`/`SmallRng`/`thread_rng`/`getrandom` 进内核；rand 0.9/0.10 有 value-breaking |
+| DT-20 | 内存：自研 `Counting` allocator（门禁）+ `memory-stats 1.2.0`（报告 `peak_mib`，Windows=Working Set）+ `dhat 0.3.3`（夜间剖析） | `alloc_per_step.p95==0`；RSS 分项；dhat 找热点 | 13、14 | I0、I1 | 自研；MIT/Apache；MIT/Apache | dhat 作者自述实验性，不进 CI 门禁；dhat 与 Counting 不同时启用 |
+| DT-21 | `criterion 0.8.2`（正式）+ `divan 0.1.21`（迭代） | criterion 基线/HTML；divan `bench_local`/`with_inputs` 快筛；不混口径 | 13 | I1 | Apache-2.0 OR MIT；MIT OR Apache-2.0 | CI runner 噪声大；divan 不作门禁；基准文件/基线目录入仓 |
+| DT-22 | `gungraun 0.20.1` 取代 EOL 的 `iai-callgrind 0.16.2` | Valgrind 指令数/估计周期，机器无关；Linux `x86_64-unknown-linux-gnu`；夜间可选 | 13、14 | 夜间 ubuntu | Apache-2.0 OR MIT | 需 valgrind；仅小函数；更新 DEMO/X-SF 中的旧名 |
+| DT-23 | 剖析：`samply 0.13.1`（Windows 首选）+ `puffin 0.20.0`/`puffin_egui 0.30.0`（dev 面板/阶段瀑布）+ `tracy-client 0.19.1`（备选）+ `tracing-chrome 0.7.2` | 采样/帧内/轨迹三类分离；CI 不跑剖析 | 13 | 开发期（I3/I5） | MIT OR Apache-2.0 等 | 不要同时埋 tracing-chrome + tracy + puffin；tracy/flamegraph 平台限制 |
+| DT-24 | Bevy 0.20.1 feature 策略 | `default-features=false` 精选；**去 `audio`**；`dev`/`dev_panel`/`file_watcher` 不进 release；`bevy_ci_testing` 独立 feature | 02、10、17 | I5 | MIT OR Apache-2.0 | feature 名随版本变；I5 原型 `cargo tree` 实测锁定 |
+| DT-25 | 内置 `bevy_ci_testing`（RON：`fixed_frame_time` + 按帧事件 `Screenshot`/`NamedScreenshot`/`ScreenshotAndExit`/`AppExit`/`Custom`）+ `Screenshot::primary_window()`/`save_to_disk` | 零自研实现固定帧时长 + 命名截图 + 退出；`Custom(String)` 驱动场景 | 10、14 | I5 | MIT OR Apache-2.0 | 仅整窗截图；输出 `./screenshot-*.png`；需额外等待资产/管线就绪帧 |
+| DT-26 | 截图三层：像素级严格（自研 `image`/`png` diff + 首差异坐标 + diff PNG）+ 摘要 JSON `insta` 快照 + 诊断（`dify 0.8.0` CLI、`image-compare 0.5.0` 库，非阻塞） | B10 逐像素一致；记录尺寸/哈希/bbox；`manifest.json` 记渲染器与软件标记 | 14、26 | I5 | MIT / MIT | 软/硬渲染不可混比；同 runner 同镜像；PNG 工件 `retention-days` 短 |
+| DT-27 | 不采用 `dssim 3.5.1`（AGPL-3.0）/`pixelmatch 0.1.0`（2021 停更） | 许可证与维护风险 | 14 | — | — | deny.toml ban AGPL |
+| DT-28 | 截图驱动：`harness = false` 测试 + `cargo test --test screenshots`；或 `libtest-mimic` 实现 nextest 接口 | Bevy App 不在 libtest 线程跑；nextest 可运行自定义 harness（需 `--list/--exact`） | 14 | I5 | MIT/Apache（libtest-mimic `[待验证]`） | nextest 接口不完整会导致漏测；CI 两个入口择一并写清 |
+| DT-29 | 借鉴 `bevy_headless_test 0.2.0` 模式（不依赖） | 系统歧义检测 + allow-list；确定性时间 1/64 s；`step_n`；消息/状态断言；UI 文本回读 | 14 | I5 | MIT OR Apache-2.0（只参考） | ★1、0.x；自研 ~100 行 |
+| DT-30 | 借鉴 `bevy_birdwatch 0.1.0` 与 `bevy_mod_screenshot_test 0.3.0` 模式（不依赖） | 无窗口/离屏相机/同步管线编译；`expected/` 目录 + 任务序列 + `await_assets` + `sleep(n)` + `validate()` | 14、10 | I5 | MIT OR Apache-2.0；Apache-2.0（只参考） | 极新（★0/★1）；只取工作流 |
+| DT-31 | 借鉴 `bevy_playtest 0.40.0` 模式（不依赖） | 确定性 bot + oracles（NaN/越界/软锁/panic/日志/不变量）+ 同 seed 指纹重放即确定性检测；`playtest` feature 零发布开销 | 14、26 | I5/I6 | MIT OR Apache-2.0（只参考） | ★2、0.x；用其 oracle 清单完善 §5.3 smoke 守则 |
+| DT-32 | `dev_panel`：`bevy_egui 0.43.2` + `bevy-inspector-egui 0.38.0` + `puffin_egui 0.30.0`（+ 内置 `bevy_gizmos`） | 世界/资源检视、帧时间/阶段瀑布、模拟控制（暂停/单步/倍速/`world_hash` 显示） | 11、14 | I5 | MIT；MIT OR Apache-2.0 | 仅 dev feature；增加编译时间；不作为验收证据 |
+| DT-33 | 热重载边界（`file_watcher` + `AssetPlugin.watch_for_changes_override`） | 仅视图资产热重载；内容 RON 不热进模拟（重启/重建世界）；测试构建强制关 | 10、13、17 | I5 | MIT OR Apache-2.0 | 防止 `data_hash`/回放漂移；发布关闭 `file_watcher` |
+| DT-34 | 不依赖 `bevy_ecs_tilemap 0.20.0`（仅对照） | tile-per-entity 模型对 1024²/2048² 不可行；借鉴 chunk mesh/脏 chunk 更新/GPU 动画/稀疏层 | 10 | I5 | MIT（只参考） | 自研 chunked tile layer + B1/B4 基准 |
+| DT-35 | 图集离线打包：`texture_packer 0.30.0`（skyline）或 `guillotiere 0.7.0`（atlas allocator）；不用 `rectangle-pack 0.4.2`（停更） | 离线工具产出 `atlas.png` + 清单（rect/pivot/duration/event）+ 内容哈希入清单；CI 校验清单一致 | 25、10 | I5/R4 | MIT；MIT OR Apache-2.0 | 锁版本；输入排序固定保证确定性；构建期工具不进运行时 |
+| DT-36 | 像素相机自研（参考 `bevy_pixcam 0.20.1`/`bevy_smooth_pixel_camera 0.6.0`/`bevy_modern_pixel_camera 0.6.0`；不用停更的 `bevy_pixel_camera 0.13.0`） | 视口缩放 + 像素吸附 + 取整；nearest + 防渗色；像素断言单测（[X-RA] §2.2/§9.7） | 10 | I5 | MIT / MIT-Apache（只参考） | `bevy_pixcam` 0.20.1 的 crates `default_version` 仍为 0.19.1（锁 `=0.20.1` `[待验证]`） |
+| DT-37 | `ron = "=0.12.3"` 统一（从原型 0.8.1 升级）；扩展显式配置（`implicit_some` 等）；避免 `#[serde(flatten)]`/untagged 主结构 | 0.9 格式变更/0.11 `SpannedError` 结构/0.12 移除 `Base64Error` 逐条核对；错误含 span 行列 | 02、13、20 | I2 | MIT OR Apache-2.0 | 升级清单；扩展 API 名 `[待验证]`（`ron::Options`） |
+| DT-38 | serde 校验栈：`#[serde(deny_unknown_fields)]`（纯结构）+ `serde_ignored 0.1.14`（未读字段审计）+ `serde_path_to_error 0.1.20`（字段路径） | 未知字段/保留字段分级报告；所有反序列化错误带“文件+行列+字段路径” | 20、13 | I2 | MIT OR Apache-2.0 | 二者不混用；flatten 与 deny_unknown_fields 不兼容 |
+| DT-39 | `schemars 1.2.3` + `jsonschema 0.66.1` | Rust 类型导出 JSON Schema（文档/编辑器/Mod 作者）；jsonschema 只校验 JSON 侧（scenario/manifest/bench 报告）；`insta` 锁 schema 防漂移 | 14、20 | I2、I4 | MIT / MIT | 不用于 RON 校验；两份 schema 漂移需测试锁 |
+| DT-40 | 数据迁移模式：显式 `migrate()` 链 + `schema_version` + `insta` 旧档夹具 + `proptest` 往返；不采用 `valico 4.0.0` | 每步纯函数、幂等、记 `Assumption`；未知版本拒载；`migrate --dry-run` | 12 | I4 | 自研 | `serde(default)` 不当迁移；不可逆字段显式声明 |
+| DT-41 | WASM mod 运行时 **deferred**（I-01 裁决 B）；重访选型：`wasmtime` LTS **48.0.11**（月度发布、每 12 版 LTS 支持 24 个月）或 `wasmi 2.0.6`（确定性解释 + fuel + 无 JIT + 审计）；`wit-bindgen 0.64.1`；`extism 1.42.0`（可选）；不用 `wasmer 7.6.0`/`cargo-component 0.21.1` | 重访验收：跨引擎浮点/NaN 确定性、燃料计入 tick 预算与熔断、模块状态入段 20 与 `mod_hash` | 13、23 | 重访触发 | Apache-2.0 WITH LLVM-exception；MIT/Apache-2.0；BSD-3-Clause | 不建 `wb_script`、不公开 ABI；wasmi 2.0.0–2.0.2 曾 yanked 须锁 `=2.0.6` |
+| DT-42 | 音频：维持 `bevy_kira_audio 0.27.1`（`kira 0.12`，关闭 Bevy `audio`；可评估关 `spatial` 减少依赖）；`bevy_audio 0.20.1` 仅备选；资产来源 Kenney（CC0）、Freesound（CC0/CC-BY；禁 CC-BY-NC 与 Sampling+）、OpenGameArt/itch（逐条）、jsfxr（原创合成）、OFL 字体（Noto/霞鹜文楷等） | 与 `AUDIO_PLAN.md` 一致：`audio.lock.json`、`--audio-null` JSONL 断言、`audio_hash` 不进 `world_hash`/回放 | 10、25 | I5/I6 | MIT OR Apache-2.0；CC0/OFL | 不在本报告重复清单；音频不参与确定性 |
+| DT-43 | CI Action：`Swatinem/rust-cache@v2`（先 toolchain 后 cache；`save-if` 仅 main）+ `taiki-e/install-action@v2`（checksum 开；`tool@version`）+ `actions/upload-artifact@v4+`（`if-no-files-found: error`、`retention-days`、`compression-level`）+ `dtolnay/rust-toolchain` | 版本钉死；工件名含矩阵维度；失败上传 `.snap.new`/JUnit/diff | 14、CI | I0 | MIT/Apache 等（`[待验证]` 各 Action 许可） | Windows 14 GB 盘与缓存体积；v3 已退役 |
+| DT-44 | 依赖治理：`cargo-deny 0.22.3`（advisories/bans/licenses/sources；白名单含 BSL-1.0/NCSA/CC0-1.0/Apache-LLVM；ban AGPL/CDDL）+ `cargo-audit 0.23.0` + `cargo-machete 0.10.1`（稳定）+ `cargo-udeps 0.1.61`（仅夜间 nightly） | `deny.toml` 的 bans 与 `cargo tree` 禁止边脚本（GATE-02/13）双保险 | 14、CI | I0 | MIT OR Apache-2.0 / Apache-2.0 OR MIT / MIT | 白名单每个新依赖评审；cargo-deny MSRV 1.95 |
+| DT-45 | `cargo-llvm-cov 0.9.4`（`--nextest`；html/lcov/cobertura/json） | 夜间产出报告，人工找“整块未测模块”；不设百分比门槛 | 14 | 夜间 | Apache-2.0 OR MIT | 覆盖率≠测试有效性（与 DT-07 互补） |
+| DT-46 | `cargo-semver-checks 0.52.0`（仅对外发布 crate；`--baseline-rev` 等）+ `cargo-hack 0.6.48`（可选 feature 组合） | 发布前检查 API 破坏；rustdoc JSON 绑定 stable 版本 | CI、发布 | 发布前 | Apache-2.0 OR MIT | 内部 0.x crate 不阻断；工具随 Rust 升级更新 |
+| DT-47 | 测试辅助：`rstest 0.29.1`（fixture/参数化）+ `assert_cmd 2.2.2` + `predicates 3.1.4`（CLI 退出码/输出）+ `trybuild 1.0.128`（编译失败 UI 测试：如“wb_script 不存在/禁止依赖边”）+ `pretty_assertions 1.4.1` | `wb_headless` 子命令行为测试、禁止项编译期断言、可读 diff | 14 | I0–I4 | MIT OR Apache-2.0 / MIT | 编译时间；trybuild 快照随 rustc 版本可能变（钉 toolchain） |
+| DT-48 | Windows runner 约束：4C/16GB/14GB SSD；`.gitattributes`（LF/binary）；短路径；`CARGO_PROFILE_*_DEBUG` 缩减；Defender 排除（本地）；`timeout-minutes` | 主 CI ubuntu、Windows 跑编译+测试+截图子集；fuzz/gungraun 只在 ubuntu | CI | I0 | — | 软件渲染可用性 `[待验证]`；私有仓库计费 `[待验证]` |
+| DT-49 | 自研回放/分叉诊断工具链：`wb_headless replay --verify/--synctest/--diff/--dump-at` + `fault/chaos`；失败保留两份存档与复现命令 | 首分歧即停 + 字段级 diff + 退出码 0/1/2 + `manifest.json` | 12、14、26 | I4 | 自研 | 与 DT-13/DT-14 配套；闭区间修复后加回归夹具 |
+| DT-50 | 基准口径纪律：`wb_headless bench --json`（端到端、机器相关）/ `criterion`（微基准）/ `gungraun`（指令数，机器无关）三口径分离；CI runner 数字不作 4 ms 预算验收 | 预算数字只在开发机/自托管机产出并登记 EV-P；CI 只做退化检测与报告字段校验 | 13、14 | I1–I4 | — | 混口径是过去项目最常见的“假退化/假达标”来源 |
+
+### 9.3 对现有种子文档的修改建议（供主进程/各 owner 合入）
+
+1. **`DEMO_VALIDATION_PLAN.md`**
+   - §1.1 T7 行与 §1.2：`iai-callgrind 0.16.2` → **`gungraun 0.20.1`**（iai-callgrind 已 EOL，docs.rs 原文“does not receive any updates or fixes anymore”；自 0.17.0 起由 gungraun 接续）；补充“仅 Linux/Valgrind”。
+   - §1.1/§1.2：把 `cargo-nextest 0.9.154` 从“可选但不作依赖”升为**首选运行器**（CI 用 `cargo nextest run --workspace`，`cargo test` 作兜底；`harness=false` 测试二进制需实现 nextest 接口或用 `cargo test --test`）；补 `cargo-mutants 27.1.0`（夜间/PR 增量）、`cargo-fuzz 0.13.2`（仅 ubuntu nightly）、`dify 0.8.0`/`image-compare 0.5.0`（诊断，非阻塞）。
+   - §1.2 快照口径：明确 `INSTA_UPDATE=no` 与 `cargo insta test --unreferenced=reject`；`.snap.new` 不入仓；不要快照时间/路径数字。
+   - §1.3 CI 表：新增 `fmt-clippy`（已有）、`ci-gates`（`cargo deny check` + `cargo audit` + `cargo machete` + `cargo tree` 禁止边）、`test-windows`；注明 GitHub 公共仓库 runner 为 4C/16GB/14GB 盘、Windows 磁盘与软件渲染限制；截图 job 注明“同一渲染器/镜像/缩放，否则只作 L2 报告”。
+   - §4.3/§8.2：回放头可增 `engine_version`/`mod_hash`（若重访 WASM）；`MetricsReport` 增加 `renderer_adapter`（或并入 `host.renderer`）与 `renderer_software`（已有 `software_renderer`）；`peak_mib` 口径注明“Windows Working Set”。
+2. **`CONTRACTS-R0.md`**
+   - §3.1 crate 依赖契约：增加 **dev-dependencies 白名单**（proptest/proptest-state-machine/insta/criterion/divan/rand_pcg/rand_chacha/rand_xoshiro/rstest/assert_cmd/predicates/trybuild/pretty_assertions/arbitrary/cargo-fuzz 的 libfuzzer-sys/loom（cfg(loom)）/dhat（可选）/memory-stats）与**禁止进入内核 `[dependencies]` 的 crate 清单**（tokio、turmoil、madsim、shuttle、loom 非 cfg、ggrs、bevy_ggrs、backroll、naia、bevy_replicon、lightyear、bevy*、bevy_egui、bevy-inspector-egui、bevy_kira_audio/kira/rodio、wasmtime、wasmi、extism、wasmer、jsonschema/schemars 如不选、dhat、memory-stats（若只放 wb_headless 则可））。
+   - §4.6 硬门禁：新增 **`C-04/GATE-16` 工具链与 CI 门禁版本锁定**（`rust-toolchain.toml`=1.100.1；`Cargo.lock` 入仓；`ron =0.12.3`；`INSTA_UPDATE=no`；`cargo deny`/`audit` 绿；发布构建不含 `dev`/`dev_panel`/`file_watcher`/`audio`；`cargo tree` 无禁止边），并给 GATE-03/05/12/15 补“验证命令”列（`wb_headless replay --verify …`、`wb_headless bench --json …`、`wb_app --screenshot …`）。
+   - §4.6 GATE-12：明确 B10“逐像素一致”的判定=RGBA8 逐像素相等（尺寸不同直接失败），要求 `manifest.json` 记录渲染器/软件标记/缩放/`git_sha`/`data_hash`；B11 像素吸附断言按 [X-RA] §9.7。
+3. **`PERF_BUDGET.md`**
+   - §1.2/§6.2：补一条“CI 基准纪律”：GitHub 托管 runner（4C/16GB/14GB）与开发机（i7-12700H/20T）不可比；CI 仅做同 runner 历史退化（>10%）与报告字段校验；`gungraun` 指令计数作为可选机器无关信号；剖析工具（samply/puffin/dhat）不产生预算数字。
+   - §2.4/§6.5：EV-P 台账若后续加入 gungraun/criterion 实测，再申请新号（EV-P29+），**不要**把工具版本或 runner 规格写成 EV-P；`peak_mib` 的 Windows Working Set 口径注明。
+   - §3.4/§5：渲染线程/阶段预算中，若启用逐 tick 轻哈希（`--verify` 模式），其开销单独列行（预算建议 ≤0.05 ms/tick @1024²，`[待验证]`）。
+4. **`IMPLEMENTATION_PHASE_PLAN.md`**
+   - §三“首批任务”：新增 `impl-I0-ci`（CI workflow 骨架、`deny.toml`、`.gitattributes`、`rust-toolchain.toml`、`scripts/ci/check_bench_report.*`、`cargo tree` 禁止边脚本）与 `impl-I0-testkit`（`tests/common`：固定种子、临时目录、`INSTA_UPDATE=no` 提示、双世界夹具骨架）。
+   - I1 验收补：`proptest`/`insta`/`criterion`/`divan` 骨架 + `Counting` allocator + RNG 参考向量；I2 补 `ron 0.12.3` + `serde_ignored`/`serde_path_to_error` + fuzz 目标；I3 补双世界 synctest + `fault --all`；I4 补 `replay --verify/--diff/--dump-at` + 存档 fuzz；I5 补 `wb_app --screenshot` + `bevy_ci_testing` 冒烟 + `dev_panel` feature 门控；I6 补夜间全套（mutants/fuzz/gungraun/72 截图/llvm-cov）。
+   - §二 I5 行：注明“Bevy 0.20.1 `default-features=false`、去 `audio`、`dev_panel` 默认关；`bevy_ggrs` 不引入（0.22 仅到 Bevy 0.19）”。
+5. **`ext-research-sim-foundations.md`（勘误，不必重写）**
+   - §1.2/§9.1 “`iai-callgrind 0.16.2`” → `gungraun 0.20.1`（EX-… 说明）；§6.3/§9 可补一句 `rand_pcg 0.10.3`/`rand_xoshiro 0.8.2` 仍可作为 dev 参考向量（已一致）。
+6. **`SHARED_CONTEXT.md`**：在技术栈条目下加一行“测试/基准/CI 工具栈见 `ext-research-deterministic-testing-tooling.md` §0.3；`iai-callgrind` 已 EOL→`gungraun`；`ron` 统一 0.12.3；Bevy 0.20.1 无 `audio` feature、无 `dev` 进 release”。
+
+### 9.4 主要风险与缓解
+
+| 风险 | 触发条件 | 影响 | 缓解 |
+|---|---|---|---|
+| 外部测试 crate 版本漂移（0.x 新 crate） | 误依赖 `bevy_playtest`/`bevy_birdwatch`/`tickwise` | API 月变、维护中断 | 本文统一“只借鉴不依赖”；确需引入时钉 `=x.y.z` 并限制在 dev |
+| 截图 flaky（软/硬渲染、窗口/DPI、字体） | 跨机器/跨镜像比对 | 假红/假绿 | 同 runner 同镜像；`manifest.json` 记录渲染器与软件标记；跨平台只作 L2；固定 `Msaa::Off`/`Tonemapping`/缩放/等待条件 |
+| 基准噪声导致假退化 | GitHub runner 共享、CPU 节流 | 误阻断或误判达标 | 三口径分离；CI 仅同 runner 历史对比 + 字段校验；预算数字只在开发机/自托管机登记 |
+| `harness = false` 测试被 nextest 漏跑 | CI 只用 nextest | 截图测试形同虚设 | 用 `libtest-mimic` 或独立 `cargo test --test screenshots` step；CI 校验测试计数/报告存在 |
+| fuzz 只在 Linux | Windows 开发机无法本地 fuzz | 解析器 bug 漏到 CI | 种子语料回归进 PR 单测；proptest 本地同分布；夜间 ubuntu fuzz 固定时长 |
+| Windows 14 GB 磁盘耗尽 | Bevy 全量编译 + 多 profile + 缓存 | job 失败 | 单 job 单任务；`*_DEBUG` 缩减；release only；清理；监控磁盘 |
+| 许可证误入（AGPL/CDDL/BSL） | dev 传递依赖拉入 `dssim`/`inferno` 等 | 合规风险 | `cargo-deny` 白名单 + bans；`xxhash-rust` 若用需显式白名单 BSL-1.0，或改用 `twox-hash` |
+| `ron` 0.8.1→0.12.3 升级回归 | 原型的 parser/快照依赖旧行为 | 解析/诊断行为变化 | 逐条对照 CHANGELOG；用 insta 快照锁错误文本；`Options` 显式扩展；I2 首个任务 |
+| `bevy_ggrs` 兼容幻觉 | 以为 0.22 支持 Bevy 0.20 | 尝试联机时返工 | README 矩阵已实证：0.20 需 main；本项目不引入 |
+| WASM 重访的确定性陷阱 | 未来直接上 wasmtime/wasmi | 跨引擎/跨平台分歧、存档爆炸 | 维持 deferred；重访前做跨引擎确定性/燃料/存档三项原型 |
+| 变异/覆盖率被当 KPI | 用得分卡门禁 | 刷数字、耗 CI | 只作诊断/盲区清单；不设百分比门槛（与 14 章一致） |
+| `memory-stats`/`dhat` 停更 | 新工具链/平台不兼容 | 报告字段缺失 | API 极小、封装在 `wb_headless` 一处，失败时降级为内部计量；dhat 仅可选 feature |
+
+---
+
+## 10. 开放问题（Q-DT-01 … Q-DT-12）
+
+1. **Q-DT-01（测试运行器口径）**：是否将 `cargo-nextest` 定为 CI 唯一运行器（发布前保留一次 `cargo test --workspace` 全量含 doctest/`harness=false` 兜底）？还是提交级双跑（耗时翻倍）？建议：PR 用 nextest，`cargo test --test screenshots` 单独 step，发布前跑一次 `cargo test`。
+2. **Q-DT-02（gungraun 门禁）**：`gungraun 0.20.1` 是否进入夜间门禁（需在 ubuntu runner 安装 valgrind，并决定基线文件存放方式）？还是仅作为本地/里程碑用的可选信号？建议：先本地/里程碑试 2 周，再决定是否夜间阻断。
+3. **Q-DT-03（截图 runner 与软件渲染）**：截图子集/全矩阵用 `windows-latest` 还是 `ubuntu-latest`（lavapipe）？或申请自托管机器？无 GPU runner 上 wgpu 软件适配器哪个可用、是否与本地 Windows 截图逐像素一致，需要 I5 实测。
+4. **Q-DT-04（`dev_panel` 依赖）**：是否允许 `dev_panel` feature 引入 `bevy_egui`/`bevy-inspector-egui`/`puffin_egui`（开发构建编译时间增加）？还是只保留自研只读调试文本面板？建议：允许，但默认关、仅开发构建。
+5. **Q-DT-05（xxhash 许可证）**：轻哈希选 `twox-hash 2.1.5`（MIT）还是 `xxhash-rust 0.8.21`（BSL-1.0，需 deny 白名单放行）？建议：`twox-hash`，保持许可栈简单。
+6. **Q-DT-06（逐 tick 轻哈希是否常开）**：`--verify` 模式下逐 tick 轻哈希的预算上限（建议 ≤0.05 ms/tick @1024²）是否可接受？正常模式是否只每 200 tick 全哈希？需 I3/I4 实测后定。
+7. **Q-DT-07（夜间窗口是否够）**：每晚 4 h 内要装下：proptest 大样本 + 3–4 个 fuzz 目标×5 min + mutants（全量或增量）+ 72 截图 + longrun 40,000 tick×3 + 跨平台 L2 + gungraun + llvm-cov。是否需要把 mutants/fuzz 降为每周、或加自托管 runner？建议：I6 前实测一次总耗时再分配。
+8. **Q-DT-08（schemars/jsonschema 是否引入）**：维护 Rust 类型 + 导出 JSON Schema 两份产物是否值得？还是只保留 Rust 类型 + `serde_ignored` 审计？若引入，`schema/*.json` 的 owner 与漂移检查由谁负责（20 章/14 章）？建议：I2 只上 `serde_ignored`+`serde_path_to_error`；schemars/jsonschema 推迟到有外部 Mod 作者/编辑器需求时。
+9. **Q-DT-09（`harness=false` 截图测试接 nextest 还是独立 step）**：用 `libtest-mimic` 写 nextest 兼容 harness，还是保留 `cargo test --test screenshots -- --nocapture` 独立 CI step？建议：先独立 step（简单可靠），若 nextest 报告统一性重要再接 `libtest-mimic`。
+10. **Q-DT-10（`deny.toml` bans 是否列入未来 crate）**：是否用 `cargo-deny` bans 禁止 `wasmtime`/`wasmi`/`extism`/`ggrs`/`bevy_ggrs`/`turmoil`/`madsim` 等（防误引入）？还是只靠 `cargo tree` 脚本（GATE-02/13）？建议：两者都做（bans 防依赖树；tree 脚本防 workspace 路径依赖）。
+11. **Q-DT-11（RON 扩展配置方式）**：`implicit_some` 等扩展用文件头 `#![enable(...)]` 还是统一 `ron::Options::with_default_extension(...)`？是否允许 `unwrap_newtypes`？建议：统一 `Options`（单点配置、无文件遗忘）；不启用 `unwrap_newtypes`（降低歧义）。
+12. **Q-DT-12（跨平台像素一致性的等级）**：是否正式把“跨平台逐像素一致（种子 65537 等）”降为 L2 仅夜间报告、不阻断发布（与 14 章 D-02 一致）？若产品要求跨平台截图一致，需要固定软件渲染与完全相同的资产/驱动，成本很高。建议：采用 L2；发布前给结论（通过或差距说明）。
+
+---
+
+## 11. 来源与证据锚点
+
+- **来源台账**：`web_refs/ext-dettest/SOURCES.md`（按 9 节组织：确定性模拟/属性模糊快照变异/RNG 哈希、回放锁步、Bevy 与测试辅助、性能内存、内容/WASM、音频、CI；每条含 URL、版本、许可证、活跃度、关键摘录；文末列出 8 项未能核实事宜）。
+- **原始抓取**：`web_refs/ext-dettest/raw/*.json`（158 个 crate）、`raw/_summary.txt`、`raw/gh_meta.json`（65 仓库）、`raw/atoms/*.atom`、`pages/*`（69 份）、`_scripts/{fetch_crates,search_crates,fetch_gh,fetch_pages}.py`。
+- **关键外部锚点（节选，均 2026-12-17 访问）**：
+  - `pages/bevy_0_20_1_Cargo.toml`（default/dev/bevy_ci_testing/file_watcher feature）；`pages/bevy_0_20_1_ci_testing_config.rs`、`pages/bevy_0_20_1_ci_testing_systems.rs`（CiTestingConfig/事件/Screenshot API；与 main 版本 `diff` 相同）；`pages/bevy_0_20_1_asset_lib.rs`（`watch_for_changes_override`）。
+  - `pages/bevy_ggrs_README.md`（兼容矩阵：0.20→main、0.19→0.22）、`pages/bevy_ggrs_pitfalls.md`、`pages/bevy_ggrs_debugging_desyncs.md`。
+  - `pages/tickwise_README.md`（两遍法/20ns/退出码/差异分类）、`pages/bevy_playtest_README.md`、`pages/bevy_headless_test_README.md`、`pages/bevy_birdwatch_README.md`、`pages/bevy_mod_screenshot_test_README.md`。
+  - `pages/turmoil_README.md`、`pages/turmoil_lib.rs`、`pages/madsim_README.md`、`pages/shuttle_README.md`、`pages/loom_README.md`。
+  - `pages/cargo_mutants_README.md` + mutants.rs/ci.html（WebFetch）、`pages/cargo_fuzz_README.md`、`pages/insta_README.md` + insta.rs/docs/advanced（WebFetch）、`pages/nextest_README.md` + nexte.st/docs/design/custom-test-harnesses（WebFetch）。
+  - `pages/ron_CHANGELOG.md`、`pages/ron_README.md`、`pages/jsonschema_README.md`、`pages/wasmtime_README.md` + docs.wasmtime.dev/stability-release.html（WebFetch）、`pages/wasmi_README.md`、`pages/wit_bindgen_README.md`、`pages/extism_README.md`。
+  - `pages/gungraun_README.md` + docs.rs/iai-callgrind（WebFetch，EOL 声明）、`pages/dhat_README.md`、`pages/memory_stats_README.md`、`pages/puffin_README.md`、`pages/samply_README.md`、`pages/criterion_README.md`、`pages/divan_README.md`。
+  - `pages/rust_cache_README.md`、`pages/install_action_README.md`、`pages/upload_artifact_README.md`、`pages/actions_cache_README.md`、`pages/cargo_deny_README.md`、`pages/cargo_audit_README.md`、`pages/cargo_semver_checks_README.md`、`pages/cargo_llvm_cov_README.md`、`pages/cargo_machete_README.md`、`pages/cargo_udeps_README.md`。
+  - GitHub 托管 runner 规格：docs.github.com/en/actions/reference/runners/github-hosted-runners（WebFetch）；Kenney：kenney.nl/support；Freesound：freesound.org/help/faq/（均 WebFetch）。
+- **内部锚点**：`synthesis/blueprint/IMPLEMENTATION_PHASE_PLAN.md`（I0–I6、crate 规划、质量门）；`CONTRACTS-R0.md` §3.1（crate 契约）、§4.2/§4.6（预算与 GATE-01…15）、§4.7（降级顺序）；`PERF_BUDGET.md` §0–§3、§6.5；`DEMO_VALIDATION_PLAN.md` §1（T0–T9、工具版本、CI 门禁）、§4（确定性回归）、§5（内容/平衡验证）、§8（输出 schema）；`AUDIO_PLAN.md` §0–§1、§6、§10；`ext-research-sim-foundations.md` §1.2/§6.3/§9/§10；`ext-research-rendering-animation.md` §1.2/§2.2/§3.2/§4.1/§7/§9.7；INBOX 2026-12-18T00:45（content-schema 原型：ron 0.8.1、管线耗时、未读字段）；INBOX 2026-12-17T23:10（专题 13：WASM deferred、段 20 `mod_data`）。
+
+### 11.1 置信度与未验证清单（汇总）
+
+| 事项 | 状态 | 建议验证动作 |
+|---|---|---|
+| 所有 crate 版本/日期/许可证/MSRV/下载量 | `[实证]`（crates.io API 2026-12-17） | — |
+| 65 仓库 ★/最近提交 | `[实证]`（HTML/atom 2026-12-17） | — |
+| Bevy 0.20.1 `CiTestingConfig`/事件/Screenshot API | `[实证]`（release-0.20.1 源码文件） | I5 原型实跑一次 `ci_testing_config.ron` |
+| `bevy_ggrs` 0.20 需 main | `[实证]`（README 矩阵） | 不引入，无需验证 |
+| iai-callgrind EOL → gungraun | `[实证]`（docs.rs 页面） | 夜间可行性试跑 |
+| 软件渲染在 CI 可用性（lavapipe/WARP） | `[待验证]` | I5 用 ubuntu/windows runner 各跑一次 `wb_app --screenshot` |
+| nextest 对 doctest / 自定义 harness 的细节 | `[待验证]`（自定义 harness 已抓文档；doctest 未确认） | I0 在脚手架仓库跑一次对照 |
+| `taiki-e/install-action` 支持工具列表/各 Action 许可证 | `[待验证]` | 查 README Supported tools / LICENSE |
+| Windows 私有仓库计费倍率、Defender 对编译影响 | `[待验证]` | 查 GitHub Docs / 本地实测 |
+| `ron::Options` 扩展 API 名、`implicit_some` 细节 | `[待验证]` | I2 升级时查 docs.rs 0.12.3 |
+| proptest-regressions 约定、proptest-state-machine API | `[待验证]` | 查 proptest book / crates 文档 |
+| WASM 跨引擎浮点/NaN 确定性、wasmtime/wasmi 状态入档 | `[待验证]` | 重访时做原型（不在 I1–I6） |
+| `bevy_pixcam 0.20.1` 与 Bevy 0.20.1 实际兼容（`default_version` 仍 0.19.1） | `[待验证]` | 仅参考，不依赖；自研相机不受影响 |
+
+---
+
+## 12. 附：抓取复现与文件清单
+
+- 抓取脚本（均走 `http://127.0.0.1:7892` 代理）：
+  - `python -I web_refs/ext-dettest/_scripts/fetch_crates.py <crate...>` → `raw/<crate>.json`；
+  - `python -I web_refs/ext-dettest/_scripts/search_crates.py "<query>" ...` → crates.io 搜索；
+  - `python -I web_refs/ext-dettest/_scripts/fetch_gh.py <owner/repo> ...` → `raw/gh_meta.json` + `raw/atoms/*.atom`；
+  - `python -I web_refs/ext-dettest/_scripts/fetch_pages.py <url> <name> ...` → `pages/<name>`。
+- 规模：`raw/*.json` 158 个 crate；`raw/gh_meta.json` 65 仓库；`raw/atoms/*.atom` 65 份；`pages/*` 69 份；`SOURCES.md` 1 份；本报告 1 份；`ext-research-deterministic-testing-tooling-SUMMARY.md` 1 份。
+- 抓取日期：**2026-12-17**（WebFetch 外部文档同日均在该日完成；`SOURCES.md` §9 列出未核实项）。
+
+**结语（给蓝图的三句话）**：① 测试工具链本身不制造确定性——确定性来自“单线程裁决 + 全序 + 注册表 + 逐字节哈希 + 首分歧即停”，工具只是让破坏确定性的提交在 5 分钟内变红；② 选成熟工具时优先“可删除、可钉版本、许可证干净、平台明确”的（nextest/insta/proptest/cargo-deny/cargo-mutants），对 0.x 新潮 crate（tickwise/bevy_playtest/bevy_birdwatch/bevy_headless_test）只拿模式不拿依赖；③ 所有测量口径（开发机 vs CI runner、端到端 vs 指令数、堆分配 vs RSS）写进文档并禁止混用，否则“预算达标”只是另一种形式的非确定性。

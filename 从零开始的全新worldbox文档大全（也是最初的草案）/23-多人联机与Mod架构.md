@@ -30,7 +30,7 @@
 - 不做脚本化 Mod 运行时：不建 `wb_script` crate、不公开 ABI、蓝图阶段不引入 WASM/Lua/Rhai 运行时；**不把 Lua 写成首选 VM**；不做运行时字节码补丁/Harmony 式拦截/反射读私有成员；**不把 WorldBox 反射 API 当长期契约**。
 - 不做联机大厅/账号/中继/工坊下载实现（P3 可选，只列治理原则与重访触发）。
 
-**阶段定位（01 X8；不进 MUST 主线，〔依据: 01 §5 X8；裁决 D-04；I-01 裁决 B；SHARED_CONTEXT §9 M-05〕）**：
+**阶段定位（01 X8；不进 MUST 主线，[依据: 01 §5 X8；裁决 D-04；I-01 裁决 B；SHARED_CONTEXT §9 M-05]）**：
 
 | 阶段 | 范围 | 承担章 | 当前状态/门禁 |
 |---|---|---|---|
@@ -70,7 +70,7 @@
 ### 1.2 裁决与双方最强论据
 
 - **P0–P1：单机确定性（12 章，必做）**：把 12 章的 D1–D11、`world_hash`、NWRP 回放、`epoch`、命令 `seq` 去重、外部输入录制做扎实；这些是联机的地基，不叫“联机”。
-- **P2 默认路线＝“主机排序的确定性合作锁步”（host-sequenced lockstep）**〔依据: 裁决 D-04；R-MM §0/§2.1.4；专题 14 K1〕：
+- **P2 默认路线＝“主机排序的确定性合作锁步”（host-sequenced lockstep）**[依据: 裁决 D-04；R-MM §0/§2.1.4；专题 14 K1]：
   1. 房主（或可选的 `wb_headless serve` 无头进程）是**排序者**：收集各端 `IntentEnvelope`，做认证/权限/去重/限速/合法性校验，赋 `seq` 与 `commit_tick = max(host.tick + D, min_commit_tick)`（`D` 默认 `2` tick），写命令日志并广播 `CommandBatch`；
   2. 所有端（含房主）在 `commit_tick` 执行同一批命令、跑同一套确定性 `step_world`；
   3. 每 `H` tick（默认 `50`＝5 s@1×）上报 `world_hash` 与 `PartsHash`；失步**只重同步失步端**；
@@ -141,7 +141,7 @@ impl Authority {
 
 ### 2.2 命令模型（意图/命令分离；来源由 `Issuer` 承载）
 
-字段与判别码以〔R0:C-03/TYPE-15/16〕与 12 §5.3 为准（本章不复制 `Command`/`Issuer` 字段定义，只给 23 章新增的负载类与语义）。**注意**：来源（Local/Player/Mod/Narrative/Replay）由 `Issuer` 承载；`CommandKind` 只表示动作/负载种类，`Player(..)`/`Mod(..)`/`Narrative(..)`/`Net(..)` 是**负载类**而非第二套来源（〔R0:C-03/TYPE-15〕注；02 O-02-03；CH-02 D-02-08）。任务卡旧写法 `CommandKind{Player,Mod,Narrative,Net}` 按 R0 v0.2 执行（D-23-02）。
+字段与判别码以〔R0:C-03/TYPE-15/16〕与 12 §5.3 为准（本章不复制 `Command`/`Issuer` 字段定义，只给 23 章新增的负载类与语义）[依据: CONTRACTS-R0 §3.2；12 确定性存档与重放 §5.3]。**注意**：来源（Local/Player/Mod/Narrative/Replay）由 `Issuer` 承载；`CommandKind` 只表示动作/负载种类，`Player(..)`/`Mod(..)`/`Narrative(..)`/`Net(..)` 是**负载类**而非第二套来源（〔R0:C-03/TYPE-15〕注；02 O-02-03；CH-02 D-02-08）。任务卡旧写法 `CommandKind{Player,Mod,Narrative,Net}` 按 R0 v0.2 执行（D-23-02）。
 
 ```rust
 // 12 §5.3 已登记的 CommandKind 加法（本章给出负载类；判别码 #[repr(u16)] 追加不重排）
@@ -169,7 +169,8 @@ pub enum PlayerOp {
 pub struct SpawnCmd { pub asset: AssetId, pub cell: Cell, pub count: u16 }
 
 pub struct ModCmd { pub mod_id: ModId, pub op: u16, pub payload: SmallVec<[u8; 16]> }
-pub struct NarrativeCmd { pub narrative_id: NarrativeId, pub task: u16, pub action: NarrativeAction } // 字段由 24 章定义
+// NarrativeCmd 由 24 章定义（白名单闭集枚举：展示性/效果性变体；默认 effects_enabled=false 仅展示性）；
+// 本章只约定：Issuer::Narrative 仅排序者端点产生、非排序者端丢弃、字段以 24 章与 12 §5.3 为准。
 
 // —— 会话控制（不进世界状态、不取随机；写入命令日志但 Phase 1 只触发 invalidate）——
 pub enum NetCmd {
@@ -194,6 +195,7 @@ pub enum NetCmd {
 - `Issuer::Player(PeerId)` 允许 `PlayerCmd` 白名单（神力/刷怪/外交白名单/`Ping`）；**联机下排序者的会话控制命令（`Pause/Step/Speed/SetReplayMarker`）也由排序者以 `Issuer::Player(host_peer)` 产生并广播**（对端以 `issuer_rank(host_peer)=0` 识别；非排序者发同类命令 → `RejectIntent{NotSequencer}`）；`Issuer::Local` 保留给单机 `is_solo()`；`Issuer::Mod` 只允许 `ModCmd`；`Issuer::Narrative` 只允许 `NarrativeCmd` 白名单（24 章）；`Issuer::Replay` 由回放按原 `seq/commit_tick` 喂入（12 §10.2）。
 - **锁步下 Mod/Narrative 的世界写入只能由排序者端点产生**：数据规则（`RuleDef`，20 章）的确定性求值是每端同跑的模拟步骤（不经钩子出箱也可发生）；而钩子/出箱产生的 `ModCmd`/`NarrativeCmd` 在非排序者端一律丢弃（仅本地表现层的 UI/渲染钩子例外，见 §5.1）。非排序者端不得自行把 Mod/Narrative 命令并入批次（R-MM §2.3；34 的 `WbmpApi` 单向通道路由 `WbmpApi.cs:23-122`）。
 - `NetCmd` 不是世界写入：`RequestResync`/`Handover` 在阶段 1 只触发 `invalidate(InvalidateReason::Resync|Handover)`（12 §5.3），不改变 `world_hash`，但写入命令日志/NWRP 以便离线复现。
+- **LLM/叙事在联机中的权威**：由排序者/主机统一调用 LLM 并广播 `NarrativeRecord`（`NetMsg::Narrative`，仅展示；字段/录制/回放见 24 章）；客户端可本地关闭显示或本地化渲染，但不回写规则、不各自计费；`NarrativeCmd` 仅由排序者产生并纳入 `CommandBatch`（`Issuer::Narrative(id)`），与 `Command` 共用 `seq` 命名空间；非排序者端上的 `Narrative` 出箱与脚本/Mod 出箱一律丢弃（对齐 24 章 O-24-02）。
 
 **拒绝回执的位置（与 R0 对齐）**：〔R0:C-03/TYPE-06〕的 `Receipt` 是**封闭枚举**（`Applied`/`Refused`/`Duplicate`/`Undone`）；命令被排序者拒绝时**根本没有 `Command` 被应用**，因此不产生 `Receipt`。本章取：
 - 排序者端拒绝 → `NetMsg::RejectIntent { client_seq, reason: RejectReason }`（仅网络消息，不入档、不入 `world_hash`、不进 NWRP 的 `Cmd` 记录）；
@@ -548,12 +550,15 @@ fn commit_enable_plan(plan) -> Result<(), ModError>:
 
 - **继承展开时机**：`Load` 只解析 `inherit` 链（多父顺序、`abstract`、环检测、前向/未知名进 `deferred`）；字段从父链的最终拷贝发生在 `Patch` 之后、`Finalize` 校验之前，按 `(topo_layer, id)` 拓扑序求值（`Inherited(parent_id, field)` 延迟绑定到父的补丁后最终值）。因此**对父定义的 Patch 会传播到未显式覆盖该字段的子定义**；子显式字段/补丁覆盖父值。
 
-**继承（`inherit`）语义（本章 owner；§11 D-23-08）**：
+**继承（`inherit`）语义（本章 owner；§11 D-23-08）**[依据: R-MM §3.2.3；专题 13 C2]：
 
 - 单父默认；多父显式：`inherit: ["base:human", "archetype:warrior"]`，**按声明顺序依次合并，后者覆盖前者（last-wins）**；列表字段**整体替换**（要追加用显式 `Append`）；`abstract: true` 原型不可实例化、不进图鉴/UI 枚举；继承环检测（灰遇灰报错并给出环路径）；跨类型字段报错（除非显式 `convert`）；父字段与子字段的最终来源记录在 `FieldOrigin`。
 - 未知基/前向引用进 `deferred`（CDDA `generic_factory` 的 `deferred` 延迟重试，`generic_factory.h:245-286`；Widelands 两阶段注册/懒加载，`description_manager.cc:74-210`）；`finalize` 清空 `abstracts` 并检查所有 `deferred` 已解析。
 
 **闭集补丁操作 `PatchOp`（本章 owner；RON 示例见 fusion-notes §D）**：
+
+> 命名边界：本章 `PatchOp` 指 **Mod overlay 补丁**（`patches/*.ron`/`interactions/*.ron`，8 类）；20 章 `CreatureDef.patch` / `variants[].patch` 的“定义内变体补丁”是另一类型（建议 20 章命名 `DefPatchOp` 并在 02 登记簿区分；见 O-23-17）。
+
 
 | 操作 | 语义 | 示例（要点） | 备注 |
 |---|---|---|---|
@@ -685,7 +690,7 @@ interface guest {
 
 ### 4.5 `prototype/script-bench` 证据归档（离线评估；不改变裁决）
 
-**fixture/口径**：`prototype/script-bench/`（独立 Cargo 项目）；同一段最小“生物决策 think”逻辑（输入 8 个只读 i32 事实 + 8 邻域 `(kind, dist)`；输出 `(action << 3) | dir`，全程 i32/i64 整数与定点，无浮点；Rhai 2378 B、WAT 703 B）；三引擎输出对 Rust 参考实现在 **131,072 条固定种子输入上逐位一致（mismatches=0）**；依赖 `rhai 1.27.0`（default-features=false，features=`["std"]`）、`wasmi 2.0.6`（`consume_fuel(true)` + `floats(false)`，默认 `LazyTranslation`）、`wasmtime 51.0.1`（`consume_fuel(true)`）；**编译配置** `[profile.release] opt-level=3, lto="thin", codegen-units=1`，rustc 1.100.1 `x86_64-pc-windows-msvc`；**主机** i7-12700H（14 核/20 线程，24 MiB L3）/15.8 GiB/Win11；3 次完整运行取中位；测试期约 50% 背景负载（部分指标波动 20–40%）。所有数字均 `【代码事实】` + **`[原型未迁移]`**，不是验收阈值（DR-06）。
+**fixture/口径**：`prototype/script-bench/`（独立 Cargo 项目）；同一段最小“生物决策 think”逻辑（输入 8 个只读 i32 事实 + 8 邻域 `(kind, dist)`；输出 `(action << 3) | dir`，全程 i32/i64 整数与定点，无浮点；Rhai 2378 B、WAT 703 B）；三引擎输出对 Rust 参考实现在 **131,072 条固定种子输入上逐位一致（mismatches=0）**；依赖 `rhai 1.27.0`（default-features=false，features=`["std"]`）、`wasmi 2.0.6`（`consume_fuel(true)` + `floats(false)`，默认 `LazyTranslation`）、`wasmtime 51.0.1`（`consume_fuel(true)`）；**编译配置** `[profile.release] opt-level=3, lto="thin", codegen-units=1`，rustc 1.100.1 `x86_64-pc-windows-msvc`；**主机** i7-12700H（14 核/20 线程，24 MiB L3）/15.8 GiB/Win11；3 次完整运行取中位；测试期约 50% 背景负载（部分指标波动 20–40%）。所有数字均 `【代码事实】` + **`[原型未迁移]`**，不是验收阈值（DR-06）[依据: prototype-results §script-bench；prototype/script-bench/results/summary.txt]。
 
 | 引擎/模式 | 单次调用均值（n=1000，3 次中位） | 每 tick 批量 N=4000（100 tick，中位） | 每实例内存 | 0.4 ms 条件子预算内可服务调用数（推导） | 备注 |
 |---|---|---|---|---|---|
@@ -726,7 +731,7 @@ RuleDef(
 
 ### 5.1 事件枢纽规范（单注入点 + 有序处理器）
 
-综合 w06-modloader-wiki 的 Listener/Handler（NML 用 HarmonyTranspiler 注入“依次调用各处理器”，动机是解决多 Mod 各自 Prefix/Postfix 冲突与性能问题；`Mod进阶教程2-监听与处理.md:3-16`）、SS14 定向事件总线、DFHack 生命周期扇出（`Core::onStateChange`）与逐鹿补丁登记“四件套”（33 精华 1）的教训：
+单注入点与排序思路综合专题 13 C6 与 R-MM §3.4；证据来自 w06-modloader-wiki 的 Listener/Handler（NML 用 HarmonyTranspiler 注入“依次调用各处理器”，动机是解决多 Mod 各自 Prefix/Postfix 冲突与性能问题；`Mod进阶教程2-监听与处理.md:3-16`）、SS14 定向事件总线、DFHack 生命周期扇出（`Core::onStateChange`）与逐鹿补丁登记“四件套”（33 精华 1）的教训：
 
 - **单注入点**：引擎在每个钩子点只调用一次 `HookDispatch::emit(hook, ctx)`（`wb_sim` 实现 `wb_api::HookDispatch`；〔R0:C-03/CRATE-09〕），内部按 **`(phase_rank, priority, mod_load_rank, handler_id)`** 升序调用处理器；Mod 不做“抢补丁”，不注册第二注入点。
 - **注册冻结**：启动/加载阶段注册，`freeze()` 后不可变；热重载时重建新的 `HookDispatch` 再 `ArcSwap` 替换（避免运行时锁）。
@@ -926,7 +931,7 @@ pub enum ModDataError { Oversize { mod_id: ModId, bytes: u64 }, SchemaUnsupporte
                         MigrateFailed { mod_id: ModId, err: String }, Decode { mod_id: ModId } }
 ```
 
-**6.2.1 `mod_data` 写入与哈希注册槽（约定）**：
+**6.2.1 `mod_data` 写入与哈希注册槽（约定）**[依据: 〔R0:C-03/SAVE-20〕；专题 13 C13/F3；12 §8]：
 
 1. **键 = `(mod_id, key)`**；所有值自描述（`schema_version` + 字节）；只在 **H14 `save.before` / `load.after`** 钩子或等价的引擎内建 `ModDataProvider` 中写入；**禁止**把 Mod 状态散落到宿主实体字段的未声明位置或宿主 `custom_data`/旁路竖线串（33 旧版 `custom_data` 致天命消失/串档、35 旁路无版本、31 `SerializedCustomData` 版本不随升级迁移——专题 13 C13/F3）。
 2. **影响模拟的 Mod 状态必须登记槽**：Mod 清单声明 `capabilities: ["mod_state:<key>"]` 并注册 `HashedModSlot { mod_id, slot_key, write(&self, out: &mut Vec<u8>), read(&mut self, bytes: &[u8]) -> Result<(), ModDataError> }`；`wb_sim` 在 `world_hash` 中按 `(mod_id, slot_key)` 升序写入这些槽的规范化字节（〔R0:C-03/SAVE-20；C-02/HASH-01 ⑤〕；12 §8）。**展示类键（`display.*`）不进 `world_hash`，但进 `file_hash`**（整档防篡改）。
@@ -1121,7 +1126,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | MP-T05 | 边界 | 快照传输期间持续施放神力/暂停/变速 | 无丢失/乱序；`commit_tick <= snap.tick` 的命令被丢弃不重放；> 的命令按序重放 | 是 |
 | MP-T06 | 反 | 人为注入失步（客户端改一个计数/换 RNG） | ≤50 tick 内检出；落 `.wbd`；仅该端重同步；其他端继续；证据包可离线 `replay --compare` 复现 | 是 |
 | MP-T07 | 反 | 发送旧 `epoch` 的 `CommandBatch`/`Intent` | 被丢弃/`RejectIntent{StaleEpoch}`；不改变世界 | 是 |
-| MP-T08 | 反 | 非排序者发 `Speed/Pause/Step` | 被拒（`RejectIntent{NotSequencer|Denied}`），世界不变 | 否 |
+| MP-T08 | 反 | 非排序者发 `Speed/Pause/Step` | 被拒（`RejectIntent{NotSequencer 或 Denied}`），世界不变 | 否 |
 | MP-T09 | 反 | 同一客户端重复 `client_seq` | 只执行一次（幂等）；无第二份 `Command` | 否 |
 | MP-T10 | 边界 | 100× 倍速 6 人，其中 1 人 CPU 受限 | 慢端 `backlog_ticks` 上升 → 主机降速或暂停（`max_lag_ticks=10`）；无哈希分歧；恢复后追上 | 否 |
 | MP-T11 | 反 | 客户端缺/多一个 Mod 或版本不同 | `Reject{ContentMismatch}` 并列出 missing/extra/hash_diff；不进入世界（`content_mismatch_rejected`） | 是 |
@@ -1404,6 +1409,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | O-23-14 | `wb_headless --validate-mods` 与 `wb_data validate --mods` 的命令名归一 | [待确认] | 02 / 20 / 13 | 02 §9.2 命令表与 13 `bench` 文档对齐；建议 `wb_data validate --mods` 为准 |
 | O-23-15 | `wb_script` 保留名门禁（`cargo tree` 无任何依赖）与 `SCRIPT` `0x0004` 不被调用 | [待确认] | 02 / R0 | CI 脚本 `rg`/`cargo tree`；`C-04/GATE-13` 待激活时一并启用 |
 | O-23-16 | script-bench 的 EV-P 编号（EV-P25…P28 待分配）与 PERF_BUDGET §2.2/GAP-P03 更新；`BUD-SCRIPT` 保留键口径 | [待主进程裁决] | evidence-ledger / 13 / 23 | 证据台账 owner 分配；未分配前本章只引 `prototype-results.md` §script-bench |
+| O-23-17 | 类型名冲突：本章 owner 的 `PatchOp`（Mod overlay 补丁，8 类，02 登记簿 57 号）与 20 章 `CreatureDef.patch`/`variants[].patch` 的 `[PatchOp]`（定义内变体补丁，6 类）同名不同义 | [待确认] | 02 / 20 / 23 | 建议 20 章改名 `DefPatchOp`/`VariantPatchOp`（或 02 登记簿裁定命名空间）；R2 脚本检索 `enum PatchOp`/`PatchOp` 定义处应各恰 1 处且区分 owner |
 
 ---
 

@@ -1,8 +1,19 @@
+test blake3::tests::incremental_matches_oneshot ... ok
+test rng::tests::noise_bounded ... ok
+test rng::tests::splitmix_reference_vector ... ok
+test rng::tests::xoshiro_reproducible ... ok
+test save::tests::decode_limit_on_forged_count ... ok
+test blake3::tests::official_vectors ... ok
+test save::tests::migration_v0_to_v1 ... ok
+test save::tests::minimal_and_empty_worlds ... ok
+test save::tests::rle_roundtrip_and_ratio ... ok
+test save::tests::corrupt_section_payload_reports_section_hash ... ok
+test save::tests::tamper_detected_everywhere ... ok
+test save::tests::roundtrip_world_hash_and_bytes ... ok
+test save::tests::version_rejected_and_mismatch_policy ... ok
 test replay::tests::replay_speed_pause_records_ignored ... ok
 test replay::tests::replay_tamper_command_reports_first_checkpoint ... ok
 test replay::tests::replay_tamper_snapshot_and_truncation ... ok
 test save::tests::hash_determinism_and_exclusions ... ok
 test replay::tests::replay_roundtrip_and_verify ... ok
-
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
-
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s

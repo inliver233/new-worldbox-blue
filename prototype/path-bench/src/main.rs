@@ -20,12 +20,12 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use astar::{AStarJob, DenseAStar, NeighborMode, Poll, SparseJob};
-use flow::{build_flow, FlowBuild, Rect};
-use grid::{components_4, octile, Cell, Layer, PassGrid, RectGrid};
+use flow::{FlowBuild, Rect, build_flow};
+use grid::{Cell, Layer, PassGrid, RectGrid, components_4, octile};
 use queue::{PathQueue, PathReq, QueueCfg, ReqKind, ReqOutcome};
-use rng::{mix_seed, SplitMix64};
-use spatial::{naive_radius, pack, BlockPresenceSet, Occupancy, SpatialIndex};
-use util::{fmt_ns, fmt_per, stats, Fnv1a64};
+use rng::{SplitMix64, mix_seed};
+use spatial::{BlockPresenceSet, Occupancy, SpatialIndex, naive_radius, pack};
+use util::{Fnv1a64, fmt_ns, fmt_per, stats};
 
 const DEFAULT_SEED: u64 = 0x5EED_2026_1217;
 
@@ -57,7 +57,9 @@ fn main() {
                 }
             }
             other => {
-                eprintln!("unknown arg: {other} (usage: --seed <u64> --only all|spatial|astar|flow|queue|det)");
+                eprintln!(
+                    "unknown arg: {other} (usage: --seed <u64> --only all|spatial|astar|flow|queue|det)"
+                );
             }
         }
         i += 1;
@@ -119,7 +121,12 @@ fn bench_spatial(seed: u64) {
         (2048, 2048, 20_000),
     ];
     for &(w, h, n) in configs {
-        let pos = gen_positions(w, h, n, mix_seed(seed, 0x100, ((w as u64) << 32) | n as u64));
+        let pos = gen_positions(
+            w,
+            h,
+            n,
+            mix_seed(seed, 0x100, ((w as u64) << 32) | n as u64),
+        );
         let ids: Vec<u32> = (0..n as u32).collect();
         let mut idx = SpatialIndex::new();
         let mut pres = BlockPresenceSet::new();
@@ -359,8 +366,10 @@ fn bench_spatial(seed: u64) {
                 let from_b = ix.bucket_of(Layer::Ground, ox, oy);
                 match kind {
                     0 => {
-                        let nx = (ox as i32 + r.range(0, 2) as i32 - 1).clamp(0, w as i32 - 1) as u32;
-                        let ny = (oy as i32 + r.range(0, 2) as i32 - 1).clamp(0, h as i32 - 1) as u32;
+                        let nx =
+                            (ox as i32 + r.range(0, 2) as i32 - 1).clamp(0, w as i32 - 1) as u32;
+                        let ny =
+                            (oy as i32 + r.range(0, 2) as i32 - 1).clamp(0, h as i32 - 1) as u32;
                         let np = pack(nx, ny);
                         p[id as usize] = np;
                         let to_b = ix.bucket_of(Layer::Ground, nx, ny);
@@ -435,7 +444,9 @@ fn bench_spatial(seed: u64) {
             if ok2 { "PASS" } else { "FAIL" }
         );
     }
-    println!("[spatial] 对照 EV-P07/P08/P09: FxHashMap 10 万点构建 3.29 ms(32.9 ns/点)、查询 1.03–1.11 µs、朴素 81.4 µs、动态 46.6 ns/op");
+    println!(
+        "[spatial] 对照 EV-P07/P08/P09: FxHashMap 10 万点构建 3.29 ms(32.9 ns/点)、查询 1.03–1.11 µs、朴素 81.4 µs、动态 46.6 ns/op"
+    );
 }
 
 // ===========================================================================
@@ -639,7 +650,9 @@ fn summarize_queries(label: &str, runs: &[QueryRun], extra: &str) {
 }
 
 fn bench_astar(seed: u64) {
-    println!("\n## 2. A* poll 分帧（整数代价 10/14 + 地形代价，BinaryHeap + 懒删除 + epoch/stamp，octile 启发，不穿角）");
+    println!(
+        "\n## 2. A* poll 分帧（整数代价 10/14 + 地形代价，BinaryHeap + 懒删除 + epoch/stamp，octile 启发，不穿角）"
+    );
 
     // ---- 1024² 主夹具 ----
     let g = RectGrid::generate(1024, 1024, mix_seed(seed, 0xA0, 1024), 200);
@@ -647,13 +660,33 @@ fn bench_astar(seed: u64) {
     let long = make_pairs(&g, 1000, 1600, 2400, mix_seed(seed, 0xA2, 2));
     let mut astar = DenseAStar::new(g.w, g.h);
     for q in short.iter().take(30) {
-        black_box(run_dense_query(&g, &mut astar, *q, 384, 2048, true, 384, NeighborMode::Eight));
+        black_box(run_dense_query(
+            &g,
+            &mut astar,
+            *q,
+            384,
+            2048,
+            true,
+            384,
+            NeighborMode::Eight,
+        ));
     }
 
     // 短路径：budget 384，Unknown 可续扩至 2048；slice=384
     let short_runs: Vec<QueryRun> = short
         .iter()
-        .map(|q| run_dense_query(&g, &mut astar, *q, 384, 2048, true, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar,
+                *q,
+                384,
+                2048,
+                true,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries(
         "1024² 短距(octile 8–32,~20格) budget=384→2048 slice=384",
@@ -665,14 +698,36 @@ fn bench_astar(seed: u64) {
     // 长路径 budget 384（不续扩）→ Unknown 率
     let long384_runs: Vec<QueryRun> = long
         .iter()
-        .map(|q| run_dense_query(&g, &mut astar, *q, 384, 384, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar,
+                *q,
+                384,
+                384,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries("1024² 长距(~200格) budget=384 不续扩", &long384_runs, "");
 
     // 长路径 budget 2048
     let long2048_runs: Vec<QueryRun> = long
         .iter()
-        .map(|q| run_dense_query(&g, &mut astar, *q, 2048, 2048, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar,
+                *q,
+                2048,
+                2048,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries("1024² 长距(~200格) budget=2048", &long2048_runs, "");
 
@@ -680,7 +735,18 @@ fn bench_astar(seed: u64) {
     let long_full_runs: Vec<QueryRun> = long
         .iter()
         .take(500)
-        .map(|q| run_dense_query(&g, &mut astar, *q, 32768, 32768, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar,
+                *q,
+                32768,
+                32768,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries(
         "1024² 长距(~200格) 成功预算=32768(超出 2048 上限)",
@@ -725,7 +791,16 @@ fn bench_astar(seed: u64) {
                 to: tgt,
                 oct: 0,
             };
-            no_runs.push(run_dense_query(&g_no, &mut astar, q, 2048, 2048, false, 384, NeighborMode::Eight));
+            no_runs.push(run_dense_query(
+                &g_no,
+                &mut astar,
+                q,
+                2048,
+                2048,
+                false,
+                384,
+                NeighborMode::Eight,
+            ));
         }
     }
     summarize_queries("1024² 失败(封闭小室→真 No) budget=2048", &no_runs, "");
@@ -735,19 +810,54 @@ fn bench_astar(seed: u64) {
     let short300: Vec<AStarQuery> = short.iter().take(300).copied().collect();
     let four_runs: Vec<QueryRun> = short300
         .iter()
-        .map(|q| run_dense_query(&g, &mut astar4, *q, 2048, 2048, false, 384, NeighborMode::Four))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar4,
+                *q,
+                2048,
+                2048,
+                false,
+                384,
+                NeighborMode::Four,
+            )
+        })
         .collect();
     let eight_runs: Vec<QueryRun> = short300
         .iter()
-        .map(|q| run_dense_query(&g, &mut astar, *q, 2048, 2048, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g,
+                &mut astar,
+                *q,
+                2048,
+                2048,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries("1024² 短距 4 邻接 budget=2048", &four_runs, "");
     summarize_queries("1024² 短距 8 邻接 budget=2048", &eight_runs, "");
     let (c4, c8): (u64, u64) = (
-        four_runs.iter().filter(|r| r.outcome == 0).map(|r| r.cost as u64).sum(),
-        eight_runs.iter().filter(|r| r.outcome == 0).map(|r| r.cost as u64).sum(),
+        four_runs
+            .iter()
+            .filter(|r| r.outcome == 0)
+            .map(|r| r.cost as u64)
+            .sum(),
+        eight_runs
+            .iter()
+            .filter(|r| r.outcome == 0)
+            .map(|r| r.cost as u64)
+            .sum(),
     );
-    println!("[astar] 4 邻接 vs 8 邻接（300 条同批短距）: 总代价 4 邻接={} 8 邻接={} (比值 {:.2}x)", c4, c8, c4 as f64 / c8.max(1) as f64);
+    println!(
+        "[astar] 4 邻接 vs 8 邻接（300 条同批短距）: 总代价 4 邻接={} 8 邻接={} (比值 {:.2}x)",
+        c4,
+        c8,
+        c4 as f64 / c8.max(1) as f64
+    );
 
     // SparseJob（每 job 自有稀疏状态；PathQueue 交错 poll 用）vs DenseAStar
     let mut sp_short: Vec<QueryRun> = Vec::new();
@@ -758,7 +868,11 @@ fn bench_astar(seed: u64) {
         let (r, mem) = run_sparse_query(&g, *q, 384, 2048, true, 64, NeighborMode::Eight);
         if i < 60 {
             let d = &short_runs[i];
-            if d.outcome != r.outcome || d.expanded != r.expanded || d.cost != r.cost || d.path_hash != r.path_hash {
+            if d.outcome != r.outcome
+                || d.expanded != r.expanded
+                || d.cost != r.cost
+                || d.path_hash != r.path_hash
+            {
                 eq_ok = false;
             }
         }
@@ -769,7 +883,11 @@ fn bench_astar(seed: u64) {
         let (r, mem) = run_sparse_query(&g, *q, 2048, 2048, false, 64, NeighborMode::Eight);
         if i < 60 {
             let d = &long2048_runs[i];
-            if d.outcome != r.outcome || d.expanded != r.expanded || d.cost != r.cost || d.path_hash != r.path_hash {
+            if d.outcome != r.outcome
+                || d.expanded != r.expanded
+                || d.cost != r.cost
+                || d.path_hash != r.path_hash
+            {
                 eq_ok = false;
             }
         }
@@ -781,7 +899,11 @@ fn bench_astar(seed: u64) {
         &sp_short,
         &format!(" | 与 Dense 一致={eq_ok}"),
     );
-    summarize_queries("1024² 长距 SparseJob slice=64(逐 job) budget=2048", &sp_long, "");
+    summarize_queries(
+        "1024² 长距 SparseJob slice=64(逐 job) budget=2048",
+        &sp_long,
+        "",
+    );
     let sp_long_full: Vec<QueryRun> = long
         .iter()
         .take(100)
@@ -790,7 +912,11 @@ fn bench_astar(seed: u64) {
     let mut lf_eq = true;
     for (i, r) in sp_long_full.iter().enumerate() {
         let d = &long_full_runs[i];
-        if d.outcome != r.outcome || d.expanded != r.expanded || d.cost != r.cost || d.path_hash != r.path_hash {
+        if d.outcome != r.outcome
+            || d.expanded != r.expanded
+            || d.cost != r.cost
+            || d.path_hash != r.path_hash
+        {
             lf_eq = false;
         }
     }
@@ -813,26 +939,71 @@ fn bench_astar(seed: u64) {
     let long2 = make_pairs(&g2, 200, 1600, 2400, mix_seed(seed, 0xA6, 2));
     let mut astar2 = DenseAStar::new(g2.w, g2.h);
     for q in short2.iter().take(10) {
-        black_box(run_dense_query(&g2, &mut astar2, *q, 384, 2048, true, 384, NeighborMode::Eight));
+        black_box(run_dense_query(
+            &g2,
+            &mut astar2,
+            *q,
+            384,
+            2048,
+            true,
+            384,
+            NeighborMode::Eight,
+        ));
     }
     let s2: Vec<QueryRun> = short2
         .iter()
-        .map(|q| run_dense_query(&g2, &mut astar2, *q, 384, 2048, true, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g2,
+                &mut astar2,
+                *q,
+                384,
+                2048,
+                true,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries(
         "2048² 短距(octile 8–32) budget=384→2048 slice=384",
         &s2,
-        &format!(" | Dense scratch={} MiB", astar2.scratch_bytes() / (1024 * 1024)),
+        &format!(
+            " | Dense scratch={} MiB",
+            astar2.scratch_bytes() / (1024 * 1024)
+        ),
     );
     let l2: Vec<QueryRun> = long2
         .iter()
-        .map(|q| run_dense_query(&g2, &mut astar2, *q, 2048, 2048, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g2,
+                &mut astar2,
+                *q,
+                2048,
+                2048,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries("2048² 长距(~200格) budget=2048", &l2, "");
     let l2f: Vec<QueryRun> = long2
         .iter()
         .take(100)
-        .map(|q| run_dense_query(&g2, &mut astar2, *q, 32768, 32768, false, 384, NeighborMode::Eight))
+        .map(|q| {
+            run_dense_query(
+                &g2,
+                &mut astar2,
+                *q,
+                32768,
+                32768,
+                false,
+                384,
+                NeighborMode::Eight,
+            )
+        })
         .collect();
     summarize_queries("2048² 长距(~200格) 成功预算=32768", &l2f, "");
 
@@ -858,12 +1029,24 @@ fn bench_astar(seed: u64) {
     let cap = |budget_ms: f64, t: f64| -> f64 { budget_ms * 1e6 / t };
     println!(
         "[astar] 每 tick 请求容量(0.70 ms 典型 / 1.0 ms 守卫): 短 P50={} → {:.0}/{:.0} 次; 短 P95={} → {:.0}/{:.0} 次; 短 P99={} → {:.0}/{:.0} 次; 长(2048 耗尽) P50={} → {:.1}/{:.1} 次; 长成功 P50={} → {:.1}/{:.1} 次; 长成功 P95={} → {:.1}/{:.1} 次",
-        fmt_ns(s50), cap(0.70, s50), cap(1.0, s50),
-        fmt_ns(s95), cap(0.70, s95), cap(1.0, s95),
-        fmt_ns(s99), cap(0.70, s99), cap(1.0, s99),
-        fmt_ns(l50), cap(0.70, l50), cap(1.0, l50),
-        fmt_ns(lf50), cap(0.70, lf50), cap(1.0, lf50),
-        fmt_ns(lf95), cap(0.70, lf95), cap(1.0, lf95)
+        fmt_ns(s50),
+        cap(0.70, s50),
+        cap(1.0, s50),
+        fmt_ns(s95),
+        cap(0.70, s95),
+        cap(1.0, s95),
+        fmt_ns(s99),
+        cap(0.70, s99),
+        cap(1.0, s99),
+        fmt_ns(l50),
+        cap(0.70, l50),
+        cap(1.0, l50),
+        fmt_ns(lf50),
+        cap(0.70, lf50),
+        cap(1.0, lf50),
+        fmt_ns(lf95),
+        cap(0.70, lf95),
+        cap(1.0, lf95)
     );
     let _ = (l95, l99, lf99);
     println!(
@@ -985,7 +1168,14 @@ fn bench_flow(seed: u64) {
     let (m50, m95, m99, mmax, _) = stats(&ms);
     println!(
         "[flow] 256² 单目标全图建场: median={:.2} ms P95={:.2} ms P99={:.2} ms max={:.2} ms | pops={} reachable={} ({:.1}%) | mem={} KiB | 对照 EV-P12 BFS 1.96 ms(P95 2.40)",
-        m50, m95, m99, mmax, pops, f.reachable(), f.reachable() as f64 / (256.0 * 256.0) * 100.0, f.mem_bytes() / 1024
+        m50,
+        m95,
+        m99,
+        mmax,
+        pops,
+        f.reachable(),
+        f.reachable() as f64 / (256.0 * 256.0) * 100.0,
+        f.mem_bytes() / 1024
     );
 
     // 回溯 & 单步
@@ -1020,7 +1210,12 @@ fn bench_flow(seed: u64) {
     black_box(acc);
     println!(
         "[flow] 256² 回溯(500 条随机可达): 复核回溯 P50={} P95={} | 原始指针回溯 P50={} P95={} | 单次 next_step(含 grid.step 复核)={} | 校验={}",
-        fmt_ns(c50), fmt_ns(c95), fmt_ns(r50), fmt_ns(r95), fmt_per(step_ns), if retrace_ok { "PASS" } else { "FAIL" }
+        fmt_ns(c50),
+        fmt_ns(c95),
+        fmt_ns(r50),
+        fmt_ns(r95),
+        fmt_per(step_ns),
+        if retrace_ok { "PASS" } else { "FAIL" }
     );
 
     // 与 A* 对拍 30 条
@@ -1067,7 +1262,11 @@ fn bench_flow(seed: u64) {
     let (m512, m512p95, _, _, _) = stats(&ms512);
     println!(
         "[flow] 256² 多源 512 目标建场: median={:.2} ms P95={:.2} ms | pops={} reachable={} ({:.1}%)",
-        m512, m512p95, pops512, reach512, reach512 as f64 / (256.0 * 256.0) * 100.0
+        m512,
+        m512p95,
+        pops512,
+        reach512,
+        reach512 as f64 / (256.0 * 256.0) * 100.0
     );
 
     // 墙体 / 多连通域
@@ -1118,7 +1317,13 @@ fn bench_flow(seed: u64) {
     let wall_ok = f_top.reachable() == size_t && f_both.reachable() == expect_both;
     println!(
         "[flow] 256² 整行墙(第 128 行)多连通域: 上分量={} 下分量={} (不同分量={}) | 单目标可达={} 多源可达={} 期望={} | 校验={}",
-        size_t, size_b, ct != cb, f_top.reachable(), f_both.reachable(), expect_both, if wall_ok { "PASS" } else { "FAIL" }
+        size_t,
+        size_b,
+        ct != cb,
+        f_top.reachable(),
+        f_both.reachable(),
+        expect_both,
+        if wall_ok { "PASS" } else { "FAIL" }
     );
 
     // 分片：固定工作量 vs 墙钟 1 ms
@@ -1142,7 +1347,13 @@ fn bench_flow(seed: u64) {
     let (fm50, _, _, fmmax, _) = stats(&fms_all);
     println!(
         "[flow] 256² 墙钟分片(1 ms/tick, 128 pops/块): frames={:.0}(三次 {:.0}/{:.0}/{:.0}) total={:.2} ms | 帧 ms P50={:.3} max={:.3} | 对照 EV-P12: BFS 1.96 ms → 2–3 帧",
-        util::median(&frames_v), frames_v[0], frames_v[1], frames_v[2], util::median(&total_v), fm50, fmmax
+        util::median(&frames_v),
+        frames_v[0],
+        frames_v[1],
+        frames_v[2],
+        util::median(&total_v),
+        fm50,
+        fmmax
     );
 
     // ---- 1024² / 2048² 全图 ----
@@ -1169,7 +1380,15 @@ fn bench_flow(seed: u64) {
         let (w50, w95, _, wmax, _) = stats(&msv);
         println!(
             "[flow] {}² 单目标全图 Dijkstra 建场: median={:.2} ms P95={:.2} ms max={:.2} ms (n={}) | pops={} reachable={} ({:.1}%) | mem={:.1} MiB",
-            w, w50, w95, wmax, single_reps, popsv, reachv, reachv as f64 / (w as f64 * w as f64) * 100.0, memv as f64 / (1024.0 * 1024.0)
+            w,
+            w50,
+            w95,
+            wmax,
+            single_reps,
+            popsv,
+            reachv,
+            reachv as f64 / (w as f64 * w as f64) * 100.0,
+            memv as f64 / (1024.0 * 1024.0)
         );
         // 回溯抽样
         let ff = build_flow(&gg, &[goal_w], Layer::Ground, 0, reg);
@@ -1192,7 +1411,16 @@ fn bench_flow(seed: u64) {
         let (fr50, _, _, frmax, _) = stats(&frms);
         println!(
             "[flow] {}² 回溯 P50={} P95={} | 固定分片(4096/片): slices={} ticks={} 单片 P50={:.3} ms max={:.3} ms | 墙钟 1 ms/tick: frames={} 帧 P50={:.3} ms max={:.3} ms",
-            w, fmt_ns(v50), fmt_ns(v95), sl, tk, sl50, slmax, fr, fr50, frmax
+            w,
+            fmt_ns(v50),
+            fmt_ns(v95),
+            sl,
+            tk,
+            sl50,
+            slmax,
+            fr,
+            fr50,
+            frmax
         );
     }
 }
@@ -1484,26 +1712,53 @@ fn print_queue_report(label: &str, rep: &QueueReport, ticks: usize) {
     println!(
         "[queue] {label}: ticks={ticks} wall={:.1} ms | tick_ms P50={:.3} P95={:.3} P99={:.3} max={:.3} mean={:.3} | exp/tick mean={:.0} | admitted={} skipped_busy={} completed={:.0} (found={} no={} unknown={} cancelled={} rejected={} dropped={}) | 每 tick 完成均值={:.1} | 吞吐={:.0} req/s | 等待 ticks P50={:.0} P95={:.0} P99={:.0} | 等待墙钟 P50={:.2} ms P95={:.2} ms P99={:.2} ms | max_inflight={} max_pending={} | deferred_ticks={} deferred_req_ticks={} | 期末 pending={} inflight={} | ns/扩展={:.1}",
         rep.total_ms,
-        t50, t95, t99, tmax, tmean,
+        t50,
+        t95,
+        t99,
+        tmax,
+        tmean,
         exp_total / ticks as f64,
-        rep.admitted, rep.skipped_busy, comp_total, rep.found, rep.no, rep.unknown, rep.cancelled, rep.rejected, rep.dropped,
+        rep.admitted,
+        rep.skipped_busy,
+        comp_total,
+        rep.found,
+        rep.no,
+        rep.unknown,
+        rep.cancelled,
+        rep.rejected,
+        rep.dropped,
         comp_total / ticks as f64,
         throughput,
-        w50, w95, w99,
-        u50 / 1000.0, u95 / 1000.0, u99 / 1000.0,
-        rep.max_in_flight, rep.max_pending,
-        rep.deferred_ticks, rep.deferred_req_ticks,
-        rep.pending_end, rep.in_flight_end,
+        w50,
+        w95,
+        w99,
+        u50 / 1000.0,
+        u95 / 1000.0,
+        u99 / 1000.0,
+        rep.max_in_flight,
+        rep.max_pending,
+        rep.deferred_ticks,
+        rep.deferred_req_ticks,
+        rep.pending_end,
+        rep.in_flight_end,
         ns_exp
     );
 }
 
 fn bench_queue(seed: u64) {
-    println!("\n## 4. PathQueue 分帧循环（优先级桶 0–3，每请求单片 64 扩展，每 tick ≤4096 扩展，墙钟守卫 slice_us）");
+    println!(
+        "\n## 4. PathQueue 分帧循环（优先级桶 0–3，每请求单片 64 扩展，每 tick ≤4096 扩展，墙钟守卫 slice_us）"
+    );
     let g = RectGrid::generate(1024, 1024, mix_seed(seed, 0x400, 1024), 200);
     let ticks = 200usize;
     let mixed = gen_arrivals(&g, mix_seed(seed, 0x401, 0), ticks as u64, 40, Mix::Mixed);
-    let short_only = gen_arrivals(&g, mix_seed(seed, 0x402, 1), ticks as u64, 60, Mix::ShortOnly);
+    let short_only = gen_arrivals(
+        &g,
+        mix_seed(seed, 0x402, 1),
+        ticks as u64,
+        60,
+        Mix::ShortOnly,
+    );
     let n_mixed: usize = mixed.iter().map(|v| v.len()).sum();
     let n_short: usize = short_only.iter().map(|v| v.len()).sum();
     println!(

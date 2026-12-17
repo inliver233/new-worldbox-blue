@@ -961,7 +961,7 @@ pub struct EventRecord {
 - **写入顺序**：`execute → record → notify`（专题 16 C16-05；`27` 原实现“先记录后执行”是反例；迁移手册建议改为执行后记录）。失败/被否决也留 `LifeEventBlocked`（含 reason），不占 `seq` 主表或单独 `blocked` 区。
 - **payload 与文本**：`data` 存可变载荷；文本一律 `text_key + args` 渲染（本地化/LLM/改写都从 key+args 生成），**不把可读句子写入规则表**；`27` 的导出丢 `_data`/`__str__` 是反例（`27-neighborly:src/neighborly/data_analysis.py:128-150`）。
 - **因果**：`parent_seq` 指向触发事件（例：`Death ← Famine ← HarvestFailed ← Drought`；`CityFallen ← Battle ← WarDeclared`）；`cause_ids` 可多值（草案 06 §7.1）。观察器可展开因果树。
-- **存储分层（C16-15 / P5）**：热段（最近 2 年，内存列式 SoA，~24 万条 ≈ 7.7 MB `[推断]`）；温段（20 年，列式 + delta/varint 压缩）；冷段（>20 年，按年+按 kind 分块，zstd，~6–12 B/条）；索引 `by_actor`（CSR）、`by_kind` 位图、`by_place`、`parent→children`；`seg_id = seq >> 20` 或分段表。事件量估算（专题 16 P5）：20,000 具名 × 1.5 事件/季 × 4 = 12 万/年，100 年 ≈ 1,200 万；**只对具名 + 季度 cadence 统计**；劳动事件按季归并（草案 06 §7.3 `SeasonLabor`，交付 `Deliver` 永不归并）。**`event_id` 必须全局唯一且可定位段**；删除只做逻辑删除/归档；压缩块可独立解压支持随机读；存档只存热段 + 温段或“冷段文件名 + 校验和”。
+- **存储分层（C16-15 / P5）**：热段（最近 2 年，内存列式 SoA，~24 万条 ≈ 7.7 MB `[推断]`）；温段（20 年，列式 + delta/varint 压缩）；冷段（>20 年，按年+按 kind 分块，zstd，~6–12 B/条）；索引 `by_actor`（CSR）、`by_kind` 位图、`by_place`、`parent→children`；`seg_id = seq >> 20` 或分段表。事件量估算：**默认档 2,000 具名** × 1.5 事件/季 × 4 = 1.2 万/年，100 年 ≈ 120 万（热段 2 年 ≈ 2.4 万条）；**压力档 20,000 具名**时 12 万/年、100 年 ≈ 1,200 万（专题 16 P5 的 20k 口径，热段 ~24 万条 ≈ 7.7 MB）；统计群体只写聚落级事件（每聚落每季少量、≤200 聚落，年 <1 万条）；**只对具名 + 季度 cadence 统计**；劳动事件按季归并（草案 06 §7.3 `SeasonLabor`，交付 `Deliver` 永不归并）。**`event_id` 必须全局唯一且可定位段**；删除只做逻辑删除/归档；压缩块可独立解压支持随机读；存档只存热段 + 温段或“冷段文件名 + 校验和”。
 - **导出**：`events / event_roles` 至少含 `seq, tick, kind, parent_seq, roles[(role,id)], data, text_key, args`；支持 Parquet/SQLite/JSONL 导出（研究/回归用，N4）。
 
 ### 5.5 分层编年史与个人史
@@ -1005,7 +1005,7 @@ pub struct HistoryState {
 ```
 
 - **预算**（并入 §1.6）：季阶段 0.10 ms/tick 均摊 `[推断]`；sifting 增量 ≤0.01–0.05 ms/tick；十年裁剪 <2 ms/次（分帧）；事件提交 <0.02 ms/条；索引按需构建。
-- **验收**：100 年（40,000 tick）固定种子两次运行事件哈希一致；任意角色可查 `milestones`/父母/伴侣/子女/关系边/参与事件时间线；编年史可展开因果链；sifting ≥5 条模式命中且给出事件 ID；`wb_headless bench`：1,000 万事件下“查某人一生” <5 ms、“按类型+年” <20 ms（目标，需校准，专题 16 MVP 验收）。
+- **验收**：100 年（40,000 tick）固定种子两次运行事件哈希一致；任意角色可查 `milestones`/父母/伴侣/子女/关系边/参与事件时间线；编年史可展开因果链；sifting ≥5 条模式命中且给出事件 ID；`wb_headless bench`：压力档 1,000 万事件（默认档约 120–300 万）下“查某人一生” <5 ms、“按类型+年” <20 ms（目标，需校准，专题 16 MVP 验收）。
 
 ### 5.8 社会叙事 A/B/C 权衡
 
@@ -1105,7 +1105,7 @@ pub struct NarrativeRecord { pub id: NarrativeId, pub task: TaskName, pub tick: 
 
 ### 6.5 复杂度、预算与验收
 
-- **复杂度**：增量 sift `O(新事件 × 规则数 × 索引命中)`；全量按 actor 分组 `O(E log E)`；`salience` 每线程 `O(角色度 + 事件数)`。输入规模 100 年 1,000–1,500 万事件时，增量每季只处理 ~3 万新事件 `[推断]`，OLS 类型位集预筛后命中极少。
+- **复杂度**：增量 sift `O(新事件 × 规则数 × 索引命中)`；全量按 actor 分组 `O(E log E)`；`salience` 每线程 `O(角色度 + 事件数)`。输入规模按压力档 100 年 1,000–1,500 万事件（默认档 2,000 具名约 120–300 万）时，增量每季只处理 ~3 万新事件（压力档；默认档 ~3 千）`[推断]`，OLS 类型位集预筛后命中极少。
 - **预算**：在线 sifting 并入阶段 8 `BUD-EVT`（常规 0.10 / 峰值 0.15 ms，`C-04/STG-8`）内 `[推断]` ≤0.05 ms 摊薄；`story_threads` 内存 ≤ `20/年 × 100 年 × 64 B ≈ 128 KiB`；离线重算目标 <500 ms/百万事件（待测）；`BUD-EVT` 内若 `EVENT/FACT_ARCHIVE/CHRONICLE/HASH` 与 sift 同 tick 达峰，按 `C-04/DEG-05` deferred。
 - **验收**：固定种子 100 年小样本命中 ≥5 条模式；每条 `cited_fact_ids ⊆ thread.events`；无 LLM 时模板完整可读；同一角色 5 年内同规则不重复；规则 DSL 加载期校验（事件 kind 存在、绑定变量一致、时间窗 >0）；`wb_headless bench-sift --events 1m` 输出耗时与命中数；**反例检查**：不得把 `28` 的 `StoryEventService` 或 `29` 的 `future_events` 当作 sifting（无事后模式即未实现）。
 

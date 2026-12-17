@@ -37,7 +37,7 @@ cargo run --release -- all           # 以上全部（约 10 s）
 |---|---|
 | `src/cell.rs` | C-01 热层 `TerrainBase` 16 B 注册表、`const assert!` 尺寸/对齐/偏移断言、`state`/`flags` 位定义 |
 | `src/rng.rs` | SplitMix64、PCG32（XSH-RR）、`derive_seed`/`stream`（照 C-02/HASH-01 公式）、固定 salt 标签、FNV-1a 64 |
-| `src/schedule.rs` | `SystemId`、`Stage`、`FreqSpec`/`Stagger`/`due()`、分频注册表（20 条）、`CountBudget` 与计数上限 |
+| `src/schedule.rs` | `SystemId`、`Stage`、`FreqSpec`/`Stagger`/`due()`、分频注册表（21 条）、`CountBudget` 与计数上限 |
 | `src/content.rs` | 13 个群系定义与有序群系阈值表、3 个物种 `SpeciesDef`（鹿/狼/人类）、11 条 `DecisionRule`、火/水/工单常量 |
 | `src/world.rs` | 64×64 分块、懒分配 `EcoDynamic` 暖层、`Burns` 稀疏表、活跃集、整数 fBm 世界生成、聚落选址 |
 | `src/entities.rs` | 显式 SoA 实体列（槽位只追加、稳定 `PermId`）、8×8 空间桶 CSR（计数排序重建） |

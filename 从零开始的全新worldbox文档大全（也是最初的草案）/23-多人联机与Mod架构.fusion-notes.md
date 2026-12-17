@@ -54,7 +54,7 @@
 | `ModCmd`（23） | `mod_id` | `ModId` | 必须与 `Issuer::Mod(mod_id)` 一致；已启用 | 命令日志 |
 | | `op` | `u16` | 该 Mod `capabilities` 声明；`Adjudicate` 二次校验 | — |
 | | `payload` | `SmallVec<[u8;16]>` | 总长 ≤ `net.max_cmd_bytes`（默认 4096，`[本稿推断，待验证]`）；确定性字节 | — |
-| `NarrativeCmd`（24 owner 字段） | `narrative_id` / `task` / `action` | — | 字段由 24 章定义；本章只定 `Issuer::Narrative` 与白名单裁决边界 | 命令日志 |
+| `NarrativeCmd`（24 owner） | 以 24 章为准 | 闭集枚举 | 24 章定义（展示性/效果性白名单；默认 `effects_enabled=false` 仅展示性）；本章只定 `Issuer::Narrative` 仅排序者产生、非排序者丢弃与裁决边界 | 命令日志 |
 | `NetCmd`（23） | `RequestResync { last_good_tick }` | `Tick` | 阶段 1 触发 `invalidate(Resync)`；不改 `world_hash` | 命令日志（NWRP `Cmd`，Phase 1 只作废） |
 | | `Handover { new_epoch, from_tick, new_host }` | `u64`/`Tick`/`PeerId` | 阶段 1 触发 `invalidate(Handover)`；仅排序者广播 `Takeover` 后接受 | 同上 |
 | `RejectReason`（23；wb_api/wb_net） | 变体见 B.3 | 封闭枚举 | `NetMsg::RejectIntent { client_seq, reason }` 或 `Reject { reason }`；新增原因须升 `WB_API_VERSION` | 不入档、不入哈希 |
@@ -593,3 +593,4 @@ ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [
 | 11 | `wb_data validate --mods` vs `wb_headless --validate-mods` 命令名 | `[待确认]` | 02/20/13（O-23-14） |
 | 12 | `wb_script` 保留名门禁与 `SCRIPT 0x0004` 不调用 | `[待确认]` | CI 脚本（O-23-15） |
 | 13 | script-bench EV-P 编号与 PERF_BUDGET 更新 | `[待主进程裁决]` | evidence-ledger/13（O-23-16） |
+| 14 | `PatchOp` 命名与本文件 owner 冲突（20 章 `CreatureDef.patch` 的 `[PatchOp]`） | `[待确认]` | 02/20/23（O-23-17；INBOX） |

@@ -14,7 +14,7 @@
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 
-use crate::grid::{octile, Cell, Layer, PassGrid, DIR4, DIR8};
+use crate::grid::{Cell, DIR4, DIR8, Layer, PassGrid, octile};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum NeighborMode {
@@ -727,14 +727,15 @@ mod tests {
             let mut j8 = AStarJob::new(from, to, Layer::Ground, 0, 4096);
             let r8 = run_dense(&g, &mut dense, &mut j8, 256);
             let c8 = dense.last_cost;
-            let mut j4 = AStarJob::new(from, to, Layer::Ground, 0, 4096)
-                .with_mode(NeighborMode::Four);
+            let mut j4 =
+                AStarJob::new(from, to, Layer::Ground, 0, 4096).with_mode(NeighborMode::Four);
             let r4 = run_dense(&g, &mut dense, &mut j4, 256);
             if let (Poll::Found(p8), Poll::Found(p4)) = (&r8, &r4) {
                 let p = g.profile(0);
                 for w in p4.windows(2) {
                     assert!(w[0].x == w[1].x || w[0].y == w[1].y, "4-neighbor diag step");
-                    g.step(w[0], w[1], Layer::Ground, &p).expect("illegal 4-neighbor step");
+                    g.step(w[0], w[1], Layer::Ground, &p)
+                        .expect("illegal 4-neighbor step");
                 }
                 assert!(dense.last_cost >= c8);
                 cmp += 1;

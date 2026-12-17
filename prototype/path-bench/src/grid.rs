@@ -214,7 +214,9 @@ impl RectGrid {
         let y1 = (cy + wall).min(self.h - 1);
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let d = (x as i32 - cx as i32).abs().max((y as i32 - cy as i32).abs()) as u32;
+                let d = (x as i32 - cx as i32)
+                    .abs()
+                    .max((y as i32 - cy as i32).abs()) as u32;
                 let i = self.idx(x, y);
                 if d <= room {
                     self.cost[i] = 12;
@@ -388,7 +390,10 @@ mod tests {
         g.cost[b_i] = 0;
         assert_eq!(g.step(a, c, Layer::Ground, &p), None);
         // 正交仍可走
-        assert_eq!(g.step(a, Cell::new(10, 11), Layer::Ground, &p).is_some(), true);
+        assert_eq!(
+            g.step(a, Cell::new(10, 11), Layer::Ground, &p).is_some(),
+            true
+        );
         // 障碍不可站
         assert_eq!(g.stand(b, Layer::Ground, &p), None);
         // octile 可采纳：任意步代价 ≥ 对应 octile 增量

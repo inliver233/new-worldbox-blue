@@ -235,7 +235,7 @@ TaskSpec(
 | P1 | NAR-05 | 社会 | 观察者 1 跳传播、读取重写、`Belief` 容量、决策只读 belief | 逻辑 |
 | P0 | NAR-06 | 社会 | 100 年（40,000 tick）固定种子事件哈希一致；存读档后 400 tick 哈希一致 | 确定性/回归 |
 | P0 | NAR-07 | 社会 | Sifting（`STORY_SIFT` 0x0089，阶段 8，事件驱动/400，只读）≥5 条模式命中；`cited_fact_ids ⊆ thread.events`；5 年去重；加载校验 | 功能 |
-| P0 | NAR-08 | 社会 | 1,000 万事件查询 <5 ms/“某人一生”、<20 ms/“类型+年”（目标） | 性能 |
+| P0 | NAR-08 | 社会 | 1,000 万事件（压力档；默认档约 120–300 万）查询 <5 ms/“某人一生”、<20 ms/“类型+年”（目标） | 性能 |
 | P0 | LLM-01 | LLM | 默认关闭零请求、零段 21/22、`world_hash` 不变 | 回归 |
 | P0 | LLM-02 | LLM | `test_mode` 失败封闭、零网络 | 单测 |
 | P0 | LLM-03 | LLM | 录制回放 Strict 一致（D11、`C-04/GATE-15`；段 21/22）；miss 策略；Template 降级 | 确定性 |
@@ -259,7 +259,7 @@ TaskSpec(
 | `wb_headless bench-chronicle --events 100000 --compact` | 10 万条 | 裁剪 <2 ms/十年 | 同上 | `[待验证]` |
 | `wb_headless bench-sift --events 1000000 --patterns 10` | 100 万事件、10 规则 | 增量并入阶段 8 `BUD-EVT`（0.10/0.15 ms）内 ≤0.05 ms 摊薄；离线重算 <500 ms | 中位数+p95 | `[待验证]` |
 | `wb_headless bench-auto-evo --regions 256 --species 64 --gens 100 --threads 1,8` | 256 区×64 种×100 代 | 确定一致；单步 5–20 ms；每代 ≤2 s/区 | 同种子比对 | `[待验证]` |
-| `wb_headless sim --seed 135 --size 1024 --years 100 --months 12 --dump events.jsonl,chronicle.txt,markets.csv` | 1024²、100 年 | 金值哈希、无 OOM/无 panic、事件量在 1,000–1,500 万 | 3 次 | `[待验证]` |
+| `wb_headless sim --seed 135 --size 1024 --years 100 --months 12 --dump events.jsonl,chronicle.txt,markets.csv` | 1024²、100 年、默认档 | 金值哈希、无 OOM/无 panic；事件量：默认档 ≈120 万具名事件（2,000 具名×1.5/季×4×100）＋聚落级统计群体事件；压力档（20,000 具名）1,000–1,500 万 | 3 次 | `[待验证]` |
 | `wb_headless sim --seed 135 --llm-replay strict` | 有录制时 | D11（外部输入回放）/`GATE-15`：`world_hash` + `NarrativeLog` 哈希一致；miss 报错；content/rule 不一致拒载（D10） | — | `[待验证]` |
 | `wb_headless bench --persons 2000 --size 1024 --years 50`（阶段 7 探针） | 默认档 | 阶段 7 `BUD-CYC` 常规 ≤0.20 / 峰值 ≤0.30 ms（`C-04/STG-7`）；整步 P95 ≤4.00 ms（`GATE-09`）；PathQueue p95 ≤1.0 ms（`GATE-08`）；含降级切换计数 | 中位数+p95 | `[待验证]` |
 

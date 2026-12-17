@@ -1,0 +1,62 @@
+1: # 02 技术栈与架构
+2: 
+3: > 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）
+4: 
+5: ## 0. 一句话结论与范围
+6: 
+7: **一句话结论：内核 = 无引擎依赖的 Rust 确定性模拟内核（显式 SoA 列式表 + 世代句柄 + 稳定 `u64` ID + 8 阶段固定管线 + 定向命令/事件队列 + 同线程固定工作量分帧），视图 = Bevy 视图层（0.20.1，或已有 0.18 代码时精确锁 `=0.18.1`，只读快照 + 差量 + 命令通道）；跨 crate 纯类型契约集中在 `wb_api`；本章是 crate 依赖表、类型登记簿、`SystemId` 总表与技术栈版本口径的 owner 章，字段偏移/位域/段号/预算数字一律引用 `CONTRACTS-R0.md`（下称 R0）对应行，不另定义。**
+8: 
+9: > 原引言（保留，2026-12-17 R1 修订）：目标是一个**确定性、可无窗口运行、可并行、可序列化**的模拟内核，加一个**可以随时替换**的视图层。前作两轮的核心教训：JS 版把模拟与渲染耦合同一进程导致帧率与倍率互相拖累；Go 版把模拟独立后，吞吐与可测性立刻改善，但三维视图把复杂度与美术成本推高。新项目保留"独立内核"，回到 2D 像素视图。
+10: 
+11: **范围**：语言/引擎选型、workspace 与 crate 边界、内核数据模型总纲（三层混合、双轨句柄、类型登记簿）、线程/阶段/发布、确定性白名单与分级、`SystemId` 总表、视图接口边界、内容 schema 总则、被否架构与 ADR、构建与 CI 门禁。
+12: **不管**：每格字段与偏移（owner 03，R0 C-01）、存档段字节编码（owner 12，R0 C-03/SAVE-*）、性能预算数字（owner 13 / `PERF_BUDGET.md`，R0 C-04）、渲染/美术规格与 LOD 阈值（owner 10/25）、玩法规则（04–08、19–24）。
+13: 
+14: ---
+15: 
+16: ## 1. 语言与引擎选型
+17: 
+18: ### 1.1 为什么是 Rust
+19: 
+20: | 候选 | 最强理由 | 否决原因 |
+21: |---|---|---|
+22: | **Rust（选定）** | 无 GC、零成本抽象、`enum`+`match` 表达状态机、`serde` 存档、单二进制、`rayon` 并行、编译期借用检查天然阻止"两个写入者"、`#![forbid(unsafe_code)]` 可全仓强制 | 学习曲线陡；接受 |
+23: | C++ | 生态最大、性能同级 | 内存安全靠纪律；构建系统与依赖管理负担大；多人协作易引入 UB；无法用编译器强制"零 unsafe" |
+24: | C# / .NET | 开发效率高、Godot/FNA 可用 | GC 停顿与分配压力对 100× 倍速不友好；NativeAOT 仍在成熟 |
+25: | Go | 简单、并发好（前作 strata 已验证模拟核可行） | 游戏渲染/UI 生态弱；GC；表达状态机不如 `enum` |
+26: | Zig | 简单、性能好 | 工具链与生态未成熟；团队上手成本高 |
+27: 
+28: 选型事实：Rust stable **1.100.1**（channel 清单日期 2026-11-27）【代码事实】[依据: X-SF §0.2]；`edition = "2024"`、`rust-version = "1.100"`、`resolver = "3"`【代码事实】[依据: X-SF §10.1]；同构可行性证据：`06-rim-rs` 的 `rimworld_sim` 编译期不依赖 Bevy，Bevy 侧以 `FixedUpdate` + `ticks_per_step ∈ {1,3,6,15}` 驱动 `Sim::tick()`【代码事实】[依据: 06-rim-rs ESSENCE 精华 1]。
+29: 
+30: ### 1.2 为什么 Bevy 只做视图层（版本策略，C-24）
+31: 
+32: Bevy 在 1.0 前**每 ~3–4 个月一个破坏性 minor**，因此 `wb_app`/`wb_render` 依赖 Bevy，`wb_sim` 及其下层**绝不**依赖任何 `bevy_*`。视图层通过**只读快照 + 差量 + 命令通道**与内核交互；替换 Bevy 只需重写 `wb_app`/`wb_render`；内核测试、基准、重放全部 headless（`wb_headless`），无需 GPU。
+33: 
+34: | 版本 | 发布日期 | MSRV | 对 2D/UI 的关键变化 |
+35: |---|---|---|---|
+36: | 0.18.0 / **0.18.1** | 2026-01-13 / **2026-03-04** | 1.89 | 字体变体、`EasyScreenshotPlugin`、`Pickable` 文本区段；0.18.1 为草案原锁版本 |
+37: | 0.19.0 / 0.19.1 | 2026-06-19 / 2026-08-13 | 1.95 | **RenderGraph 改为 ECS 调度（`Core2d` 等）**、BSN 场景、`UiAntiAlias`、基础文本输入 |
+38: | 0.20.0 / **0.20.1** | 2026-10-08 / **2026-10-28** | **1.97.1** | **着色器全面 WESL（`.wesl`）**、`SpriteMaterial`/`ExtendedMaterial2d`、Sprite 渲染后端统一、文本栈换 parley+swash、`Val::Em/Rem` |
+39: 
+40: 【代码事实】[依据: X-RA §1.1；X-SF §0.2]；0.20 的 `bevy_ecs` 把缓冲事件改名为 `Message`（`MessageWriter`/`MessageReader`），`Event` 专指 `Observer` 的即时触发事件；0.20 新增/拆分了 `bevy_camera`、`bevy_material`、`bevy_shape` 等子 crate，`bevy_render`/`bevy_sprite` 仍传递依赖 `bevy_ecs`/`bevy_app`【代码事实】[依据: X-SF §1.3、§2.2；X-RA §3.1]。**禁止**未经锁定版本实读就写 0.18/0.20 的具体 UI/渲染 API 名；11/10/25 的 API 名一律标"以锁定版本实读为准"。
+41: 
+42: **版本决策（C-24，文内两案并写，ADR-10）**：
+43: 
+44: | 方案 | 条件 | 锁定方式 | 生态 crate（同版本线） |
+45: |---|---|---|---|
+46: | **A（推荐）** | 新仓库未动工 | `bevy = "=0.20.1"` | `bevy_kira_audio 0.27.1`、`bevy_egui 0.43.2`、`bevy_framepace 0.23.0`、`bevy_pancam 0.22.0`、`leafwing-input-manager 0.22.0`、`bevy_tweening 0.17.0`、`aseprite-loader 0.4.2` |
+47: | **B** | 已有按 0.18 动工的代码 | `bevy = "=0.18.1"` | `bevy_kira_audio 0.25.0`、`bevy_egui 0.39.1`、`bevy_framepace 0.21.0`、`bevy_pancam 0.20.0`、`leafwing-input-manager 0.20.0`、`bevy_tweening 0.15.0` |
+48: | 不推荐 | — | 0.19.x | 处于 RenderGraph→调度迁移期，生态多数直接跳到 0.20 |
+49: 
+50: 版本规则：① `Cargo.toml` 用 `=x.y.z` 精确锁，`Cargo.lock` 入库；② 升级走独立 PR，必须重跑截图回归（10 §10）与原型基准；③ 不跟随 minor 自动升级；④ 上表生态 crate 版本来自 crates.io 实测（2026-12-17）【代码事实】[依据: X-RA §1.2]，其中 `leafwing-input-manager`/`bevy_kira_audio`/`egui` 等的 API 仍未逐项核对，17 章保留"未核对"标记，选型结论见 §6.1；⑤ `wb_render` 可依赖 `bevy` 子 crate 或总门面（内部不直接用总门面），**子 crate 拆分标 `[待验证]`**，拆分失败即并入 `wb_app`，不作为硬约束【依据: R-SA §1.2 Q-04；R0 C-03/CRATE-08】；⑥ 禁用 `bevy_pixel_camera`（停在 Bevy 0.13）、`bevy_light_2d` 直接依赖（仅参考实现）、`bevy_2d_screen_space_lightmaps`（非标准许可）、`bevy_mod_picking`（已归档，改用内置 `bevy_picking`）【代码事实】[依据: X-RA §1.2]。
+51: 
+52: **被否方案：纯 wgpu + winit 自研渲染**。最强论据：控制力最强，Veloren 的 `voxygen` 证明 Rust + wgpu + winit 可交付完整 3D/2D 渲染器；自研紧凑实例 48 B/实例比 Bevy 内置 `SpriteInstance` 80 B/实例省 40% 带宽（20k 精灵 0.96 MB/帧 vs 1.6 MB/帧）；可脱离 Bevy 的 wgpu 版本节奏（Bevy 0.20.1 用 wgpu ^30，最新 wgpu 31.0.1）【代码事实】[依据: X-RA §3.4、§3.5]。否决理由：2D UI、文本、拾取、输入、热重载全部自写；当前无原型数据证明内置路径不达标。**重访触发**：render-demo B4/B5 实测 20k 可见精灵内置 `Sprite` 达不到帧预算（整帧 P95 ≤8.8 ms 且 1% low ≥55 FPS），或需要"每实例排序键 + 自定义打包"→ 在 `wb_render` 内写 400–600 行 wgpu 实例批次并与 Bevy 渲染器共存（用 `RenderCommand`/自定义阶段项，不另起窗口），不替换 `wb_app`。**Godot 4 + C# 被否**：编辑器好、上手快，但 GC 与大规模模拟的确定性控制弱，且无法把内核做成独立可测 crate。
+53: 
+54: ### 1.3 工具链、edition 与 unsafe 纪律
+55: 
+56: - **工具链**：`rust-toolchain.toml` 钉 `channel = "1.100.1"`、`components = ["rustfmt", "clippy"]`、可选 `targets = ["wasm32-unknown-unknown"]`（1.100.1 满足 Bevy 0.20.1 的 MSRV 1.97.1 与全部选定 crate 的 MSRV）【代码事实】[依据: X-SF §10.1、§10.2]。
+57: - **edition 与许可**：`[workspace.package] edition = "2024"`、`rust-version = "1.100"`、`license = "MIT OR Apache-2.0"`、`resolver = "3"`【代码事实】[依据: X-SF §10.1]。
+58: - **无 unsafe 纪律**：全部工作区 crate 顶部 `#![forbid(unsafe_code)]`，并由 `[workspace.lints.rust] unsafe_code = "forbid"` 兜底；第三方依赖（Bevy/wgpu/zstd 等）内部的 unsafe 不属于本项目代码，但自研代码不得新增。唯一例外：仅测试/基准使用的计数分配器（13 §6.3 `Counting`）放入**不随发布构建**的 `wb_alloc_probe`（dev-only harness，feature `alloc-probe`），因为 `forbid` 不能被同 crate 的 `allow` 覆盖；`bytemuck` 只用于 `repr(C)` 整数列的零拷贝读写/哈希，不用于浮点列【依据: CLAUDE.md 实现纪律；X-SF SF-18】。
+59: - **构建目标**：发布构建保持默认 `target-cpu=generic`，**禁止** `-C target-cpu=native`（跨机器结果/性能不可复现）；稳定 Rust 无 `-ffast-math`，不得用 `target-feature` 改变浮点代码生成【代码事实】[依据: X-SF §6.4]。
+60: - **Windows/wasm 备注**：MSVC ABI 需 VS Build Tools"使用 C++ 的桌面开发"；`wasm32-unknown-unknown` 上 `std::thread::spawn` 会 panic、`std::fs` 恒错、`rayon` 自动退化顺序迭代，适合无文件 I/O 的纯模拟/回放演示，完整存档需把 `wb_save` I/O 换成内存接口 `[待验证]`【代码事实】[依据: X-SF §10.4–10.5]。
+61: 
+62: ---

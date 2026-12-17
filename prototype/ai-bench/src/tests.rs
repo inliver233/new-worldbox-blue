@@ -75,9 +75,13 @@ fn rules_index_matches_bruteforce() {
             let (_, s) = make_subject(seed, (ev as u64) << 32 | q, 1000, Some(ev));
             let a = idx.query(ev, &s, 1000);
             let b = idx.query_bruteforce(ev, &s, 1000);
+            // 索引候选是暴力“on==ev”集合的子集（标签不交的规则被索引提前排除）；
+            // 命中数与最优规则必须完全一致。
+            assert!(a.cand <= b.cand, "ev={ev} q={q}");
+            assert_eq!(a.cand, a.eval);
             assert_eq!(
-                (a.cand, a.eval, a.hits, a.best_rule),
-                (b.cand, b.eval, b.hits, b.best_rule),
+                (a.hits, a.best_rule),
+                (b.hits, b.best_rule),
                 "ev={ev} q={q}"
             );
             hits += a.hits as u64;
@@ -90,10 +94,8 @@ fn rules_index_matches_bruteforce() {
         let (ev, s) = make_subject(seed, q, 77, None);
         let a = idx2.query(ev, &s, 77);
         let b = idx2.query_bruteforce(ev, &s, 77);
-        assert_eq!(
-            (a.cand, a.eval, a.hits, a.best_rule),
-            (b.cand, b.eval, b.hits, b.best_rule)
-        );
+        assert!(a.cand <= b.cand);
+        assert_eq!((a.hits, a.best_rule), (b.hits, b.best_rule));
     }
 }
 
@@ -324,3 +326,4 @@ fn world_dual_instance_determinism_and_phase_order() {
     }
     assert_ne!(a.state_hash, c.state_hash);
 }
+

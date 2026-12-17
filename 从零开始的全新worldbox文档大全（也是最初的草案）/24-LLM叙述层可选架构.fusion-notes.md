@@ -47,6 +47,8 @@
 | 39 | `synthesis/themes/17-llm-agent-world-sim.md:88-94`（共识 5） | 相位管线、LLM 不持世界锁、`generation`、不新增 Phase | §2.2 |
 | 40 | `synthesis/themes/17-llm-agent-world-sim.md:102-115`（共识 7/8） | 外交表演/裁判分离（裁判看世界、枚举单源）；双 System 隔离与回归测试 | §4.4、§4.5 |
 | 41 | `synthesis/themes/17-llm-agent-world-sim.md:123-143`（共识 10/11/12） | 六层阀门；录制回放与录入 `ExternalInput`；可选默认关闭与模板兜底 | §6.1、§5、§1.3 |
+| 42 | `从零开始的全新worldbox文档大全（也是最初的草案）/22-宏观历史与涌现叙事.md:685-745,995-1040`（§6.3/§8.4/§8.5） | `StoryCard` 字段、`cited_fact_ids ⊆`、`StoryCard.text_source = Narrative(id)`、`NarrativeRecord.source` 四值、`narrative_ref` 回指；22 将 D11 写作 D9 | §8、§12 D-24-14、§14 O-24-01 |
+| 43 | `从零开始的全新worldbox文档大全（也是最初的草案）/23-多人联机与Mod架构.md:144-180,352-370,741-762,885`（§2.5/§2.8/§5.1/§5.3） | `NarrativeCmd{narrative_id, task, action}` 占位、`SharedNarrative` 广播、H18 钩子、排序者独占写入、与 LLM 同源候选清单 | §8、§2.1、§14 O-24-02 |
 
 ## 2. Schema 样例全集（RON×2、JSON×4、JSONL×1）
 
@@ -414,10 +416,10 @@ recording_key     = blake3( len("task_name")||"task_name"||0x1F||... )
 
 ### 7.2 对相邻章的移交（摘要）
 
-- **02 章（类型登记簿）**：在表 #56 之后追加 `LlmTaskKind`/`NarrativeLog`/`NarrativeMeta`/`ChronicleBrief`/`Bullet`/`NarrativeProposal`/`NarrativeContext`/`AdjudicationResult`/`NarrativeAction`/`Reject`/`RejectHint`/`RejectCode`/`SanitizeWarning`/`NarrativeCmd`/`ExternalInputKind`/`Budget`/`BreakerReason`/`NarrativeNotice`/`LlmStatus`/`ReplayPolicy`/`ModelMode`/`Parser`/`Frequency`/`NarrativeSource`/`ProposalSource`（owner 24；段 21/22）；`NarrativeCmd` 挂在 12 的 `CommandKind::Narrative(NarrativeCmd)` 下。
+- **02 章（类型登记簿）**：在表 #56 之后追加 `LlmTaskKind`/`NarrativeLog`/`NarrativeMeta`/`ChronicleBrief`/`Bullet`/`NarrativeProposal`/`NarrativeContext`/`AdjudicationResult`/`AdjudicatedAction`/`NarrativeAction` (enum)/`NarrativeCmd` (struct)/`Reject`/`RejectHint`/`RejectCode`/`SanitizeWarning`/`ExternalInputKind`/`Budget`/`BreakerReason`/`NarrativeNotice`/`LlmStatus`/`ReplayPolicy`/`ModelMode`/`Parser`/`Frequency`/`NarrativeSource`/`ProposalSource`（owner 24；段 21/22）；`NarrativeCmd` 挂在 12 的 `CommandKind::Narrative(NarrativeCmd)` 下。
 - **12 章**：本章已冻结 `ExternalInput`/录制格式/`ReplayPolicy`/`--llm-replay` 取值（12 开放问题 #8 可关闭）；12 D-12-10 的改号（D11 外部输入回放确定性）已按 12 写；段 21 的 `briefs`/`meta` 侧车待 R0 确认。
-- **22 章（R1 进行中）**：本章只读 `Fact`/`HistoryEvent`/`StoryCard`/`ObserverView`，写 `NarrativeLog`；`ChronicleBrief` 的 `source_event_ids` 与 `StoryCard.cited_event_ids` 需字段对齐；模板叙事（零 LLM）与 `chronicles.ron` 模板可直接作 `--no-llm` 基线。22 落盘后回来补 §8 表格占位「见 22 章 §x」。
-- **23 章（R1 进行中）**：联机由排序者统一调用并广播 `NarrativeRecord`；`NarrativeCmd` 走 `Issuer::Narrative`；`ExternalInput` 与 `Command` 共用 `seq`；Mod 侧 `narrative.before_task` 只读可脱敏。23 落盘后补 §8 表格占位。
+- **22 章（已落盘，§8.5）**：已回读对齐：`StoryCard{card_id, thread_id, pattern_id, subject, event_ids, text_key, args, text_source: Template / Narrative(NarrativeId), salience_q12, created_tick}`；`NarrativeRecord.source` 四值 `{Template, Llm, Replay, TestFallback}` 与 22 §8.5 一致；`cited_fact_ids ⊆` 输入事件 id（扩写自 `StoryCard` 时 `⊆ StoryCard.event_ids`）；`text_source = Narrative(id)` 指向段 21；`HistoryEvent.narrative_ref` 仅回指。残余：22 §8.4 将 D11 写作 D9（按 12 D-12-10 应为 D11），列 O-24-01 待 R2 复核。
+- **23 章（已落盘，§2.5/§2.8/§5.1）**：已回读对齐：`NarrativeCmd{narrative_id, task: u16, action: NarrativeAction}`（23 §2.5 占位，字段由 24 定稿）已与本章 struct+enum 定义一致；`NetMsg::Narrative(SharedNarrative)` 权威端广播仅展示（23 §2.8）；`H18 narrative.before_task/after_adjudicate` 只读/脱敏/审计、Nice（23 §5.1）；锁步下 `Mod`/`Narrative` 写入仅排序者产生；`ExternalInput` 与 `Command` 共用 `seq`。残余：`SharedNarrative` 线格式、`generation` 处理列 O-24-02 待 R2 复核。
 - **13 章**：`FD-56` 已登记；请 13 在 PerfStats/bench JSON 预留可选 `narrative_*` 运营指标（不占 `PB-*`/`BUD-*` 模拟预算）。
 - **14/26 章**：收录 `LLM-T01…T24` 与 `INV-24-*` 测试名；26 在可选登记 `EV-DEMO` 叙事用例；`--llm-replay strict` 作为可选回归（`R-25`）。
 - **11 章（UI）**：叙事面板「原始/规范化」对照、四态状态、`source` 与「AI 生成文本」标注、`NarrativeNotice` 提示；本章只给字段与语义。

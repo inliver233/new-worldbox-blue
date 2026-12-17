@@ -427,7 +427,8 @@
       "id": "prototype",
       "probe": "prototype_mini_sim_demo",
       "agent": "ad1f7b45cf1888159",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:28:54.346Z"
     },
     {
       "id": "qa",
@@ -657,6 +658,12 @@
       "id": "qa",
       "probe": "fix_r2_batch",
       "agent": "ab8290bd828e35045",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i1_wbelem",
+      "agent": "a8411f3a1b59a05d2",
       "status": "dispatched"
     }
   ]

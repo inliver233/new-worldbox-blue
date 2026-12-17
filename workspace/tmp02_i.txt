@@ -1,0 +1,101 @@
+660: ### 8.2 ADR 索引（1–17）
+661: 
+662: | ADR | 决定 | 状态 | 重访触发 | 来源 |
+663: |---:|---|---|---|---|
+664: | 1 | 模拟内核不依赖引擎；Bevy 仅视图层 | 已采纳 | — | 原草案；06-rim-rs；D-03 |
+665: | 2 | 显式 SoA + 世代槽位 + 稳定 `u64` ID 替代 ECS 作为模拟存储（三层混合） | 已采纳 | §8.1 第 1 行触发条件 | R-SA §1.1；专题 04 冲突 1；SF-03 |
+666: | 3 | 模拟线程独占世界；并行仅阶段 2/3/4（只读→私有缓冲→固定序合并）；串行阶段唯一写入 | 已采纳 | 整机基准不达标时评估只读并行扩展 | 原草案；R-SA §1.5；BL-C-06 |
+667: | 4 | 内容数据驱动 + 启动校验（`validate()` + 未读字段审计 + `data_hash`） | 已采纳（R1 扩 schema） | 内容规模/加载耗时实测超标 | 原草案；GAP-04；SA-08 |
+668: | 5 | 三缓冲快照 + 差量传输；命令带 `seq`/`commit_tick`/`epoch` 去重作废 | 已采纳 | — | 原草案；R-MM §5.2 |
+669: | 6 | 1 格 = 4 米；10 tick/s；400 tick/年；`DAY_TICKS=240` | 已采纳（DR-05） | — | 原草案；DR-05 |
+670: | 7 | 联机路线 = 主机排序的确定性合作锁步（P2，可选）+ `wb_save` 快照 cut-over 重连；不做 P2P/预测回滚/默认状态同步 | 已采纳（非 MUST） | 用户要求联机升主线 → 改 01/16 与 R0 | D-04；R-MM §2；R-MM §5.2.5 |
+671: | 8 | Mod 沙箱 = 数据 overlay 五阶段 + 行为 DSL + 可选 WASM（P3）；Lua 非首选；脚本五条硬约束；I-01 当前不建 `wb_script` | 已采纳（非 MUST） | 数据 DSL 无法表达玩家自定义 AI 时重访 | I-01；C-04；D-09；R-MM §3 |
+672: | 9 | LLM = 叙述层 + 录制回放（可选 crate、默认关、不进 `world_hash`、模板 fallback） | 已采纳（非 MUST） | 用户要求 LLM 进主线 → 改 01/16 与 R0 | R-MM §4；R-MM §5.2.5 |
+673: | 10 | Bevy 版本策略：未动工锁 `=0.20.1`；已按 0.18 动工锁 `=0.18.1` 并锁生态；`Cargo.lock` 入库、升级独立 PR | 待主进程确认（两案并写） | Bevy 新稳定版发布；`bevy_ui` API 与 11 §8.3 不一致 | C-24；D-03；BL-C-24；X-RA §1.3 |
+674: | 11 | 三层混合存储：场层分块 SoA + 实体层分域列式表/稀有旁表 + 视图层 Bevy ECS | 已采纳 | 同 ADR 2 | R-SA §1.1 |
+675: | 12 | rtsim 离屏层与 LOD 四档（L0–L3），档位由持久模拟状态决定 | 已采纳 | 实测 LOD 切换成本/一致性失败 | R-SA §2.5；C-03；D-02 |
+676: | 13 | 分频注册表 + `(period, phase)` 相位分组存储；禁止散落 `tick % N` | 已采纳 | 周期改动须改 R0 C-02/FREQ | C-11；R-SA §1.3；EV-P15 |
+677: | 14 | 同线程跨 tick 固定工作量预算状态机 + 发布式只读副本；墙钟仅遥测/UI 守卫 | 已采纳 | 单线程基准不达标；联机锁步落地 | C-06；D-06；BL-C-06；X-SF SF-05 |
+678: | 15 | 确定性 L1/L2/L3 与整数/定点白名单；`f32` 禁入裁决/`world_hash` | 已采纳（A 基线） | 见 §5.1 | C-02；D-02；BL-C-02 |
+679: | 16 | 内容 schema：继承/标签/变体/延迟解析/未读字段审计/`schema_version`/`data_hash` | 已采纳 | 加载耗时/编译器成本超 1–2 人周 | GAP-04；SA-08 |
+680: | 17 | 路径请求调度与发布式只读副本（1 ms/tick 目标、固定工作量完成条件） | 已采纳（细节归 09/13） | GAP-P17 预算冲突裁决 | D-06；R-SA §4.9；SA-09 |
+681: 
+682: ---
+683: 
+684: ## 9. 构建、测试与工具链
+685: 
+686: ### 9.1 根 `Cargo.toml` 与 profile
+687: 
+688: ```toml
+689: [workspace]
+690: resolver = "3"
+691: members = [
+692:   "crates/wb_core", "crates/wb_api", "crates/wb_data", "crates/wb_path", "crates/wb_world",
+693:   "crates/wb_sim", "crates/wb_save", "crates/wb_script", "crates/wb_mod", "crates/wb_render",
+694:   "crates/wb_net", "crates/wb_narrative", "crates/wb_app", "crates/wb_headless",
+695: ]
+696: default-members = ["crates/wb_headless", "crates/wb_app"]
+697: 
+698: [workspace.package]
+699: edition = "2024"
+700: rust-version = "1.100"
+701: license = "MIT OR Apache-2.0"
+702: 
+703: [workspace.lints.rust]
+704: unsafe_code = "forbid"
+705: 
+706: [workspace.dependencies]
+707: # 内核（无 bevy）：版本与用途见 §2.3 与 fusion-notes 表 B
+708: rayon = "1.12.0"
+709: serde = { version = "1.0.230", features = ["derive"] }
+710: ron = "0.12.3"
+711: thiserror = "2.0.21"
+712: smallvec = { version = "1.16.6", features = ["union", "const_generics"] }
+713: rustc-hash = "2.1.5"
+714: blake3 = "1.8.9"
+715: zstd = "0.14.5"
+716: lz4_flex = "0.14.2"
+717: arc-swap = "1.9.5"
+718: libm = "0.2.16"
+719: # 视图层（仅 wb_render / wb_app）：bevy = "=0.20.1" 或 "=0.18.1"，features 以 cargo add 结果为准 [待验证]
+720: 
+721: [profile.dev]
+722: opt-level = 1
+723: [profile.dev.package."*"]
+724: opt-level = 3
+725: [profile.release]
+726: lto = "thin"
+727: codegen-units = 1
+728: strip = "debuginfo"
+729: panic = "unwind"          # 保持 catch_unwind 故障注入可用（SF-20）
+730: [profile.release.package.wb_core]
+731: overflow-checks = true
+732: [profile.release.package.wb_sim]
+733: overflow-checks = true
+734: [profile.release.package.wb_path]
+735: overflow-checks = true
+736: [profile.release-sim]       # 可选分发档：fat LTO + abort（测试档不可用 abort）
+737: inherits = "release"
+738: lto = "fat"
+739: panic = "abort"
+740: ```
+741: 
+742: `rust-toolchain.toml`：`[toolchain] channel = "1.100.1"`、`components = ["rustfmt", "clippy"]`、`targets = ["wasm32-unknown-unknown"]`（按需）。`[profile.*]`/`[patch]` 只在 workspace 根 manifest 生效；发布保持默认 `target-cpu`（不用 `native`）；`overflow-checks` 在发布对核心 crate 保留（若基准证明影响 <2%，或显式 `wrapping_*`）【代码事实】[依据: X-SF §10.1–10.2；SF-20]。
+743: 
+744: ### 9.2 命令表
+745: 
+746: | 用途 | 命令 |
+747: |---|---|
+748: | 格式/静态检查 | `cargo fmt --check && cargo clippy --workspace --all-targets -D warnings` |
+749: | 单元 + 因果测试 | `cargo test --workspace`（快速子集 `cargo test -p wb_core -p wb_path -p wb_save`） |
+750: | 依赖门禁 | `cargo tree -p wb_sim`、`cargo tree -p wb_script`、`cargo tree -p wb_render`（规则 C-03/CRATE-15） |
+751: | 重放确定性 | `cargo run -p wb_headless -- replay --seed 3271 --ticks 2000 --compare-threads 1,8` |
+752: | 基准 | `cargo run -p wb_headless -- bench --size 1024 --persons 2000 --ticks 20000 --threads 1,8 --content C1` |
+753: | 地图预览图 | `cargo run -p wb_headless -- map-preview --seed 3271 --out preview.png` |
+754: | 场景/demo | `cargo run -p wb_headless -- scenario <name> --seed <s> --ticks <n> --out <dir>`（26 章定义） |
+755: | 运行 | `cargo run -p wb_app` |
+756: | 发布 | `cargo build --release -p wb_app` + 打包脚本（含 assets） |
+757: | 笔记校验 | `node scripts/verify-notes.cjs`（从本仓库复制） |
+758: 
+759: ### 9.3 CI 门禁
+760: 
