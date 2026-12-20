@@ -226,3 +226,32 @@
   - `branch-triage-2026-12-21`：旧分支处置 A 直接合 3 / B 需修后合 7 / D 废弃归档 12 + 在飞保留 1（app-three）
 - **IDEAS LAB**：I-10 Art Pack（探索 `exploration.md` + 辩论 `debate.md` → **D52** `adopted_partial`，`verdict.md`）；I-12 Logic Swap（探索 → **D53** `adopted_partial`，辩论待补，`verdict.md`）；I-11 第一分钟魔法（`exploration.md`，exploring 待辩论/裁决）
 - **状态文件**：`impl_tasks.csv` 已合/在飞 tip 回填（118 行）；`ideas.json` 增 I-10/I-11/I-12；`ARCH_HEALTH_PATROL_LEDGER.md` §2.5 r4 登记；`state-steward-log.md` §17。
+
+## 2026-12-21 04:10 进度（wave2 同步；写时回填 04:55，game main 观测 `ecfd0ba`，docs 写前 `ae9b07d`）
+
+> 口径：只记可确认事实（`git -C ../game log --first-parent`、`git branch --no-merged main`、`synthesis/ops/merge-*-2026-12-21.md`、`tmp/recovery/TRAIN-wave2.md`）；`game` main 仍在高速推进，以 `git` 实际为准。
+
+- **game main 已合（wave2，自 `d259265` 起，均带合并报告 + tag + 已推送 ls-remote MATCH）**：
+  - `81a9918` feat/ci-workflow（8926384；报告 `merge-ci-workflow-2026-12-21.md`；tag impl-ci-workflow-v1；2308 passed/0 failed/15 ignored）
+  - `c36aebb` feat/i6-art-polish-r2（099a732；报告 `merge-i6-art-polish-r2-2026-12-21.md`；tag impl-i6-art-polish-r2-v1；审校 8.4/10 P0=0/P1=2/P2=7；2308 passed；validate_assets 13 组 0/0；P1-1/P1-2 → V1 美术债务）
+  - `fe52f15` feat/validate-content-port（16f8242）+ `1eb7c13` 审校落改（P0-1 测试 20/13、P1-1 报告/note 数字、P2-1/P2-3）；报告 `merge-validate-content-port-2026-12-21.md`；tag impl-validate-content-port-v1 → 1eb7c13；审校 7.7/10 修后可合 P0=1/P1=2/P2=10；2322 passed/0 failed/15 ignored；CLI exit 0 errors=0 warnings=44
+  - `db43093` feat/v0-integ-t34-r2（69238ee；T3 content/bootstrap driver 1cc7f9f + T4 chronicle producers 86c62de 二次集成；报告 `merge-v0-integ-t34-r2-2026-12-21.md`；tag impl-v0-integ-t34-r2-v1；无独立审校，作者 2335/0/15 + 2 回归测试；合并门禁 2349 passed/0 failed/15 ignored；from_bootstrapped 8 系统含 fauna+powers；WSIM v3；B-P1-4 桥重播种）
+  - `d2f0531` fix/verify-v0-calibration（c643064；报告 `merge-verify-v0-calibration-2026-12-21.md`；tag impl-verify-v0-calibration-v1；无独立 impl-review，node 自测 38/38；2349 passed；不改 LIMITS 阈值）
+  - `ecfd0ba` feat/i6-perf-regress-port（6a0d3ea；报告 `merge-i6-perf-regress-port-2026-12-21.md`；tag impl-i6-perf-regress-port-v1；主进程裁决只合工具+thresholds，G.perf_regress 暂 FAIL 为旧基线+共享机负载，不阻塞 V0；2364 passed/0 failed/16 ignored）
+  - 早前同轮：`01bda43` T2 + `3932014` 16E 解码修复 + `d259265` note（TRAIN-wave2 基线 2309 passed/0 failed/15 ignored）
+- **在飞分支（写时 04:54 `git branch --no-merged main` = 41；按 `git rev-parse --short` 实测）**：
+  - 集成链：`feat/v0-integ-t34` @8f6313b（已并入 db43093）、`feat/v0-integ-t2-fix` @f31ac32（T2 integ fixes）、`feat/v0-app-three-r1` @9183484（app-three 集成到 main + review P1/P2 跟进 + 多次 merge main）、`feat/v0-app-stack` @b71e05e（cjk/daynight/soak/shots/app-menu/T8d 集成 + T2 restore WIP）、`feat/v0-T6b-powers` @1887390（+ 别名 `feat/v0-T6b-powers-fix` @1887390；审校 7.2/10 修后可合 P0=1/P1=4/P2=9，main×T6b 5 文件冲突）、`feat/v0-T7-port` @39bceea、`feat/v0-T7-real-scenario` @cc9d50e、`feat/v0-T8d-app-bridge` @5ef63fc、`fix/t56-audit-fixes` @ab97deb（WBPW/WBPS codec + 16E powers decode arm + FaunaSystem 注册回归）
+  - app-three 别名/派生：`feat/v0-app-three` @738d719、`feat/app-assets-wire` @738d719、`feat/onboarding-v0-min` @738d719、`feat/art-pack-swap` @35b25fc、`feat/v0-flow-script` @1e6d3fe、`feat/app-menu-v0` @585befb
+  - 应用/表现：`feat/cjk-font-render` @1a2396f、`feat/daynight-tint` @fb74a48、`feat/app-soak` @e958fb0、`feat/shots-baseline-v0` @b8f2e08、`feat/p07-entity-ext` @f85752c（0bbecbd 祖先在 main，f85752c 未合）
+  - 修复/加固：`fix/hardening-r3` @d69d02e、`fix/perf-spike` @b8005e5、`fix/life-births` @bd99430、`fix/life-names` @010f34b、`fix/content-balance-v0` @ecfe7ae
+  - 非 V0/旧分支（D43 冻结/收尾）：`feat/i6-audio-assets-mvp` @5551636（审校 7.6/10；主进程裁决暂缓不合 → backlog/V1）、`feat/i3-m5-custody-jobs-build` @35cec72（复验 8.1/10 修后可合 P0=0/P1=1/P2=6）、`feat/i6-perf-regress` @036b4bd、`feat/i6-headless-validate-content` @f0ad109（均已被本波合入分支取代，待批清理）、`feat/i6-audio-kira` @3510428、`chore/hardening-s-batch-2` @f8c8c7d、`chore/hardening-s-batch-3` @49ac7d8、`feat/arch-ai-dsl-unify` @66ef19a、`feat/i0-verify-entry` @a4889f6、`feat/i6-baseline` @ba33787、`feat/i6-realdriver` @06f570d、`feat/v0-08-slice-run` @c9acc18、`feat/v0-10b-assets-bind` @99c987f、`feat/v0-14-input-script` @6257bd1、`feat/v0-16-verify-scaffold` @e1e2367、`feat/v0-T2-session-save` @202fa68
+- **审校结论摘要（本轮 docs 已落盘）**：
+  - `impl-review-i6-art-polish-r2`：8.4/10 有条件通过 P0=0/P1=2/P2=7（已合 c36aebb；P1-1 CVD 门 best-of-palette 口径夸大、P1-2 SIL-DUP 无最小阈值 → V1 美术债务）
+  - `impl-review-i6-audio-assets-mvp`：7.6/10 有条件通过 P0=0/P1=3/P2=8（技术面可合；P1-1 62.9 MB WAV 体量待裁决 → 主进程裁决暂缓不合，backlog/V1）
+  - `impl-review-validate-content-port`：7.7/10 修后可合 P0=1/P1=2/P2=10（已落改 1eb7c13 并合 fe52f15）
+  - `impl-review-v0-T6b-powers`：7.2/10 修后可合（分支自身 8.1 / 合并就绪 6.2）P0=1/P1=4/P2=9（未合；main×T6b 5 文件冲突）
+  - `impl-review-i3-m5-custody-recheck`：8.1/10（旧 7.6）修后可合 P0=0/P1=1（新 P1-6）/P2=6，零冲突（未合）
+  - `impl-review-content-registry-addendum-recheck`：8.6/10（旧 7.5）Pass P0=0/P1=0/P2=1（已合 cd4809f）
+  - 早前同轮口径：app-three 7.8 / T2 8.0 / T5 7.0 / T6a 7.4 / artqa 6.6 / playtest-wave1 3.0 / patrol-a-b-r4 AB P0=3/P1=7/P2=9（见上一节）
+- **IDEAS LAB**：I-11 辩论落盘（`I-11-first-minute-magic/debate.md`，建议 adopted_partial，待主进程裁决）；I-12 辩论落盘（`I-12-logic-swap/debate.md`，与 D53 一致）；I-13 Auto-Balance 探索落盘（`I-13-auto-balance/exploration.md`，status=exploring，待辩论/裁决；已登记 `ideas.json` 与 `IDEAS_REGISTRY.md`）
+- **状态文件**：`impl_tasks.csv` 122 行（新增 v0-integ-t34-r2 / v0-app-stack / v0-app-three-r1 / fix-t56-audit-fixes；已合 7 条 + 在飞 tip 刷新）；`ideas.json` 13 条；`state-steward-log.md` §18。

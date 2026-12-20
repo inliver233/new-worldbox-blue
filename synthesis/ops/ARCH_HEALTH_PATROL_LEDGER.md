@@ -211,3 +211,5 @@
 | 2026-12-21 r4 | steward：登记 patrol A/B r4（P0=3/P1=7/P2=9，`ARCH-20261221-01…19`）；快照 `785dd4d`；`check_layering` P0=0/WARN=66 | — | — | — | — |
 
 **r4 计数**：P0=3 / P1=7 / P2=9（共 19 条）；正向确认：D44 白名单内 13 crate DAG 无反向/环、`wb_sim` 不依赖 `wb_save/render/app/headless`、`wb_headless` 不依赖 `wb_app/bevy`、bevy 仅 `wb_app` optional 且默认关（D49 `785dd4d`）、I-09 竞技场/wasmi 未入主线。下轮复检（r5）要点见 SUMMARY 末节。
+
+| 2026-12-21 04:5x | steward（wave2 同步）：无新 r4 条目（磁盘仅 patrol-a-b-r4，已见 §2.5）；登记 wave2 合并对 §2.4/§2.5 的推进——`3932014`/`d259265` 修复 T2 16E 解码（`01bda43` 红灯关闭，TRAIN-wave2 2309 passed/0/15）；`db43093` 合入 T3+T4 r2（8 系统并集，2349 passed/0/15）；`d2f0531` verify_v0 校准（不改阈值）；`ecfd0ba` perf-regress-port（G.perf_regress 暂 FAIL 不阻塞 V0）；`c36aebb` art-polish R2；`81a9918` ci-workflow；`fe52f15`+`1eb7c13` validate-content。H-69/H-73 状态以各合并报告为准 |

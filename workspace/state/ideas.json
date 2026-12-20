@@ -126,8 +126,9 @@
       "title": "第一分钟魔法（First-Minute Magic / Juice）",
       "status": "exploring",
       "files": "synthesis/ideas/I-11-first-minute-magic/",
-      "note": "2026-12-21 探索完成（exploration.md）；待辩论与主进程裁决",
-      "exploration": "synthesis/ideas/I-11-first-minute-magic/exploration.md"
+      "note": "2026-12-21 探索完成（exploration.md v1.0）+ 辩论落盘（debate.md，建议 adopted_partial，待主进程裁决）",
+      "exploration": "synthesis/ideas/I-11-first-minute-magic/exploration.md",
+      "debate": "synthesis/ideas/I-11-first-minute-magic/debate.md"
     },
     {
       "id": "I-12",
@@ -135,11 +136,21 @@
       "title": "Logic Swap / 可替换系统模块与隔离边界",
       "status": "adopted_partial",
       "files": "synthesis/ideas/I-12-logic-swap/",
-      "note": "D53（2026-12-21）：adopted_partial（按 V0/V1/V2 分层；debate.md 待补）——V0 最薄可替换演练（PowerRegistry::replace_handler + A/B 对照）；V1 四端口 + wb_headless ab；V2 门控运行期热切换",
+      "note": "D53（2026-12-21）：adopted_partial（按 V0/V1/V2 分层；debate.md 已落盘 2026-12-21）——V0 最薄可替换演练（PowerRegistry::replace_handler + A/B 对照）；V1 四端口 + wb_headless ab；V2 门控运行期热切换",
       "exploration": "synthesis/ideas/I-12-logic-swap/exploration.md",
       "verdict": "synthesis/ideas/I-12-logic-swap/verdict.md",
-      "verdict_at": "2026-12-21"
+      "verdict_at": "2026-12-21",
+      "debate": "synthesis/ideas/I-12-logic-swap/debate.md"
+    },
+    {
+      "id": "I-13",
+      "slug": "auto-balance",
+      "title": "Auto-Balance / 模拟驱动内容调参与程序化内容生成",
+      "status": "exploring",
+      "files": "synthesis/ideas/I-13-auto-balance/",
+      "note": "2026-12-21 探索完成（exploration.md，15,750 汉字；建议 B_staged：V0 仅零依赖 Node balance_sweep/check_balance_static + tunables.json + content_candidates 约定；V1 wb_headless sweep + balance_gate + Content Forge 7 关 + PROVENANCE.ron）；待辩论与主进程裁决",
+      "exploration": "synthesis/ideas/I-13-auto-balance/exploration.md"
     }
   ],
-  "reconciled_at": "2026-12-21T03:25:00.000Z"
+  "reconciled_at": "2026-12-21T04:55:00.000Z"
 }

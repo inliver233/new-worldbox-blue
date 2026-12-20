@@ -266,3 +266,26 @@
   - `feat/v0-integ-t34` 03:10 合入 attempt 冲突已 abort（改派 integ-t34-r2）；`feat/v0-integ-t2-fix` 与 main 01bda43 树逐字节相同（TRAIN 记）。
   - `feat/validate-content-port`：任务书口径「已审待合」，但 docs 仓与 `tmp/recovery/` 未见独立审校报告（TRAIN-wave1 03:16 记「审校中」）→ 按实际观测回填在飞，审校结论以审校子进程落盘为准。
   - 本轮并行子进程仍在持续写入 docs 仓（提交时为写时快照）；`tmp/*.log` 不在 docs 仓内（仓外 `E:/新worldbox项目调查/tmp/`），`repos/`/`web_refs/` 已 gitignore。
+
+
+---
+
+## 18. 本轮追加（2026-12-21 04:1x–04:5x）——wave2 同步：已合/在飞回填、审校摘要、IDEAS I-11/I-12 辩论与 I-13 探索、merge 报告纳入
+
+- **角色**：state-steward-3（文档仓状态文件与台账维护，D33/D51）；只改状态文件与台账/本报告；`game` 仓只读 git 查询（`git log/branch/rev-parse/merge-base`），未提交/未合并/未推 game、未打印 token。
+- **卫生**：docs 仓未跟踪未忽略文件逐个检查大小（最大 118 KB）与 GitHub 令牌前缀正则（两种 PAT 前缀）**0 命中**；`.secrets/` 不在仓内（仓外 `E:/新worldbox项目调查/.secrets/gh_token.txt`）；无新增 >2MB 二进制、无 `.log`/`.tmp` 入库；未发现需删除的明显垃圾。
+- **`npm_config_cache=E:/npm-cache npm run verify-notes`**：3 段全部 `ok`（tree 27 notes / format 27 notes / archived 0）。`node workspace/scripts/verify_all.mjs --fast --no-write`：FAIL 1 项 `dir.ideas_verdicts`（I-11/I-13 无 verdict.md，探索中预期）、WARN 2 项（`arch.layering` P0=0/WARN=65 head ecfd0ba；`state.ideas_sync` 修复前 I-13 未登记 → 本轮已补登，见下）。
+- **`workspace/state/impl_tasks.csv`**（118 → **122 行** + 表头，9 列结构保持，CSV 往返逐字节稳定）：
+  - 已合 → `merged`：`i6-art-polish-r2`（099a732→`c36aebb`）、`feat-ci-workflow`（8926384→`81a9918`）、`feat-validate-content-port`（16f8242→`fe52f15`，+审校落改 `1eb7c13`）、`v0-T3-content-bootstrap-driver`（1cc7f9f→`db43093`）、`v0-T4-chronicle-producers`（86c62de→`db43093`）、`v0-integ-t34`（8f6313b→`db43093`）、`fix-verify-v0-calibration`（c643064→`d2f0531`）、`feat-i6-perf-regress-port`（6a0d3ea→`ecfd0ba`）；`v0-integ-t2` 补记 3932014/d259265 修复 + tag；`fix-bevy-default-gate` 补记 15332f8 已随 968c43b 入 main。
+  - 新增行：`v0-integ-t34-r2`（69238ee→`db43093`）、`v0-app-stack`（b71e05e）、`v0-app-three-r1`（9183484）、`fix-t56-audit-fixes`（ab97deb）。
+  - 在飞 tip 刷新（04:54 实测）：`v0-T7-port`→39bceea、`v0-T8d-app-bridge`→5ef63fc、`v0-T6b-powers`→1887390（附审校 7.2/10）、`fix/perf-spike`→b8005e5、`fix/content-balance-v0`→ecfe7ae、`feat/cjk-font-render`→1a2396f、`feat/app-menu-v0`→585befb、`feat/art-pack-swap`→35b25fc、`feat/v0-flow-script`→1e6d3fe、`v0-integ-t2-fix`→f31ac32；`feat-p07-entity-ext` 改回 `in_flight`（f85752c，0bbecbd 祖先在 main、f85752c 未合）；`i6-audio-assets-mvp` 记「审校 7.6/10；主进程裁决暂缓不合 → backlog/V1」；`i3-m5-custody-jobs-build` 记复验 8.1/10；`i6-headless-validate-content`/`i6-perf-regress` 记「已被本波合入分支取代，待批清理」。
+  - 写时 game main = `ecfd0ba`，`git branch --no-merged main` = 41（含 `feat/v0-T6b-powers-fix` 别名 @1887390）。
+- **`workspace/state/queue.md`**：追加「2026-12-21 04:10 进度」节（wave2 已合 6 项含报告/tag/测试数、在飞 41 分支分类清单、审校结论摘要：art-polish 8.4 / audio-assets 7.6 暂缓 / validate-content 7.7 / T6b 7.2 / custody recheck 8.1 / content-registry recheck 8.6 + 早前同轮口径、IDEAS I-11/I-12 辩论与 I-13 探索）。
+- **`workspace/state/ideas.json` + `synthesis/ideas/IDEAS_REGISTRY.md`**：新增 I-13（exploring，exploration.md）；I-11 补 `debate` 字段与 note（辩论已落盘）；I-12 note 更新为「debate.md 已落盘」；`IDEAS_REGISTRY.md` 同步三行文字（并行子进程已写入 I-13 行与 I-11 辩论文件，本轮补齐 ideas.json 与状态文字）。
+- **`synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`**：本轮**无新 r4 条目**（磁盘仅 `patrol-a-b-r4-2026-12-21*`，已在 §2.5 登记；未见 C/D 线 r4 报告）→ 仅追加 §4 变更记录一行，登记 wave2 合并对 H-69/H-73 的推进（T2 红灯经 3932014 修复；T3+T4 合入 db43093；verify_v0 校准 d2f0531 已合）。
+- **纳入的新报告/文件**：`synthesis/ops/merge-{ci-workflow,i6-art-polish-r2,v0-integ-t2,v0-integ-t34-r2,validate-content-port,verify-v0-calibration,i6-perf-regress-port}-2026-12-21.md`；`synthesis/qa/impl-review-{i6-art-polish-r2,i6-audio-assets-mvp,validate-content-port,v0-T6b-powers}*.md`；`synthesis/qa/impl-review-{i3-m5-custody,content-registry-addendum}-recheck-2026-12-21*.md`；`synthesis/qa/agent-notes/review-{old-1,old-2,t6b,validate-content}/...`；`synthesis/ideas/I-11-first-minute-magic/debate.md`、`I-12-logic-swap/debate.md`（+ notes）、`I-13-auto-balance/exploration.md`（+ notes）。
+- **提交与推送**：`git add -A` → commit `docs(state): 2026-12-21 wave2 sync — D52/D53 rulings, V0 checklist r3, GDR v2.4, reviews, merge reports, ideas I-10..I-13` + `Co-Authored-By: Claude Code <noreply@anthropic.com>` → `push_github.sh`（GH_TOKEN 由 `../.secrets/gh_token.txt` 注入进程 env，未打印/未落盘；代理 127.0.0.1:7892）→ `git ls-remote origin main` 核对（见 `tmp/recovery/STATE-steward-3.md` 与回执）。
+- **异常/待确认**：
+  - `game` main 在写时高速推进（`01bda43`→`ecfd0ba`，04:24–04:35 间 4 次合并）；状态文件为 04:54 写时快照，后续增量以 `git` 实际为准。
+  - 未发现 C/D 线 r4 巡检报告；`feat/v0-T6b-powers-fix` 为写时新出现的别名分支（与 `feat/v0-T6b-powers` 同指 1887390），未单列 CSV 行。
+  - 并行子进程仍在写入 docs 仓（I-11 debate 等为本轮期间新落盘），提交时已全量纳入。
