@@ -255,3 +255,5 @@
   - 早前同轮口径：app-three 7.8 / T2 8.0 / T5 7.0 / T6a 7.4 / artqa 6.6 / playtest-wave1 3.0 / patrol-a-b-r4 AB P0=3/P1=7/P2=9（见上一节）
 - **IDEAS LAB**：I-11 辩论落盘（`I-11-first-minute-magic/debate.md`，建议 adopted_partial，待主进程裁决）；I-12 辩论落盘（`I-12-logic-swap/debate.md`，与 D53 一致）；I-13 Auto-Balance 探索落盘（`I-13-auto-balance/exploration.md`，status=exploring，待辩论/裁决；已登记 `ideas.json` 与 `IDEAS_REGISTRY.md`）
 - **状态文件**：`impl_tasks.csv` 122 行（新增 v0-integ-t34-r2 / v0-app-stack / v0-app-three-r1 / fix-t56-audit-fixes；已合 7 条 + 在飞 tip 刷新）；`ideas.json` 13 条；`state-steward-log.md` §18。
+
+- **追补（04:5x 落盘，随追补 commit 纳入）**：`patrol-c-d-r4-2026-12-21.md`（C/D 线 r4：C P0=2/P1=6/P2=6 + D P0=3/P1=6/P2=8 = P0=5/P1=12/P2=14，31 条 `ARCH-20261221-20…50`；P0：D-37 Drag 未裁剪进生产 SimSession、D-36 wb_app plan.tick 无上界、observatory parse_lineage_ron 递归无上限栈溢出、生产 expect 7 处、FaunaState::decode_snapshot 宽高零上限；开工 9dc0e00 / 最新 main ecfd0ba；已登记 ledger §2.6）；`impl-review-daynight-tint`：7.5/10 有条件通过 P0=0/P1=2/P2=5（feat/daynight-tint @fb74a48；对 main ecfd0ba 零冲突、对 app-three 3 文件语义冲突；未合）；r4 两线合计 P0=8/P1=19/P2=23。
