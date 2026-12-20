@@ -101,7 +101,7 @@ const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报�
   7. 目录健康：synthesis/qa 关键报告、R2 产出、I-0*/verdict.md、CONTRACTS-R0 版本头、prototype 列表（5 项）
   8. 文档链接抽检：草案/blueprint/qa/ideas/themes/volumes 内 .md 相对链接（30s 预算）
   9. arch.layering：check_layering.mjs --json（game 仓依赖方向/环/unsafe/空壳边/同名类型/度量；P0=FAIL，其余 WARN；game 仓或 cargo 不可用记 SKIP）
-  9b. arch.gate_config：D44（V04-CRATE-01）三套门禁配置一致性（game/scripts/check_deps_gate.sh、check_layering.mjs、game/scripts/verify.config.json；wb_app→下层允许、wb_headless→wb_app 禁止；不一致 WARN，--strict-docs 时 FAIL）
+  9b. arch.gate_config：D44（V04-CRATE-01）三套门禁配置一致性（game/scripts/check_deps_gate.sh、check_layering.mjs、game/scripts/verify.config.json；wb_app→下层允许、wb_headless→wb_app 禁止）+ D49 default-feature 规则断言（wb_app default=[]、bevy_view=["dep:bevy"]、check_layering LAY-DEP-03 default P0 规则在位）；不一致 WARN，--strict-docs 时 FAIL
  10. docs.contracts_refs：文档中 C-0x/FAMILY-NN 契约引用在 CONTRACTS-R0.md 存在性（排除 C-0x/D-xx 决策引用；WARN；--strict-docs 时 FAIL）
  11. state.ideas_sync：ideas.json ↔ verdict.md ↔ IDEAS_REGISTRY.md 一致性（WARN；--strict-docs 时 FAIL）
  12. docs.extra_index_counts：themes/volumes EXTRA_INDEX 声明字数 vs 实测（±35% 阈值，WARN；--strict-docs 时 FAIL）
@@ -1019,7 +1019,7 @@ function checkArchLayering(opts) {
 
 // ---------------------------------------------------------------------------
 // ⑨b game.gate_config — D44（V04-CRATE-01）三套门禁配置一致性（check_deps_gate.sh /
-//     check_layering.mjs / scripts/verify.config.json）
+//     check_layering.mjs / scripts/verify.config.json）+ D49 default-feature 规则断言
 // ---------------------------------------------------------------------------
 
 const D44_WB_APP_ALLOWED = ["wb_core", "wb_api", "wb_data", "wb_world", "wb_path", "wb_sim", "wb_save", "wb_render", "wb_headless"];
@@ -1117,6 +1117,27 @@ function checkGateConfigSync(opts) {
       }
     }
   }
+  // 4) 默认 feature / bevy_view 规则一致性（D49；防 arch.gate_config 假绿：门禁必须能发现 default 含 bevy）
+  const appTomlPath = join(gd, "crates", "wb_app", "Cargo.toml");
+  if (!existsSync(appTomlPath)) problems.push("缺少 crates/wb_app/Cargo.toml");
+  else {
+    const t = readFileSync(appTomlPath, "utf8");
+    const fm = t.match(/\[features\]([\s\S]*?)(?:\n\[|$)/);
+    if (!fm) problems.push("wb_app/Cargo.toml 缺少 [features]");
+    else {
+      const feats = fm[1];
+      const dm = feats.match(/^\s*default\s*=\s*\[([^\]]*)\]/m);
+      const defList = dm ? [...dm[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : [];
+      if (!dm) problems.push("wb_app/Cargo.toml [features] 缺少 default = []");
+      else if (defList.length) problems.push(`wb_app/Cargo.toml default feature 必须为空（D49；当前 [${defList.join(", ")}]）`);
+      if (!/^\s*bevy_view\s*=\s*\[\s*"dep:bevy"\s*\]/m.test(feats)) problems.push("wb_app/Cargo.toml 缺少 bevy_view = [\"dep:bevy\"]");
+      const bevyRefs = [...feats.matchAll(/^\s*([A-Za-z0-9_]+)\s*=\s*\[([^\]]*)\]/gm)].filter((x) => /"dep:bevy"/.test(x[2])).map((x) => x[1]);
+      if (bevyRefs.some((x) => x !== "bevy_view")) problems.push(`wb_app/Cargo.toml 仅 bevy_view 可启用 dep:bevy（发现：${bevyRefs.join(", ")}）`);
+      notes.push(`default=[${defList.join(" ")}] bevy_view=dep:bevy`);
+    }
+  }
+  const layText = existsSync(resolve(SCRIPT_DIR, "check_layering.mjs")) ? readFileSync(resolve(SCRIPT_DIR, "check_layering.mjs"), "utf8") : "";
+  if (layText && !/default feature 启用了 bevy/.test(layText)) problems.push("check_layering.mjs LAY-DEP-03 default-feature P0 规则被移除/弱化（D49 要求保持）");
   const status = problems.length ? (opts.strictDocs ? "FAIL" : "WARN") : "PASS";
   const ev = problems.length
     ? clip(problems.join("；") + (notes.length ? ` ｜ ${notes.join(" ｜ ")}` : ""), 320)

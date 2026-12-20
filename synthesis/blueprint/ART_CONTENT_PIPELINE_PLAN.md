@@ -649,4 +649,74 @@ tools/art/                      export.sh, pack_atlas, check_art, make_preview, 
 
 ---
 
+## 12. Art Pack 接口预留（D52，2026-12-21）
+
+> **裁决**：I-10 Art Pack / Theme Swap（`synthesis/ideas/I-10-art-pack-swap/verdict.md`，`adopted_partial`；`workspace/state/directives.csv` D52；`SHARED_CONTEXT.md` §18）。**本节为追加注记**，不改本稿 §0–§11 的编号、阈值与验收表（`ART-T01…T26`、`M-01…M-28`、`D-ART-*`、`Q-ART-*` 原样保留）；新增建议编号 `V-01…V-16` 为 Art Pack 校验点，由 `wb_headless artpack validate` 唯一权威实现（V1）；V0 以只读校验脚本（`tools/art/validate_artpack.mjs` 或并入 `validate_assets.mjs`）过渡。与 §6.1 目录约定、§6.5 许可、§6.6 AI 登记、§6.7 版本锁交叉引用。
+
+### 12.1 分阶段（V0 / V1 / V2 门控）
+
+| 阶段 | 做什么 | 不做什么 |
+|---|---|---|
+| **V0（最小替换）** | 以在飞 `feat/art-pack-swap` 为唯一事实收敛合入：`--art-pack <dir>` / `WB_ART_PACK` overlay 目录 + 可选 `pack.json`（`name`/`version`/`license`/`credits`/`art_version`/`overrides`）；只读校验脚本输出 `artpack_report.json`；1 个 palette-swap 夹具包（`tests/fixtures/artpacks/`）；「同存档同 tick 序列 core 与夹具包下 `world_hash` 逐字节一致」单测 | 不做 `artpack.ron` 完整 schema/`kind`/`extends`；不做设置界面、不新增 crate、不申请 V0 新派（D43）；挂 V0 既有资产/字体/CI 任务 |
+| **V1（Theme Overlay + validate）** | `wb_render::atlas::pack`（std-only：清单最小 schema 解析/写出、V-01…V-16 的 V1 子集校验、回退表、`artpack_hash` 输入拼接——不读文件、不依赖 Bevy）+ `wb_app::artpack`（在飞 `art_pack.rs` 演进：目录发现、`ArtPackSet`、加载期 64 项索引→索引 remap 查表、`artpack_report.json`、警告/错误分级、CLI/环境变量切换、进程重启生效）+ `wb_headless artpack validate <dir>`（唯一权威校验器）+ 演练子集（core + palette-swap + slate-theme，只跑 4–8 张基准截图 + diff 报告，**不进 V1-P09 72 截图矩阵**） | 不做设置界面下拉、运行时原子切换、`WorldArt` 泛化（`Arc<dyn WorldArt>`）、实体「帧名→索引」间接层、`wb_mod` 加载序集成、`ModManifest` 推荐外观包；**不新增 V1-P 编号、不占 V1a 关键路径、不新增 crate**；V1b Iter-10 美术全量顺带项（约 2.5–4 人日 `[估算]`）；V1-P09 只认 core 包渲染结果 |
+| **V2 门控** | V2a 运行时原子切换（staging 全量构建 → 帧边界 swap → 旧包延迟释放，失败保留旧包 + 诊断 toast）+ 设置页「美术包/主题」下拉；V2b 社区包本地导入/禁用（不联网）、局部覆盖（`EditImage` 类）、AI 包审查流、逐帧/文件监听热重载、`kind: Overlay` 改名 `ModPack`/`Patch` 与 `wb_mod` 加载序集成 | 六条门控全过才启动（见 §12.5）；V2a / V2b 各自独立 go/no-go；D49 下运行时切换仅 `bevy_view` 构建可测 |
+| **驳回** | 在线包市场/自动下载/账号评分、包内脚本/代码、美术包改内容定义（物种/规则/物品/群系）、包签名/PKI、AI Live-Generated、`artpack_hash` 进入任何模拟/存档/回放哈希 | 与 I-01（不建 `wb_script`）、I-09（在线/赛季驳回）一致；美术包是纯数据 |
+
+### 12.2 核心包与清单格式（D46 零迁移 + 一种清单格式）
+
+- **核心包（`id: "core"` 固定）** = 现有 `assets/art` + `assets/ui` + `assets/fonts`，路径、`ui_icon_*`/`art_icon_*` 命名空间（D46）、字体回退链 Fusion Pixel → Noto 子集 → bitmap8 **零迁移**；替代包沿用同一语义 ID，不得重命名物种/群系/图标/令牌 ID。
+- `assets/art/manifest.json`（及 `atlas/art.lock.json`）仍是生成器产物（§6.1/§6.7）；校验器对其**只读**，不互相替代。
+- **一种清单权威**：V0 只认在飞 `pack.json`（可选；`version` 缺失记 Warn）；**V1 一次迁并为 `artpack.ron` 唯一权威**（`pack.json` 兼容读入带 deprecation 警告，或直接废弃）；仓库内不得长期并存两套清单权威。
+- 探索稿的三层模型（Base / Theme Overlay / Overlay）与 `kind: Overlay` 在 V1 只做 Theme Overlay；`kind: Overlay` 改名 `ModPack`/`Patch` 归 V2，`overlay` 一词专指在飞的文件覆盖语义（单文件覆盖 + 其余回退 core）。
+- 替代包目录只放想替换的文件；单文件缺失/损坏回退 core 并计数（在飞语义，对应 §12.3 的 L2）。
+
+### 12.3 校验点 V-01…V-16 与 Error/Warn 分级（V1 权威；V0 脚本先覆盖 core 子集）
+
+| 编号 | 检查 | 级别 | 复用/来源 |
+|---|---|---|---|
+| V-01 | `artpack.ron` 可解析、`schema == 1`、`id` 合法、`version` 为 semver | Error | 新（仿 `wb_mod::ModId` 规则） |
+| V-02 | `pack_api` 受宿主支持；`game_version`/`content_api` 区间满足 | Error（不激活） | 新（Minecraft `pack_format`、Factorio `factorio_version`） |
+| V-03 | `kind` 与必需字段匹配（Base 需 palette+world_atlas；Theme 需 theme+extends；Overlay 需 extends） | Error | 新 |
+| V-04 | `extends` 的 base 存在且版本满足 range；依赖环拒绝 | Error | 新 |
+| V-05 | `lock` 逐文件 sha256 与磁盘一致；`atlas.json` 的 `source_hash` 与 `art.lock.json` 一致（§6.7） | Error | 现有 `art.lock.json`、`manifest.json` |
+| V-06 | `AtlasMeta::validate()`：越界/重叠/gutter/重名/缺页/旋转/裁剪/锚点/时长/POT/方向 | Error | `wb_render::atlas::atlas_meta` |
+| V-07 | 页尺寸 POT、≤2048、单页 PNG ≤4 MiB、总纹理 ≤ **VRAM 预算 low 16 / medium 64 / high 128 MiB**（取代 `max_pages: 8` 硬计数；§6.3、ART-09/NFR-11） | Error | `AtlasBudget`；§6.3 |
+| V-08 | 64 色板：count=64、P60=`#ff3b30`、outline=`#2a1a12`、世界层像素色 ∈ 包内 64 色、单帧色数上限、`palette_hash` 与 lock 一致（§1.3） | Error | `wb_render::palette`；`tools/art/validate_assets.mjs` |
+| V-09 | 图标覆盖：`ui_icon_*` 覆盖必需集（或声明 `UseCore`）；`art_icon_*` 覆盖 `IconSources::placeholder(0)` 并集或声明回退；命名空间不混用（D46） | Error/Warn | `IconRegistry`；D46 |
+| V-10 | 九宫格：slice 名覆盖或 `UseCore`；`left+right ≤ w`、`top+bottom ≤ h` | Error | `ui_slices.ron` |
+| V-11 | 主题：9 令牌齐全；`min_hit_*` 不低于 core；`ui_scale` 区间合法；`fonts` 引用可解析 | Error | `theme.ron`（ART-39） |
+| V-12 | 字体：声明的字体文件存在；OFL 文件随包；`ui_text_corpus.txt` 字形覆盖（或 `UseCore`）；`fallback_chain` 至少含一个内置角色 | Error/Warn | `assets/fonts/`；§1.5 |
+| V-13 | 许可：`license.spdx` ∈ 白名单；`credits_file`/`sources_file` 存在；每个外部素材有 `source_id` 且许可 ∈ 白名单；禁 CC-BY-SA/GPL/NC（§6.5） | Error（官方/随包分发）/ Warn + UI 红标（玩家本地自用独立 mod 包） | §6.5 |
+| V-14 | AI 披露：`ai.assisted=false` 时 `tools`/`direct_pixel_ratio` 必须为空/0；`assisted=true` 时 `tools` 非空、`direct_pixel_ratio ≤ 30`、T0 关键轮廓 `t0_human_redrawn=true`（§6.6） | Error | §6.6；Steam Pre-Generated 披露 |
+| V-15 | 回退声明合法：`fallbacks` 只引用内置策略（`UseCore`/`UseTemplateBase`/`UseCanonicalScaled`），不允许跨包任意路径 | Error | 新 |
+| V-16 | 运行时完整性：所有被内容引用的物种/图标/主题令牌解析后无 L4 命中；L2 命中比例 ≤20%（否则 Warn） | Error/Warn | 新 |
+
+> 说明：V-01…V-16 为探索稿（`I-10-art-pack-swap/exploration.md` §3.7）建议编号；`verdict.md` 提到「含 V-17 清单/目录一致性与 `art_version` 对账、V-18 `pack_api`/`schema` 兼容矩阵」为回填时并入 V-01…V-16 的扩展点（`art_version` 不一致按 Warn；清单/目录一致性并入 V-05/V-16），**V1 实施时以 `wb_headless artpack validate` 的最终编号为准并回写本节**。
+
+### 12.4 五级回退、激活语义与 `artpack_hash`
+
+| 级别 | 名称 | 触发条件 | 可观测性 |
+|---|---|---|---|
+| **L0** | 激活包精确帧 | 激活包提供该帧名/图标 ID/slice/字形 | 正常 |
+| **L1** | 包内别名/模板回退 | 激活包声明 `fallbacks`（缺帧→同 archetype 模板；缺 16px LOD→32px 最近邻缩放；图标别名） | 诊断计数 `fallback_l1` |
+| **L2** | 核心包同名帧 | 激活包缺该条目且声明 `UseCore`，或 Theme 包未覆盖；单文件缺失/损坏回退 core | 诊断计数 `fallback_l2`；命中比例 >20% → Warn |
+| **L3** | `FirstAtlas` 程序化回退 | 核心包也不可用或 V0 世界层未接真实资产 | 诊断计数 `fallback_first_atlas` |
+| **L4** | 占位 + 诊断 | 以上都失败（core 也缺） | 诊断 `error` 级；**禁止静默**；`artpack_report.json` 列出全部命中；禁止静默回退帧 0；core 包与官方发行包禁止任何 L4 |
+
+- **Error**（清单/schema/安全/许可声明缺失/atlas 非法/路径逃逸）= 拒绝激活；**Warn**（单文件缺失/损坏回退 core、`art_version` 不一致、L2 命中比例 >20%、缺可选字段）= 可激活 + 诊断 + 报告。
+- **路径安全**：包内路径必须为包根内相对路径（禁 `..`/绝对路径/盘符/符号链接逃逸）；社区包导入前须完成路径穿越/zip 炸弹负例测试（V2 门控④）。
+- **调色板 remap（Theme Overlay）**：仅允许加载期 64 项 `u8→u8` 确定性索引查表 + 可选 62 色值替换，无浮点、无运行时 hue-shift（§3.5 的 `PaletteSwap` 既有语义）；remap 后**不得用原 `palette_hash` 冒充包声明色板**，单列 `remap_hash`/`effective_palette_hash`，remap 计入 `artpack_hash`。
+- **`artpack_hash`（确定性红线）**：`artpack_hash = blake3("wb_artpack.v1" ‖ pack_id ‖ pack_version ‖ sorted(path ‖ sha256))`，复用 `wb_core::blake3`（不新增哈希实现）；**只属表现层，永不进入 `world_hash`/`content_hash`/`overlay_hash`/`shape_hash`，不进存档段/回放校验/联机匹配**；`wb_sim`/`wb_world`/`wb_save` 不知道包存在（D44 依赖方向不变）。验收必须含「同一存档、同一 tick 序列在 core 包与替代包下 `world_hash` 逐字节一致」（ART-PACK-T11）。
+- **许可/AI（按分发链分级）**：白名单 CC0 / OGA-BY 3.0、4.0 / CC-BY 4.0 / OFL 1.1（§6.5）；官方/随游戏发行包 **Error 拒载**；玩家本地自用独立 mod 包 **Warn + UI 红标**（沿用 §6.5「独立 mod 包且主进程批准例外」）；校验器是字段闸门、不是法律保证；Lospec 调色板无全站许可，须逐盘确认并登记 `SOURCES.csv`。AI 字段必填：`ai_assisted`/`ai_tools`/`direct_pixel_ratio ≤ 30`/`t0_human_redrawn`/`prompt_digests`（仅摘要）/`human_edit_note`，明确为「自报 + 抽检」；AI 只在离线制作期使用（映射 Steam Pre-Generated 披露），不引入 Live-Generated（§6.6）。
+
+### 12.5 V2 六条门控与重访信号
+
+- **V2 六条门控（全部满足才启动）**：① V0/V1 可玩闭环稳定且 V1 发布；② V1 Art Pack 经历 ≥1 次真实替换（内部第二套 base 或 ≥3 套 theme/overlay 并实际用于审校/截图）；③ 架构巡检无 P0/P1 相关未关闭项；④ 路径穿越 / zip 炸弹 / 超大页 / 坏 PNG / 深嵌套 RON 负例测试全过（若支持 zip）；⑤ 有可测需求（内部走查或外部作者反馈记录，**不用不可采集遥测**）；⑥ 主进程新裁决。V2a（运行时切换）/ V2b（社区包·热重载·局部覆盖）各自独立 go/no-go。
+- **重访信号**：任何把 `artpack_hash` 写入 `world_hash`/`content_hash`/`overlay_hash`/`shape_hash` 或存档/回放校验的提案；出现第二套 `ui_icon_*` 权威或第二套包清单格式长期并存；L2 回退命中 >20% 的包流入发布；替代/AI 包被用于替代 V1-P09 成品线验收；实测 low 档纹理 >16 MiB 或切换丢帧超 1 帧；社区包导入前未完成路径穿越/zip 炸弹测试；Steam 审查或社区投诉涉及 AI/第三方素材许可。
+- **止损**：若 V1b 美术全量排期吃紧，V1 最小版可再降级为「只做 palette remap 加载 + 校验脚本」，演练子集后移 V1.x；在飞 `feat/art-pack-swap` 合入后若出现回归，以「未设 `--art-pack`/`WB_ART_PACK` 时与现状逐字节一致」为准。
+- **与 §6/§7 的交叉引用**：§6.1 目录（核心包零迁移）、§6.3 纹理预算（VRAM 字节预算取代 `max_pages` 硬计数）、§6.5 许可、§6.6 AI 登记、§6.7 `art.lock.json`/`source_hash`（V-05）；§7.2 `ART-T01…T26` 对 core 包照常执行，替代/theme 包只跑演练子集（4–8 张），**不进 V1-P09 72 截图矩阵**。
+- **相关文档指针**：`V1_SCOPE_PLAN.md` §4.3 / §8.1；`GAME_DEV_REQUIREMENTS.md` §3「ART 注记（D52/D53）」与 §8.5 v2.4；`SHARED_CONTEXT.md` §18；`workspace/state/directives.csv` D52。
+
+---
+
 *（完）*

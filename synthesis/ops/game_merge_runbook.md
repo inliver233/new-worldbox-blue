@@ -98,7 +98,7 @@ export CARGO_TARGET_DIR='E:\rust\target-merge'
 | G7 | verify 配置一致性 | `node scripts/verify.mjs --only deps --json` | `deps` | exit 0（`verify.config.json` ↔ `check_deps_gate.sh` ↔ `check_layering.mjs` 无漂移） |
 | G8 | rustdoc | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` | `docs` | exit 0（0 warning） |
 | G9 | 语义合并检查（C2） | 冲突解决后先 `cargo check --workspace --all-targets --locked`；涉及 `wb_api` trait/公共签名与实现两侧改动时必跑 | `clippy`/`test` 覆盖 | exit 0（`96a9a4a` 反例：host.rs 实现旧 `PowerHandler` 签名） |
-| G10 | 文档仓门禁（如本轮改 docs 仓） | `node workspace/scripts/verify_all.mjs --fast --no-write --json`（参考项目仓） | 无（docs 仓） | gate PASS；`arch.gate_config` 非 FAIL（D44 三套配置一致） |
+| G10 | 文档仓门禁（如本轮改 docs 仓） | `node workspace/scripts/verify_all.mjs --fast --no-write --json`（参考项目仓） | 无（docs 仓） | gate PASS；`arch.gate_config` PASS（D44 三套配置一致 + D49 default-feature 规则断言：wb_app `default = []`、`bevy_view = ["dep:bevy"]`、check_layering LAY-DEP-03 default P0 规则在位；不再假绿） |
 
 判定与回滚：
 

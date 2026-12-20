@@ -197,3 +197,17 @@
 | 2026-12-21 恢复盘点 | steward：main 观测 → `f67303a`（写时已 `9dc0e00`→`785dd4d`）；新增 §2.4（H-67…H-72）；登记 D48/D49/D50；r3 未关闭 P0/P1 标注 `fix/hardening-r3` / `fix/bevy-default-gate` 处理状态；状态文件 queue/impl_tasks/ledger 回填 | — | — | — | — |
 
 **r3 未关闭项处理状态（2026-12-21 02:2x）**：`fix/bevy-default-gate`（201ecf5 → `785dd4d`）已合 main，解决 R3-P0-02/F3-P0-01（D49）；`fix/hardening-r3` 在飞（6 处新增生产 expect 清零、D-36 读档 tick 上界、D-37 powers Drag 裁剪、D-38 `MAX_RESTORE_TICKS` 等）；`fix/perf-spike`（longrun p99 尖峰）、`fix/life-births`、`fix/life-names`、`fix/content-balance-v0`、`fix/verify-v0-calibration`、`feat/cjk-font-render`、`feat/daynight-tint` 等本轮新起分支并行；其余 P1/P2 见各 r3 报告与 hardening backlog。
+
+
+## 2.5 patrol A/B 线 r4 登记（2026-12-21；main 快照 `785dd4d`）
+
+> 来源：`synthesis/qa/patrol-a-b-r4-2026-12-21.md`（详版）+ `-SUMMARY.md`；`tmp/recovery/PATROL-r4-a-b.md`（P0/P1 清单）。快照：开工 `9dc0e00`，巡检中 main → `785dd4d`（D49 后 `check_layering --json --no-baseline` **P0=0 / WARN=66**；`9dc0e00` 时 P0=1=LAY-DEP-03 已清零）。只读巡检。
+
+| 编号 | 线/级别 | 摘要 | 分诊 | 状态 | 报告 |
+|---|---|---|---|---|---|
+| H-73 | A/B r4 P0×3（`ARCH-20261221-01/02/09`） | ① 双组合根仍在（`wb_app::session::GameSession` 直接调 `wb_sim::life/econ/ai/story`；`SessionBridge` 死代码；`SimSession` 仅 `wb_headless::RealDriver` 用）→ T8d；② PowerRuntime 未接 SimSession（`pending_powers` 仅暂存；`tick.rs` Power 分支只写 moist；`PowerRuntime` 自持 WorldMap）→ T6a/T6/T8d；③ 存档生产路径 + world_hash 契约断裂（`wb_app`/`wb_headless` 生产零 `WbsvCodec/SaveStore/SaveCodec`；`host.rs` 仍 `WB-SIM-WORLD-v1`/`WB-SIM-TERRAIN-v1`；`real_driver.rs:278` state_hash→u64）→ T2/T7/T8d | 阻塞可玩（与 r3 三项一一对应，r3→r4 未关闭） | FIXING（T2 已合本地 main 01bda43 但测试红灯待修；T8d/T6/T7 在飞） | `patrol-a-b-r4-2026-12-21.md` / `-SUMMARY.md` |
+| H-74 | A/B r4 P1×7（`ARCH-20261221-03/04/10/11/12/13/14`） | 03 UI 越层直引 `wb_sim` 内部；04 `wb_sim::observatory` 7,914 行未接线且非 V0；10 内容数据驱动未接生产（`ContentSource`/`build_bundle` 仅测试调用）；11 内容读盘双入口 + `wb_api/src/content.rs:181` 文档漂移；12 美术/字体/主题/文案资产未集中、不可替换（D38 重点；`assets/` 56 文件 14M 零消费；`FirstAtlas` 贯穿；`ui/font.rs:385` 仅探测）→ 建议 `wb_app::assets` + AtlasProvider/FontProvider/ThemeProvider/LocProvider；13 音频双 `AudioBackend` trait；14 跨 crate 重名类型 40/22 | 非阻塞（D42；12 为 D38 重点） | OPEN（12 部分被 `feat/cjk-font-render`/`feat/art-pack-swap` 在飞覆盖） | 同上 |
+| H-75 | A/B r4 P2×9（`ARCH-20261221-05/06/07/08/15/16/17/18/19`） | 05 文件规模；06 空壳边 4；07 内核墙钟/IO；08 Command→Sim 通道窄；15 wb_narrative 孤岛；16 wb_mod 孤岛；17 wb_api 通配导出 + `WB_API_VERSION=2` 注释陈旧；18 wb_save 夹具无 fixtures feature；19 `check_layering.mjs:788` `\.expect\(` 误计 `self.expect(`（真实生产 expect 4，假阳性 13） | 非阻塞 | OPEN（19 随 `fix/hardening-r3` 修） | 同上 |
+| 2026-12-21 r4 | steward：登记 patrol A/B r4（P0=3/P1=7/P2=9，`ARCH-20261221-01…19`）；快照 `785dd4d`；`check_layering` P0=0/WARN=66 | — | — | — | — |
+
+**r4 计数**：P0=3 / P1=7 / P2=9（共 19 条）；正向确认：D44 白名单内 13 crate DAG 无反向/环、`wb_sim` 不依赖 `wb_save/render/app/headless`、`wb_headless` 不依赖 `wb_app/bevy`、bevy 仅 `wb_app` optional 且默认关（D49 `785dd4d`）、I-09 竞技场/wasmi 未入主线。下轮复检（r5）要点见 SUMMARY 末节。

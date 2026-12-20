@@ -243,3 +243,26 @@
   - `game` main/分支在写时高速变化（`f67303a`→`9dc0e00`→`785dd4d`；未合 24→33），状态文件为 02:2x 快照；后续增量交 state-steward-2。
   - `feat/daynight-tint`：按主进程催办建 branch+worktree（`game-worktrees/daynight-tint` @9dc0e00）后，另一子进程在同一 worktree 并行写入（`daynight.rs`、`wb_render/src/{lib,lighting}.rs`、`scene.rs`、`raster.rs`、`app_shell.rs`、`lib.rs` 两套设计并存、未提交）；本进程为避免互相覆盖未再改动、未提交首个提交——待主进程指定单一 owner 收敛。
   - 未触碰 `game_merge_status.md`（其停在 2026-12-17 深夜 `53b5d43`，早于本轮；本轮任务未要求改写；建议后续由 merge runner/steward 刷新）。
+
+
+---
+
+## 17. 本轮追加（2026-12-21 03:0x–03:3x）——wave1 同步：已合/在飞回填、审校摘要、patrol r4 登记、IDEAS I-10/I-11/I-12
+
+- **角色**：state-steward-2（文档仓状态文件与台账维护，D33/D51）；只改状态文件与台账/本报告；`game` 仓只读 git 查询（`git log -1 <branch>` / `git merge-base --is-ancestor` / `git rev-parse`），未提交/未合并/未推 game。
+- **清理/卫生**：删除 docs 仓内误落的两处缓存/抓取垃圾：`参考项目/workspace/.npm-cache/`（24M，70 个 npm 缓存文件，未跟踪；已改 `npm_config_cache=E:/npm-cache`）与 `参考项目/tmp_a.html`（500 KB Steam News 抓取页）；`tmp_a.html` 由并行子进程在提交前生成，已删。GitHub 个人访问令牌前缀正则（两种 GitHub token 前缀）对全部 tracked + 未忽略未跟踪文件（7,302 个，排除 .npm-cache）扫描**真实令牌 0 命中**（唯一命中为 `用户全部指令记录.md:125` 的既有脱敏占位文本「已脱敏，勿外传，建议轮换」，HEAD 基线已存在、非真实令牌）；`.secrets/` 不在仓内（仓外 `E:/新worldbox项目调查/.secrets/gh_token.txt`）；无新增 >2MB 二进制（新增 docs 文件最大 ~112 KB）；未发现冲突标记。
+- **`npm_config_cache=E:/npm-cache npm run verify-notes`**：3 段全部 `ok`（tree 27 notes / format 27 notes / archived 0）；两次运行（并行子进程新增 notes 前后）均 ok。
+- **`workspace/state/impl_tasks.csv`**（108 → 118 行 + 表头，9 列结构保持，CSV 往返逐字节稳定）：
+  - 已合 → `merged`：`content-registry-addendum`（13b9df9→`cd4809f`）、`v0-T5-fauna-save-view`（f602f94→`e8ee520`）、`v0-T6a-powerruntime-borrow`（d6e7bc6→`e8ee520`）、`v0-integ-t56`（0643417→`e8ee520`，新增行）、`v0-integ-t2`（29e2389→`01bda43`，注明 TRAIN-wave1 记 12 failed / 本 commits 本地未 tag 未推送 + 03:14 工作树 v0_save.rs 修复中）、`v0-T2-session-save`（202fa68→`01bda43`，被 integ-t2 取代）、`feat-p07-entity-ext`（0bbecbd→`e8ee520`）、`feat-robustness-tests`（e8ee520→`e8ee520`，0 ahead）。
+  - 在飞 tip 刷新（03:21 实测）：`v0-integ-t34`→8f6313b、`v0-T7-port`→96a2af8、`v0-T8d-app-bridge`→5b607ea、`fix-hardening-r3`→d69d02e、`fix-perf-spike`→920df95、`fix-life-births`→bd99430、`fix-life-names`→010f34b、`fix-content-balance-v0`→3cc7ae8、`fix-verify-v0-calibration`→c643064、`feat-cjk-font-render`→2fc8d2f、`feat-daynight-tint`→fb74a48、`feat-app-soak`→e958fb0、`feat-app-menu-v0`→8450667 等 + notes 写入审校结论摘要。
+  - 新增在飞行：`v0-integ-t2-fix`(7452b7f)、`v0-T6b-powers`(8ec59dd)、`feat-shots-baseline-v0`(b8f2e08)、`feat-ci-workflow`(8926384)、`feat-validate-content-port`(16f8242)、`feat-app-assets-wire`/`feat-onboarding-v0-min`/`feat-v0-flow-script`(738d719 别名)、`feat-i6-perf-regress-port`(55dedbe)。
+  - 写时 game main = `01bda43`，`--no-merged main` = 46。
+- **`workspace/state/queue.md`**：追加「2026-12-21 02:45 进度」节（已合列表含报告/tag/测试数、在飞清单、审校结论摘要：app-three/T2/T5/T6a/artqa/patrol-a-b-r4/playtest-wave1/branch-triage、IDEAS D52/D53）。
+- **`workspace/state/ideas.json`**：增 I-10（adopted_partial, D52, verdict）、I-11（exploring）、I-12（adopted_partial, D53, 辩论待补）；与 `IDEAS_REGISTRY.md`（I-10 adopted_partial / I-11 exploring / I-12 adopted_partial）及 verdict.md 一致（verify_all state.ideas_sync 规则）。
+- **`synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`**：追加 **§2.5 patrol A/B 线 r4 登记**（P0=3/P1=7/P2=9，`ARCH-20261221-01…19`；报告 `synthesis/qa/patrol-a-b-r4-2026-12-21.md` / `-SUMMARY.md`；快照 `785dd4d`；`check_layering --no-baseline` P0=0/WARN=66）。
+- **提交**：`git add -A` → commit `docs(state): 2026-12-21 wave1 sync — rules sync D48-D51/U44, reviews (app-three/T2/T5/T6a/artqa/validate), patrol r4 AB, ideas I-10..I-13, merge reports` + `Co-Authored-By: Claude Code <noreply@anthropic.com>` → `push_github.sh`（GH_TOKEN 显式由 `../.secrets/gh_token.txt` 注入进程 env，未打印/未落盘；代理 127.0.0.1:7892）→ `git ls-remote origin main` 核对（结果见 `tmp/recovery/STATE-steward-2.md` 与回执）。
+- **异常/待确认**：
+  - `game` main `01bda43` 合并后测试红灯（12 failed，T2 P1-1 16E 解码）；本地 main 未 tag 未推送（远端 game 仍 `e8ee520`）；本轮状态按「已合入本地 main」如实回填并注明红灯。
+  - `feat/v0-integ-t34` 03:10 合入 attempt 冲突已 abort（改派 integ-t34-r2）；`feat/v0-integ-t2-fix` 与 main 01bda43 树逐字节相同（TRAIN 记）。
+  - `feat/validate-content-port`：任务书口径「已审待合」，但 docs 仓与 `tmp/recovery/` 未见独立审校报告（TRAIN-wave1 03:16 记「审校中」）→ 按实际观测回填在飞，审校结论以审校子进程落盘为准。
+  - 本轮并行子进程仍在持续写入 docs 仓（提交时为写时快照）；`tmp/*.log` 不在 docs 仓内（仓外 `E:/新worldbox项目调查/tmp/`），`repos/`/`web_refs/` 已 gitignore。

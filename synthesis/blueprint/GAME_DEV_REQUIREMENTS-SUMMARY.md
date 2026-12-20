@@ -1,4 +1,4 @@
-# GAME_DEV_REQUIREMENTS v2.0 摘要（2026-12-18）
+# GAME_DEV_REQUIREMENTS 摘要（v2.0 2026-12-18；v2.3 2026-12-21 恢复同步）
 
 主文件 `synthesis/blueprint/GAME_DEV_REQUIREMENTS.md`（v2.0，1109 行，由 `game-dev-requirements` 子进程扩展；保留主进程 v1 骨架的 U37/D37、U38/D38、D40 真可玩铁律与旧 NFR-01…09 语义）。定位：完整游戏开发需求的**可逐条验收、可挂接实现任务**的权威清单，与 01 MUST、26 用例族、16 里程碑（M0–M9/C1–C6/A1–A3/V0–V4 + I0–I6）双向交叉引用；不新造冲突需求、不复制 13 章第二套预算（C-16）。
 
@@ -11,7 +11,8 @@
 - **§6 NFR-01…47 + ARCH**：4 ms/8 ms 单步、渲染 16.6 ms、UI ≤1 ms、确定性 L1–L3、存档 ≤8 MiB、无 unsafe/零依赖核心、可扩展性（0 行 Rust/物种 ≤4 文件）、许可、多平台、门禁 GATE-01…15。
 
 ## 差距与下一批任务（§7）
-- 基线：game main `7ccccd7`（含 `i2-wbdata` 5e37b6e、`i1-wbblake3` 7ccccd7；`game_merge_status.md` 滞后，已记 G-9）。18 个分支未合：待修/待复核 12（i1-wbedit、i1-wbhash、i2-wbmod、i3-wbai、i3-wbnarrative、i3-wbnet、i5-wbrender、i6-audio、i6-poli、i6-story、i6-eco、i6-wx）+ 未审 3（i6-content、content-batch2、i6-baseline）+ 产物 3（i5-atlas、i6-pipeline-roundtrip、i6-timeline WIP）。
+- 基线（2026-12-21 03:02 恢复同步，main 写时）：game main **`01bda43`**（2026-12-21T02:50:08+08:00，`merge(sim): V0-T2 SimSession real section save/restore + WBH2 world_hash (feat/v0-integ-t2)`；`git log -1 main` 为准，main 高速推进，观测窗口 02:26→03:00 内由 `cd4809f`→`e8ee520`→`01bda43`）。较 `9933317` 新增 first-parent 8 项：`ed70654`、`f67303a`（hardening-s-batch-1）、`9dc0e00`（i6-evo-observatory-p0）、`785dd4d`+`968c43b`（D49 bevy 默认关）、`cd4809f`（content-registry-addendum）、`e8ee520`（v0-integ-t56 = T5+T6a；2293 passed）、`01bda43`（v0-integ-t2 = T2 真实段存档/WBH2）。**未合 main 44 支**（`git branch --no-merged main` @03:01；逐支 tip/状态/覆盖/验收见 §7.3.1 新表）+ **头在 main/已合未删 6 支**（T5/T6a/T2 已合）；V0 相关 T3/T4/T7/app-three/T8d/tint/cjk/shots 等仍 `[待合]` 不计「已实现」。**V0 实测 @`9933317`（A1/verify-v0-live-run）**：`verify_v0 --skip-cargo` exit 1 FAIL（PASS 4/FAIL 2/PENDING 11/SKIP 3）；V0-P01…P18 已满足 0/部分 14/未满足 3（P05/P08/P15）/未运行 1（P14）；U40 八步端到端 0/8；2026-12-21 复测 longrun 512² p99 33.0 ms > 4 ms FAIL（T5/T6a/T2 合入后未复跑）。
+- §7.1 计数（2026-12-21 重算；按 patrol-g-r3 §5.2 57 条建议回填 §1–§6 + F-189 `9dc0e00`；`[已实现]` 仍 0）：**F 196 = 已实现-最小 122 / 待合 1（F-171）/ 缺口 68 / 延后 5（F-192…196）**；**UI-SCR 31 = 14 / 0 / 17**；**ART 40 = 18 / 0 / 22**；**AUD 28 = 3 / 24 / 1（AUD-26）**；**PLY 30 = 8 / 1（PLY-21）/ 21**；**NFR 47 无逐条状态列（已落地门禁约 18 条）**。§7.2/§7.3 旧表保留历史快照；§7.3.1 为 2026-12-21 在飞分支表（未合 44 + 头在 main/已合未删 6 + 已合 8（first-parent））。
 - 缺口汇总（P0/P1/P2 表）与 **T-next-01…16**（P0：i0-verify-entry、i1-hash-unify、m1-gen-spinup-preview、i3-m2-climate-eco、i3-m5-custody-jobs-build、i6-wx-powers、i6-poli-story-merge、i5-first-screen、i6-real-assets-a1、i6-v0-slice-scenarios；P1/P2：i5-ui-hud-toolbar、i5-ui-panels-inspector、i5-ui-minimap-overview、i6-save-ui-autosave、i6-audio-kira-merge、i6-onboarding-l10n-a11y），均附落点/依赖/里程碑/验收用例/服务条目。
 
 ## 治理（§8）
@@ -20,3 +21,4 @@
 ## 后续回填（v2.1 / v2.2）
 - **v2.1（I-07/I-08，apply-ideas-verdicts-i07-i08）**：F-12/F-35 状态更新；新增 §2.19 F-187…F-191（SeedShare v2 完整参数卡 P0 / WorldSeedDoc·RulePack·Genesis·本地种子库 P1 / 演化观察台 P0 只读 / 条件实验档 LabProfile P1 / 物种铸造器 P2 门控）；UI-SCR-10 加演化观察台 + 实验档置灰入口；计数 F 186→191、18→19 组、缺口 89→94。
 - **v2.2（I-09，apply-ideas-verdicts-i09）**：新增 §2.20 F-192…F-196（竞技场离线 spike P0 不排主线 / 五道门控 P1 / 独立 `wb_arena` V2 候选 / 共享规则包·脚本包哈希与默认禁用 P2 / 本地 ELO·关卡·观战·离线解说 P2），均 `[延后]`（**V2 候选·门控未过不启动，不进 V0/V1、不占 T-next 与主线实现资源**）；§1 加 I-09 注记 + 优先级表 V2 候选行；§7.5 加 I-09 不在本批注；计数 F 191→196（20 组；已实现-最小 51 / 待合 46 / 缺口 99，其中 F-192…F-196 `[延后]` 5 条）。依据 `synthesis/ideas/I-09-arena-programming/verdict.md`、23 §4.7、`CONTRACTS-R0.md` §8.3（`V04-11…V04-16`）。
+- **v2.3（2026-12-21 恢复同步）**：§0/§7 基线刷新至 main `01bda43`/未合 44（first-parent 新增 8）；§1–§6 逐条状态按 patrol-g-r3 §5.2 57 条建议回填（不改编号；F 25 变更 + 3 保持 + F-189，UI-SCR 12，ART 11，AUD 1，PLY 7）；§7.1 重算（F 122/1/68+延后5；UI 14/0/17；ART 18/0/22；AUD 3/24/1；PLY 8/1/21；`[已实现]` 0）；§7.3 后追加「2026-12-21 恢复在飞分支表」§7.3.1（未合 44 + 头在 main/已合未删 6 + 已合 8）；§8.5 追加 v2.3 行（D48 `V1_SCOPE_PLAN` 推荐 A 签字；D49 `wb_app default=[]`、bevy 仅 `--features bevy_view`、LAY-DEP-03 保持 P0；D50 并发 32→40、在飞 30+；D51 子进程授权最大化 U43；A7 裁决 R-01…R-23 落盘）。

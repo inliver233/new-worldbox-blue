@@ -202,3 +202,27 @@
 - 采纳 V0 集成接线计划：实现子任务 **T1–T9**（T1 段编码单源 `wb_api::save::seg`、T2 会话存档/组合根、T3 内容/bootstrapping driver、T4 编年史生产者、T5 生态/fauna 接线、T6a PowerRuntime 借用化、T7 真实驱动/场景、T8 截图/verify、T9 soak/发布）；**V0 集成期按计划 W1–W9 波次推进**。
 - `WB_API_VERSION=2` 接受并记入 R0 v0.4 注记。
 - 进展：T1（cc376d6）、simroot-p1-fix（49924ed）、patrol-e-r2（6362339）、content-alignment（b364a6e）、perf/sim-tick-spike（8ac356d）、v0-03/04/05/06/12/16b/17/18、first-screen、powers、eco、real-assets(+extra)、fonts-ui、wbnet-hashcadence、arch-p0-types-unify、passgrid 等已合 main；在飞 T2（467f9bd）、T3（1cc7f9f）、T4（86c62de）、T5/T6a/T7/app-three、各 review/巡检 r3/verify-v0-live/hardening-s-batch-3/content-lang review。
+
+## 2026-12-21 02:45 进度（wave1 同步；写时回填 03:25，game main 观测 `01bda43`，docs 写前 `cb93664`）
+
+- **game main 已合（本轮，含合并报告）**：
+  - `9dc0e00` feat/i6-evo-observatory-p0（44bfee2；合并报告 `synthesis/ops/merge-i6-evo-observatory-p0-2026-12-21.md`；非 V0 增量，D43 范畴登记）
+  - `785dd4d` fix/bevy-default-gate（201ecf5；D49：`wb_app` default 空 + `bevy_view` opt-in；后继 `968c43b` = 15332f8 D49 agent note；报告 `merge-fix-bevy-default-2026-12-21.md`）
+  - `cd4809f` feat/content-registry-addendum（13b9df9；报告 `merge-content-registry-addendum-2026-12-21.md`；2263 passed/0 failed/15 ignored）
+  - `e8ee520` feat/v0-integ-t56（0643417 = T5 fauna save view f602f94 + T6a PowerRuntime borrow d6e7bc6；报告 `merge-v0-integ-t56-2026-12-21.md`；2293 passed/0 failed/15 ignored；tag impl-v0-integ-t56-v1）
+  - `01bda43` feat/v0-integ-t2（29e2389；T2 SimSession real section save/restore + WBH2 world_hash；**注意**：`tmp/recovery/TRAIN-wave1.md` 记合并后 `cargo test --workspace --locked` 12 failed（16E 解码硬编码 6 系统 → 含 powers/fauna 时 `E-SAVE-SIM-SYSTEM-UNKNOWN`；`session_codec_roundtrip` 2、`wb_sim --lib` 1、`save_v0_roundtrip` 8、`session_root` 1）→ 本地 main 未 tag 未推送；03:14 观测 game 工作树 `M crates/wb_sim/src/session/v0_save.rs`（+fauna/powers 解码臂）修复中；`feat/v0-integ-t2-fix @7452b7f` 与 `fix/t56-audit-fixes @4fd6e71` 未含该修复）
+- **在飞分支（`git -C ../game log --oneline -1 <branch>` 03:21 实测；`--no-merged main` = 46）**：
+  - 集成链：`feat/v0-integ-t34` @8f6313b（T3+T4 集成 + agent note；03:10 train 合入 attempt 冲突 5 文件 6 hunk 已 abort，改派 `integ-t34-r2`）、`feat/v0-integ-t2-fix` @7452b7f（与 main 01bda43 树逐字节相同，TRAIN 记无独有提交）、`feat/v0-T6b-powers` @8ec59dd、`feat/v0-T7-port` @96a2af8（无审校结论）、`feat/v0-T7-real-scenario` @cc9d50e（WIP 救回）、`feat/v0-T8d-app-bridge` @5b607ea（WIP）、`feat/v0-app-three` @738d719、`feat/app-assets-wire`/`feat/art-pack-swap`/`feat/app-menu-v0`(=8450667)/`feat/onboarding-v0-min`/`feat/v0-flow-script` @738d719（app-three 别名）
+  - 应用/表现：`feat/cjk-font-render` @2fc8d2f、`feat/daynight-tint` @fb74a48、`feat/app-soak` @e958fb0、`feat/shots-baseline-v0` @b8f2e08、`feat/validate-content-port` @16f8242（移植报告 `tmp/recovery/PORT-validate-content.md`；TRAIN-wave1 03:16 记审校中，docs 仓尚未见审校报告）、`feat/ci-workflow` @8926384
+  - 修复/加固：`fix/hardening-r3` @d69d02e（D-36/D-37/生产 expect 清零/wb_save SessionState::new 去 panic/verify_all gate_config D49 断言留 docs 工作树）、`fix/perf-spike` @920df95、`fix/life-births` @bd99430、`fix/life-names` @010f34b、`fix/content-balance-v0` @3cc7ae8、`fix/verify-v0-calibration` @c643064
+  - 非 V0/旧分支：`feat/i6-perf-regress-port` @55dedbe、`feat/i6-art-polish-r2` @099a732（artqa PASS 待合）、`chore/hardening-s-batch-2` @f8c8c7d、`chore/hardening-s-batch-3` @49ac7d8、`feat/arch-ai-dsl-unify` @66ef19a、`feat/i6-audio-assets-mvp` @5551636、`feat/i6-audio-kira` @3510428、`feat/i3-m5-custody-jobs-build` @35cec72、`feat/i6-headless-validate-content` @f0ad109、`feat/i0-verify-entry` @a4889f6、`feat/i6-baseline` @ba33787、`feat/i6-realdriver` @06f570d（旧 V0 收尾见 `synthesis/ops/branch-triage-2026-12-21.md`）
+- **审校结论摘要（`synthesis/qa/`，本轮 docs 已落盘）**：
+  - `impl-review-v0-app-three`：有条件通过 7.8/10，P0=0/P1=3/P2=12，0 冲突可合，合前须落 4 条必改（D49 default=[] 已满足、CJK 开关、报告/指标修订、CLI 校验+OPEN 记录）
+  - `impl-review-v0-T2-session-save`：有条件通过 8.0/10，P0=0/P1=4/P2=13，可合；P1-1（16E 解码硬编码 6 系统）为集成必改（01bda43 后 12 failed 即此项）
+  - `impl-review-v0-T5-fauna-save-view`：有条件通过 7.0/10，P0=2/P1=3/P2=9（集成必改项）；`impl-review-v0-T6a-powerruntime-borrow`：有条件通过 7.4/10，P0=0/P1=6/P2=13（作为 T6 收尾基线与 T5 集成输入）
+  - `artqa-v0-r2-2026-12-21`：有条件 6.6/10，P0=3/P1=4/P2=8；资产本体 PASS（main A1x 7.0 / +polish R2 7.6）、wb_app 绑定观感 7.0、V0 美术出口未通过；P1① 合 `feat/i6-art-polish-r2`（零冲突、净改进 7.0→7.6）
+  - `patrol-a-b-r4-2026-12-21`：A/B 线 r4，P0=3/P1=7/P2=9（P0：双组合根仍在 / PowerRuntime 未接 SimSession / 存档生产路径 + world_hash 契约断裂）；`check_layering --no-baseline @785dd4d` P0=0/WARN=66（D49 后 LAY-DEP-03 清零）
+  - `playtest-wave1-2026-12-21`：冷启动试玩 3.0/10 不可玩（yes 1/partial 4/no 5），V0 八步走到第 5 步，第 6 步玩家干预阻断（CAST: V0-07 PENDING）、30 秒人口归零、全英文、1024 DeviceLost 崩溃
+  - `branch-triage-2026-12-21`：旧分支处置 A 直接合 3 / B 需修后合 7 / D 废弃归档 12 + 在飞保留 1（app-three）
+- **IDEAS LAB**：I-10 Art Pack（探索 `exploration.md` + 辩论 `debate.md` → **D52** `adopted_partial`，`verdict.md`）；I-12 Logic Swap（探索 → **D53** `adopted_partial`，辩论待补，`verdict.md`）；I-11 第一分钟魔法（`exploration.md`，exploring 待辩论/裁决）
+- **状态文件**：`impl_tasks.csv` 已合/在飞 tip 回填（118 行）；`ideas.json` 增 I-10/I-11/I-12；`ARCH_HEALTH_PATROL_LEDGER.md` §2.5 r4 登记；`state-steward-log.md` §17。
