@@ -11,3 +11,14 @@
 - R1 进度：01/04/05/07/08/12/13/17 完成；03/06/09/10/11 在飞；波 3 派发 14/16/20/25；波 3 余 19/21/23 待 R0 v0.2 落盘。
 - 专题审校 R2 修复：02/10/15/13/17/20 已发修订；07/11 待 R0 v0.2 后发。
 - redteam 评审完成（6.8/10，P0×8/P1×12）；R0 v0.2 正在落地。
+
+## 2026-12-21 恢复轮裁决（D48–D51，主进程）
+
+- **D48**：采纳 `V1_SCOPE_PLAN.md` 推荐 A——`D-V1-01…D-V1-08` 全部按推荐 A 签字（口径冻结）；§6 建议 S-01…S-04 延后 V1（V0/M9 关闭后第一波），S-05 质量红线延续即刻生效；不改变 D43 的 V0 优先与 V0 期间不新派 V1 任务。落盘：`V1_SCOPE_PLAN.md` 顶部裁决注 + §5.2 指针 + 变更记录 v1.1；`SHARED_CONTEXT.md` §17；`INBOX.md` R-13 条。
+- **D49**：**bevy 默认关**——`wb_app` 回退 `default=[]`（`bevy_view` 须显式 `--features bevy_view`）；`check_layering` LAY-DEP-03 保持「默认关」口径；补 `arch.gate_config` 默认 feature 断言并同步文档/CI；D44 依赖白名单不变。取代 A7 盘点「追认 `default=["bevy_view"]`」的推荐 A（R-14/R-17/R-18/R-20 的 bevy 项均按 D49 裁 B）。
+- **D50**：本轮恢复会话主进程自设并发上限 **32 子进程、在飞 30+**（取代 D41 的 34；不改 `settings.json` 的 37）；在飞低于 30 立即补位；优先保留集成链合并/审校、旁路修复、门禁与巡检任务。
+- **D51（用户 U43）**：**子进程授权最大化**——主进程只给目标/边界/验收标准，不微观限制手段；子进程在任务范围内完整自主（方案/架构细节、联网、E 盘装依赖、全部 skills、自有 worktree/分支提交并推送分支备份、清理自有临时物、追加 INBOX、回执直给结论与风险）；质量红线由主进程与独立审校把关。新设 `synthesis/ops/SUBAGENT_CHARTER.md`（权利 8 项/义务与红线/任务书模板/接口，回执 ≤350 字）。
+- **INBOX 裁决**：`INBOX.md` 末尾 23 条待裁请求（R-01…R-23，据 `tmp/recovery/A7-rulings.md`）逐条追加「**主进程裁决（2026-12-21）**」行（21 条主项 V0 内/部分+延后，R-21 主项延后 V1，R-13=D48 签字）；未删原文（+23 行）。
+- **V0 现状**：实测 V0-P01…P18 已满足 0 / 部分 14 / 未满足 3（P05/P08/P15）/ 未运行 1（P14）；U40 八步端到端 0/8；game main `f67303a`→`9dc0e00`（合入 `feat/i6-evo-observatory-p0`）。
+- **变更文件**：`用户全部指令记录.md`（U43）、`workspace/state/directives.csv`（D51）、`synthesis/ops/SUBAGENT_CHARTER.md`（新）、`synthesis/blueprint/INBOX.md`（23 行裁决）、`synthesis/blueprint/SHARED_CONTEXT.md`（§17）、`synthesis/blueprint/V1_SCOPE_PLAN.md`（D48 裁决注）、本文件。由 docs-charter 子进程落盘，**未 commit/push**（待 state steward 统一提交）。
+- **遗留**：`directives.csv` D48–D51 已齐（D48–D50 由主进程/state steward 落盘，D51 由 docs-charter 落盘）；D49 需派小 worktree 回退 `wb_app` `default=[]` 并同步门禁/文档；R-01…R-23 裁决动作按 D43/D47 排入 V0 内任务或 V1 backlog。

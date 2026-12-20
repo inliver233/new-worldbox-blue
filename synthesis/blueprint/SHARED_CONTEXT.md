@@ -1,6 +1,6 @@
 # 蓝图工程共享上下文（SHARED_CONTEXT）——所有子进程开工前必读
 
-> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-18（fix-patrol-f-r2 补 M-14 收口与 HashCadence 现状注）。
+> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-21（§17 恢复更新：D48–D51、V0 实测现状、在飞分支、子进程宪章；此前 2026-12-18 fix-patrol-f-r2 补 M-14 收口与 HashCadence 现状注）。
 
 ## 0. 主进程统筹原则
 
@@ -180,3 +180,17 @@
 - **M-12**：在 `synthesis/` 中未找到独立裁决节/定义（截至 2026-12-18 复核）；编号保留，若需引用请向主进程确认。凡 `M-12` 字样多为美术指标（`M-01…M-28`，25 章/ART 规范）或测试族 `M-12-*`，与主进程裁决无关。
 - **M-13**（主进程裁决批次，2026-12-18）：对 R2 台账 NEEDS-MASTER 条目的批量裁决（全部采纳各条建议/默认方案），落盘见 `synthesis/qa/master-rulings-m13-log.md` 与 `CONTRACTS-R0.md` v0.3.2（`R0-DEC-24`、§6.1 变更记录）；覆盖 R2I-0059/0060/0094/0112/0141/0143/0158/0171/0172/0175/0189 等 11 条。
 - **命名约定（与 27 章 `K2-62` 一致）**：主进程裁决用连字符 `M-xx`（`M-01…M-14`）；旧里程碑压测节点用 `Mxx`（如 `M13 压测`）；美术指标为 `M-01…M-28`（带“美术指标”限定）；章节测试族为 `M-<NN>-xx`；裸写 `M-xx` 必须带限定词。
+
+## 17. 2026-12-21 恢复更新（D48–D51、V0 现状、在飞分支、子进程宪章）
+
+> 本节为 2026-12-21 主进程恢复轮更新（写前 docs main `c443b4f`）；§1–§16 保持 2026-12-18 快照口径，冲突时以本节与本轮 `directives.csv` 为准。
+
+- **D48（V1 口径，2026-12-21）**：采纳 `synthesis/blueprint/V1_SCOPE_PLAN.md` 推荐 **A**——`D-V1-01…08` 全部签字（V1a/V1b 分组门控；V1 出口 V1-P01…P14 共 14 条；神力 V1a ≥20 项→V1b 全谱分阶段；V1 守 40 T0 + 26 生境、batch2 维持冻结；I-05 B-lite 提前通道、I-06/07/08 留 V1 后 + R0 v0.4 + 原型门控；zh-CN/en 双语；音频取 V1-P10 口径 ≥4 曲 + ≥40 SFX；Windows 离线单包）；§6 建议 S-01…S-04 延后 V1（V0/M9 关闭后第一波），S-05 质量红线延续即刻生效。只冻结 V1 口径，不改变 D43 的 V0 优先与 V0 期间不新派 V1 任务。
+- **D49（bevy 默认关，2026-12-21）**：`wb_app` 改回 `default=[]`（`bevy_view` 须显式 `--features bevy_view`）；`check_layering` LAY-DEP-03 保持「bevy 必须默认关闭」口径，不改门禁去追认默认开；补 `arch.gate_config` 默认 feature 断言并同步文档/CI；D44 依赖白名单不变（`wb_app` 可依赖下层 L0–L3）。——**取代 A7 盘点中「追认 `default=["bevy_view"]`」的推荐 A，以主进程 D49 为准**。
+- **D50（并发 32，2026-12-21）**：本轮恢复会话主进程自设并发上限 **32 子进程、在飞 30+**（取代 D41 的 34；只约束主进程派发/使用数量，不改 `settings.json` / `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`=37）；在飞低于 30 立即补位，优先保留集成链合并/审校、旁路修复、门禁与巡检任务。
+- **D51（子进程授权最大化，2026-12-21，用户 U43）**：主进程只给目标、边界与验收标准，不微观限制手段；子进程在任务范围内有完整自主权（方案/架构细节、联网学习、E 盘装依赖、用全部 skills、自有 worktree/分支提交并推送分支备份、清理自有临时物、追加 INBOX、回执直给结论与风险）；质量红线由主进程与独立审校把关。**子进程开工前必读 `synthesis/ops/SUBAGENT_CHARTER.md`**（权利/义务/任务书模板/回执 ≤350 字/接口）。注：`push_github.sh`/`push_game_github.sh` 推 HEAD→main，仅主进程用；子进程推自有分支用 `git push <remote> HEAD:refs/heads/<branch>`（token 仅经进程环境变量，不打印/不落盘）。
+- **INBOX 裁决（2026-12-21）**：A7 盘点（`tmp/recovery/A7-rulings.md`）列出的 23 条待裁请求（R-01…R-23，`INBOX.md` 末尾 23 条）已逐条追加「**主进程裁决（2026-12-21）**」行：21 条主项属 V0 内可做（R-07/R-08/R-09 为收尾分支合入；多项含延后 V1 子项），R-21 主项延后 V1，R-13 即 D48 签字；R-14/R-17/R-18/R-20 的 bevy 项按 D49 裁 B。早期 Q-01…Q-12 已闭合留档。
+- **V0 现状（实测口径，2026-12-21）**：**V0 尚不可玩**——V0-P01…P18 实测 **已满足 0 / 部分 14 / 未满足 3（P05/P08/P15）/ 未运行 1（P14）**；U40 八步闭环端到端 **0/8**（实现级 3 通、4 半通、1 未通）；`verify_v0 --skip-cargo` @`9933317` overall=FAIL（E/F 两阶段 FAIL）；game main 由 `f67303a` 前进到 **`9dc0e00`**（2026-12-21 01:44 合入 `feat/i6-evo-observatory-p0`：`536bb49`→`bb11de8`→`44bfee2`→`9dc0e00`；`f67303a..9dc0e00` 仅此 4 提交）。根因：`wb_app` 仍用自造 `wb_app::session::GameSession` 栈（不消费 `SimSession`/ContentBundle/FaunaSystem/PowerRuntime/SimChronicle/WbsvCodec）；T2–T7 集成接线未合；规范截图基线 0 张、`--soak` 缺、longrun p99 尖峰未复测。
+- **本轮在飞分支（据 game `git worktree list` / 分支 tip 2026-12-21 01:41–01:49 快照，非完整清单）**：集成 `feat/v0-integ-t2`（`f1f54fa`，T2 真段存读+WBH2）、`feat/v0-integ-t34`、`feat/v0-integ-t56`、`feat/v0-T8d-app-bridge`（=`feat/v0-app-three` `738d719`）、`feat/v0-T7-real-scenario`（WIP 工作树，基于 `4f5525d`）；修复 `fix/bevy-default-gate`、`fix/hardening-r3`、`fix/life-births`、`fix/life-names`、`fix/content-balance-v0`、`fix/verify-v0-calibration`、`feat/cjk-font-render`、`feat/app-soak`；审校/基线 `review-t2`（`202fa68` detached）、`review-t6a`（`d6e7bc6` detached）、`verify-baseline`（`9dc0e00` detached）；另有 20+ 条未合分支（A1 盘点 @`f67303a` 记 24 条，含 `feat/v0-T3/T4/T5/T6a`、`feat/v0-08-slice-run`、`feat/v0-10b-assets-bind`、`feat/v0-14-input-script`、`feat/i6-perf-regress`、`feat/i6-headless-validate-content`、`feat/i6-audio-kira`、`feat/content-registry-addendum`、`feat/i3-m5-custody-jobs-build`、`chore/hardening-s-batch-2/3` 等）。
+- **子进程宪章指针**：`synthesis/ops/SUBAGENT_CHARTER.md`（D51 配套；权利 8 项 / 义务与质量红线 / 任务书模板 / 回执 ≤350 字与 INBOX 接口）。全部任务书按宪章 §3 模板写「目标/背景/参考文档指针/边界/验收/回执格式」。
+- **docs 仓状态**：写前 docs main `c443b4f`（A6 推送，远端一致）；本轮文档改动（U43、D51、宪章、INBOX 23 条裁决、本 §17、`iteration-log.md`、`V1_SCOPE_PLAN.md` 裁决注）由 docs-charter 落盘，**待 state steward 统一提交推送**（子进程未 commit/push）。`directives.csv` 现含 D48–D51（D48 V1_SCOPE_PLAN、D49 bevy 默认关、D50 并发 32、D51 子进程授权），编号无冲突。

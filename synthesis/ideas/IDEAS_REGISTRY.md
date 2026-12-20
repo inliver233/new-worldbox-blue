@@ -1,6 +1,6 @@
 # IDEAS LAB 登记表
 
-> 更新：2026-12-18（patrol-f r1 回填 I-04…I-09；状态以 `workspace/state/ideas.json` 与各 `synthesis/ideas/I-0*/verdict.md` 为准）。状态机：open → exploring → debating → adopted / deferred / rejected。
+> 更新：2026-12-21（追加 I-10 登记行 status=exploring；I-04…I-09 裁决回填见 2026-12-18 记录）。状态以 `workspace/state/ideas.json` 与各 `synthesis/ideas/I-0*/verdict.md` 为准。状态机：open → exploring → debating → adopted / deferred / rejected。
 
 | 编号 | 设想 | 潜在价值 | 主要风险 | 关联蓝图章节 | 状态 |
 |---|---|---|---|---|---|
@@ -13,5 +13,6 @@
 | I-07 | **世界种子/程序化种子 DSL**：以 `WorldSeedDoc`/`SeedShare v2` 表达可分享、可校验的世界种子与生成参数。 | 种子卡/世界分享与可复现生成；社区传播与挑战玩法。 | 与 `gen_version`/`content_hash` 兼容、参数闭集与校验。 | 03,11,24,26,27 | **adopted_B_staged**（B 分阶段 / B-P0 SeedShare v2；见 `I-07-world-seed-dsl/verdict.md`） |
 | I-08 | **演化实验室**：生态观察台（P0）与条件实验档（P1）/物种铸造器（P2 延后门控）。 | 观察与对照实验玩法，提升生态系统的可理解性与可玩性。 | 与主线 `world_hash` 隔离、实验档闭集参数、UI 工作量。 | 04,10,11,20,26 | **adopted_B_staged**（B 分阶段 / 观察台；见 `I-08-evolution-lab/verdict.md`） |
 | I-09 | **可编程竞技场（PROGRESS）**：闭集规则 DSL 的编程对抗/观战/本地 ELO。 | UGC 与竞技玩法外延；复用 `wb_core::blake3` 与确定性内核。 | 主线污染、wasm 沙箱、范围膨胀、赛季/在线运维。 | 23,05,26,27 | **adopted_partial_v2_gated**（不进 V1 主线；P0 离线 spike 不排主线，P1 五道门控通过后才进 V2 候选；C wasm 延后；在线/赛季驳回；见 `I-09-arena-programming/verdict.md`） |
+| I-10 | **Art Pack / Theme Swap（可热换美术包与主题系统）**：把美术资产剥离为可替换的「美术包（base + theme overlay + overlay）+ 主题」数据包——换像素风格/图标/生物精灵/字体/UI 皮肤只换数据包或切换 pack 目录、不改代码；清单 `artpack.ron` + 校验（hash/atlas/调色板/图标/字体/许可/AI 披露）+ 五级回退（激活包→包内别名→core→`FirstAtlas`→占位）+ 帧边界原子切换与回滚；表现层 `artpack_hash` 不入 `world_hash`/`content_hash`。 | 直接落地 D38/D40「哪块不好看只换哪块」；主题/调色板/字体可独立并行制作与切换；为程序化/AI 辅助/社区美术包提供可校验入口；不改模拟与内容定义。 | 范围膨胀（包商店/脚本/在线）、D46 单一真源边界、确定性误入哈希、AI 资产许可披露、切换卡顿/显存、社区包信任；V0 冻结下不得占 V0 资源。 | 25,10,11,23 | **exploring**（2026-12-21 探索完成：`I-10-art-pack-swap/exploration.md`，来源 W10-01…W10-27；建议方向 adopted_B_staged：V0 仅接口预留+校验脚本、V1 完整切换、V2 门控社区包；待辩论/裁决） |
 
 > 状态：open → exploring → debating → adopted / deferred / rejected。裁决回填记录：`synthesis/qa/apply-ideas-verdicts-log.md`、`apply-ideas-verdicts-i07-i08-log.md`、`apply-ideas-verdicts-i09-log.md`（I-09 已落盘；9/9 行与 `ideas.json` 同步）。

@@ -4,8 +4,9 @@
 > 首轮巡检（2026-12-17 晚）：A/B/C/D/E/F/G 七线报告落盘 `synthesis/qa/`（见下表）。本台账按 **H-01…** 编号逐条登记 **P0 / P1** 的转派任务与关闭状态。
 > 状态图例：`OPEN`（未派/待派）｜`FIXING`（已派子进程/在飞 worktree）｜`FIXED`（修复落地，待复验）｜`VERIFIED`（复验通过关闭）｜`WONTFIX`（主进程裁决不做）｜`DEFERRED`（有理由延后并定复检点/到期）。
 > 分诊（D42/D43）：`阻塞可玩`（当轮修；P0 默认）/ `非阻塞`（入 **hardening backlog**，不阻塞可玩节拍）。存量债冻结、新增零容忍（V0 期间只守不增）。
-> 最新 game main 观测：`9933317`（2026-12-18T03:43:49+08:00；2026-12-18 凌晨由 steward 刷新；main 高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）。
+> 最新 game main 观测：`f67303a`（2026-12-18T04:16:17+08:00，`merge(chore): hardening S batch 1`；2026-12-21 恢复盘点 A1/A5 快照；写时 main 已继续前进 `9dc0e00`→`785dd4d`，高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）。
 > **健康度快照（main-health-check-r1 @46f4fda）**：**绿（核心）** fmt/clippy/test 全绿 1478 passed / 0 failed / 10 ignored、冒烟全过、git 干净、0 冲突标记；**黄（台账）** 台账/报告曾滞后（本轮已补）、真实 driver 仍缺（i6-realdriver 未合）、H-11/H-14 未闭。
+> **恢复盘点快照（2026-12-21，A1/A5/A7 @f67303a）**：`verify_v0 --skip-cargo` exit 1 / FAIL（PASS 4 / FAIL 2 / PENDING 11 / SKIP 3）；V0-P01…P18 实测 **0 已满足 / 14 部分 / 3 未满足（P05/P08/P15）/ 1 未运行（P14）**；U40 八步端到端 **0/8**；r3 巡检未关闭 P0/P1 见 §2.4（正在 `fix/hardening-r3` 等处理）。
 
 ## 0. 首轮巡检总览（A–G）
 
@@ -179,3 +180,20 @@
 | H-65 | r3 巡检/审校队列：patrol-g-r3、patrol-c-r3（在飞）、各 review（v0-03-04-17、v0-06-18、v0-12、content-lang-pack、v0-10b、real-assets-extra）、verify-v0-live、hardening-s-batch-3 | 非阻塞 | OPEN/FIXING | r3 出建议后更新总账（后出者为准） |
 | H-66 | 非 V0 在飞：chore/hardening-s-batch-1(455ef23)/batch-2(f8c8c7d)、i6-audio-kira(3510428)、i6-baseline、i6-evo-observatory-p0、i6-perf-regress、i3-m5-custody-jobs-build、content-registry-addendum、i0-verify-entry | 非阻塞（backlog/V1） | FIXING/OPEN | 按 D43 冻结：不新派 V1/V2，收尾入 backlog |
 | 2026-12-18 凌晨 r2→r3 | steward：main 观测 → `9933317`；登记 r2→r3 合并列车（v0-05/17/first-screen/passgrid/v0-03/04/12/06/18/16b、powers、eco、real-assets(+extra)、fonts-ui、wbnet-hashcadence、arch-p0-types-unify、perf、content-alignment、patrol-e-r2、T1、simroot-p1-fix、patrol-c-r2、patrol-d-r2、m14/GEN_VERSION=3 等）；H-05/H-44…H-49/H-53…H-55/H-58…H-60 状态更新；新增 H-64…H-66（r3 在飞/剩余/非 V0）；D47 记录 |
+
+
+## 2.4 2026-12-21 恢复盘点（A1–A7 只读盘点 + D48–D50；r3 未关闭 P0/P1）
+
+> 来源：`E:/新worldbox项目调查/tmp/recovery/A1-v0-acceptance.md`、`A5-code-state.md`、`A6-docs-push.md`、`A7-rulings.md`（A2/A3/A4 落盘时点未见独立文件）；详版 `synthesis/ops/recovery-baseline-2026-12-21.md`。恢复盘点快照 game main = `f67303a` / 未合 24 / docs `c443b4f` 已推 / E 盘 ~293GB；写时 main 已 `9dc0e00`（i6-evo-observatory-p0）→ `785dd4d`（fix/bevy-default-gate, D49）。
+
+| H-id | 来源/级别 | 摘要 | 分诊 | 转派/处置 | 状态 | 备注/复验 |
+|---|---|---|---|---|---|---|
+| H-67 | patrol-c-r3 P0×2 | R3-P0-01 新增生产 `expect` 6 处（`wb_app` app_shell 454/813、headless 42、main 557/602 无 `// invariant:`；`wb_save` `SessionState::new` 公开夹具 `# Panics`）；R3-P0-02 `wb_app default=["bevy_view"]` → `check_layering` LAY-DEP-03 P0（`verify_all` 唯一 FAIL） | 阻塞可玩 | R3-P0-02 → **D49**：`default = []` + `--features bevy_view`（`fix/bevy-default-gate` 201ecf5 → main `785dd4d`，`verify_all arch.layering` 恢复）；6 expect 清零 → `fix/hardening-r3`（进行中） | P0 1/2 FIXED；P0 1/2 FIXING | `patrol-c-code-quality-r3.md` / `-SUMMARY.md`；`fix/hardening-r3` 复验后签 VERIFIED |
+| H-68 | patrol-c-r3 P1×9 | allow 缺 reason 13；体量/宽参/嵌套恶化；pub 面扩张；JSON 5 套 + 双内容树；同名类型 40+；错误口径；门禁缺口（doc -D warnings、layering 漏 bin）；`verify_code_quality.mjs` 未上线；结构债清单 | 非阻塞（门禁项优先） | `verify_code_quality.mjs` + 6 expect/allow reason 随 `fix/hardening-r3`；结构债入 hardening backlog / V1 | OPEN/FIXING | 见 `patrol-c-code-quality-r3-SUMMARY.md` |
+| H-69 | patrol-d-r3 P1×3 | D-36 wb_app 读档 `plan.tick` 无上界（打开即挂死）；D-37 powers Drag `to` 未裁剪（`shape.rs:102-111`，`PowerRuntime::resolve_op` >4 s 挂起）；D-38 `MAX_RESTORE_TICKS` 尺寸感知 | 阻塞可玩（D-36/D-37） | `fix/hardening-r3` 当轮修（D-36→D-37→D-38）；另 `fix/perf-spike`（longrun p99）、`fix/life-births`、`fix/life-names`、`fix/content-balance-v0`、`fix/verify-v0-calibration`、`feat/cjk-font-render`、`feat/daynight-tint` 并行 | FIXING | r2 P0×3 全关、r2 P1×4 3 关 1 转 D-37；D-35 P0 已由 `ed70654` 关闭 |
+| H-70 | patrol-f-r3 P0×2 / P1×14 | ① `wb_app` 默认 `bevy_view` 与 LAY-DEP-03/文档冲突（verify_all fast/full 唯一 FAIL=arch.layering P0=1 WARN=65；→ D49）；② Chunk 168 B 文档 vs 代码 152/156 且无实现任务；P1：v0.4 候选 V04-48 判别码（0–14 vs 0x0001–0x000F）、V04-49 签名归属、`WB_API_VERSION=2`（D47）vs 文本 1、落地状态滞后、D46 未进蓝图、图标 ID 无单一解析 | 阻塞可玩（P0×2） | ① → D49 `785dd4d` FIXED；② Chunk 152/168 口径待主进程裁决/实现任务（或按 D45 C-15 实现）；P1 随 `doc-r0-v04-publish`（V0 后）与总账刷新 | P0 1/2 FIXED；P0 1/2 OPEN；P1 OPEN | 见 `patrol-f-consistency-r3-SUMMARY.md` |
+| H-71 | patrol-b-r3 / patrol-e-r3 / patrol-g-r3 | B r3：r2 P0×6 全部「部分」（组合根哈希残余 WB-SIM-WORLD-v1、`wb_net::PlaceholderDigest32`、`wb_api::power::{WeatherKind,HazardKind}` vs wx 等）；E r3：P0-E3 verify_all 部分（37 项、FAIL-only、SKIP 不阻断、无 `game.*`）、P1-R2-3 perf harness 仍 OPEN、`verify_v0` 未接 CI；G r3：V0 0/16/1/1 静态（实测 0/14/3/1）、八步 0/8、T1 已合/T2 WIP/T3/T4 待审合 | 阻塞可玩（V0 主线） | 按 D47 / `V0_INTEGRATION_WIRING_PLAN.md` T1–T9 与 `synthesis/ops/v0-closure-plan-2026-12-21.md` 推进（T3→T4→(T5+T6a)→T2→T7→app-three→T8d→T9）；`verify_v0` 接 CI / perf harness 随 T9 | FIXING/OPEN | 见 `patrol-b-api-interfaces-r3` / `patrol-e-tests-gates-r3` / `patrol-g-requirements-r3` 报告与 SUMMARY |
+| H-72 | 恢复盘点（A1/A5/A7） | V0 尚未可玩（V0-P01…P18 0/14/3/1；verify_v0 exit 1 FAIL；E 失败：规范截图 0 张 + `--screenshot-script v0` exit 2；F 失败：`--soak` 缺 + longrun p99 55–59/158.6 ms > 4/8 ms；B/C/D/G PENDING）；双组合根、神力空转、存档回放式、FirstAtlas/中文只探测；A7 待裁 31 条 + 5 建议 | 阻塞可玩 | 主进程已裁 **D48**（V1_SCOPE_PLAN：D-V1-01…08 全采纳 A；V1 执行在 V0/M9 关闭后）、**D49**（wb_app default 空 + bevy_view opt-in，不放宽门禁）、**D50**（并发上限 40、在飞 30+）；V0 最短路径见 `v0-closure-plan-2026-12-21.md` | FIXING | 详版 `synthesis/ops/recovery-baseline-2026-12-21.md` |
+| 2026-12-21 恢复盘点 | steward：main 观测 → `f67303a`（写时已 `9dc0e00`→`785dd4d`）；新增 §2.4（H-67…H-72）；登记 D48/D49/D50；r3 未关闭 P0/P1 标注 `fix/hardening-r3` / `fix/bevy-default-gate` 处理状态；状态文件 queue/impl_tasks/ledger 回填 | — | — | — | — |
+
+**r3 未关闭项处理状态（2026-12-21 02:2x）**：`fix/bevy-default-gate`（201ecf5 → `785dd4d`）已合 main，解决 R3-P0-02/F3-P0-01（D49）；`fix/hardening-r3` 在飞（6 处新增生产 expect 清零、D-36 读档 tick 上界、D-37 powers Drag 裁剪、D-38 `MAX_RESTORE_TICKS` 等）；`fix/perf-spike`（longrun p99 尖峰）、`fix/life-births`、`fix/life-names`、`fix/content-balance-v0`、`fix/verify-v0-calibration`、`feat/cjk-font-render`、`feat/daynight-tint` 等本轮新起分支并行；其余 P1/P2 见各 r3 报告与 hardening backlog。

@@ -1,5 +1,7 @@
 # V1 范围规划（V1_SCOPE_PLAN）—— V0/M9 之后到「首个可对外发布版本」的定义、8 Epic 清单、Iter-6…Iter-12 路线图与出口验收
 
+> **主进程裁决（2026-12-21，D48）**：`D-V1-01…D-V1-08` 全部采纳本稿推荐 **A**：① V1a/V1b 分组门控（V1a 过 V1-P01 前不启 V1b 内容批量）；② V1 出口取 V1-P01…P14 共 14 条量化口径（V1-P14 合并可扩展性演练 + 发布就绪，不拆 V1-P15）；③ 神力 V1a ≥20 项 → V1b 41+10 全谱分阶段（40 占位以五套参数化 handler 工厂转正）；④ V1 守 40 T0 物种 + 26 生境完整 tileset，`content-batch2` 维持冻结（D43）；⑤ I-05 B-lite 提前通道 + I-06/07/08 P1 统一 V1 发布后 + R0 v0.4 + 原型门控；⑥ V1 只承诺 zh-CN + English 双语；⑦ 音频取 V1-P10 口径（Kira + ≥4 曲 + ≥40 SFX；16 曲/238 SFX 为 V1.x/V2 目标）；⑧ 发布形态只承诺 Windows 离线单包（Linux/macOS/Web 留 V4）。§6 五条建议：S-01…S-04 延后 V1（V0/M9 关闭后第一波），S-05 质量红线延续即刻生效。**本裁决只冻结 V1 口径，不改变 D43 的 V0 优先与 V0 期间不新派 V1 任务**；落盘见 `workspace/state/directives.csv` D48、`synthesis/blueprint/SHARED_CONTEXT.md` §17、`synthesis/blueprint/INBOX.md`（`from=v1-scope-plan` 条）。
+
 > 任务：`v1-scope-plan`（规划子进程；对应 U37/D37 目的导向、D42/D43 敏捷 MVP、D26/D29 质量红线、`AGILE_PLAY_PROTOCOL.md` PWP v1.1）｜日期：2026-12-18｜性质：**决策支持稿**（不改写 owner 文档；不新增/重排需求编号）。
 > 只读依据：`MVP_SCOPE_TRIAGE.md`（372 条逐条分级：MVP-V0 174 / **V1 142** / V2 32 / CUT 24；Iter-0…Iter-5）、`GAME_DEV_REQUIREMENTS.md` v2.2（§1 UI-SCR-01…31、§2 F-01…196、§3 ART-01…40、§4 AUD-01…28、§5 PLY-01…30、§6 NFR-01…47、§7 T-next-01…16）、`V0_PLAYABLE_SLICE.md`（V0-P01…P18、**V1-P01…P14**、§5.3 V1 目标、§7.2 M10 出口 9 条）、`V0_INTEGRATION_WIRING_PLAN.md`（T1–T9 接线）、`V0_ACCEPTANCE_CHECKLIST.md`（V0-P 矩阵 / FHE-T 映射 / Iter DoD）、`FHE_ONBOARDING_SPEC.md`（FHE-T01…T20、ONB-01…12）、`synthesis/ops/AGILE_PLAY_PROTOCOL.md`（PWP v1.1：wave/砍单/10 问/决策闸）、`HARDENING_BACKLOG.md`（HB-001…HB-111，V1 波次 30 条）、`synthesis/ideas/I-05…I-09/verdict.md`、`workspace/state/queue.md`（D42/D43 冻结与迭代节拍）、`GAME_DEV_REQUIREMENTS.md` §7.5 T-next（V1 5 项：04/05/11/14/16）。
 > 快照口径：`game` 仓只读 `git log --oneline --first-parent -40`（main HEAD = **`9933317`**，2026-12-18；`GAME_DEV_REQUIREMENTS.md` §0 记 **19 个未合分支**，T 波次 T2/T3/T4/T5/T6a/T7/app-three 在飞；**V0/M9 尚未关闭**——`verify_v0` 全量、≥8 张基线截图、独立可玩审校、U39 Deep 巡检与 `m9-v0-playable` tag 未完成）。已合 main 的 V0 关键件：V0-01 契约、V0-03 存档往返、V0-04 内容包、V0-05 火种 bootstrap、V0-06 fauna、V0-12 HUD/面板、V0-17 编年史生产者、V0-18 longrun/soak、`wb_sim::powers`（52 神力元数据 + **12 示范 handler + 40 占位**）、`wb_world::ecol`、真实像素资产（101 物种精灵/5 人形 base/135 图标/fx/7 页 2907 帧）、字体与 UI 资产（Fusion Pixel OFL/九宫格/调色板）。未合/在飞且与 V1 直接相关者：`feat/i6-audio-kira`（Kira 接入）、`feat/i6-evo-observatory-p0`（演化观察台 P0）、`feat/i6-perf-regress`（性能回归）、`feat/i3-m5-custody-jobs-build`（07 章 custody/Job/建造）、`feat/i0-verify-entry`、`feat/i6-baseline`、`feat/i6-headless-validate-content`、`feat/content-registry-addendum`。未读 `repos/`；未运行任何 cargo/verify（本稿为规划稿，所有「状态」均为只读快照）。
@@ -575,6 +577,8 @@
 
 ### 5.2 需主进程提前裁决的事项（8 条；各给推荐）
 
+> **主进程裁决（2026-12-21，D48）**：下表 8 条全部采纳推荐 **A**（详见文首裁决注）。
+
 | 编号 | 事项 | 选项 | 推荐 | 理由 |
 |---|---|---|---|---|
 | **D-V1-01** | 是否采纳 V1a/V1b 分组门控（V1a 过 V1-P01 前不启 V1b 内容批量；只加分组不改 V1-P 编号） | A 采纳 / B 不分组整体排 | **A 采纳** | 调研 V0-G；避免 V1 重演「宽度先行」；V1a 以「3 种子 20–30 分钟愿意再开」为 fun 检验，早暴露问题 |
@@ -610,3 +614,4 @@
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.0 | 2026-12-18 | 首版（任务 `v1-scope-plan`）：V1 定义与 8 项玩家体验；V1-P01…V1-P14 量化出口；142 条 V1 清单归 8 Epic（E1 43 / E2 15 / E3 52 / E4 3 / E5 13 / E6 5 / E7 9 / E8 2；P0 67 / P1 62 / P2 13）+ 相关 open/P1 归属（T-next V1 5、HB V1 30、FHE V1 7、V0 子集→全量约 26）；Iter-6…Iter-12 七个迭代（目标/包含条目/并行数/DoD/可砍/出口检查）+ `verify_v1` 建议；V2/冻结对照 13 刀有序砍单表 + I-05…I-09 门控解冻表；5 大风险与 8 条待裁决（带推荐）；5 条主进程建议。未改 owner 文档；未运行任何命令。 |
+| v1.1 | 2026-12-21 | 主进程裁决 D48：`D-V1-01…D-V1-08` 全部采纳推荐 A（口径签字）；§6 建议 S-01…S-04 延后 V1、S-05 即刻生效；不改变 D43 的 V0 优先与 V0 期间不新派 V1 任务。 |

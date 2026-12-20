@@ -1,5 +1,18 @@
 # 调研待办队列（主进程内部用）
 
+## 2026-12-21 恢复基线（现状快照；主进程会话恢复）
+
+> 来源：`E:/新worldbox项目调查/tmp/recovery/A1-v0-acceptance.md`、`A5-code-state.md`、`A6-docs-push.md`、`A7-rulings.md`（只读盘点；A2/A3/A4 落盘时点未见独立文件，有则以后出者为准）；详版 `synthesis/ops/recovery-baseline-2026-12-21.md`；关联笔记 `.agents/notes/implemented/process/2026-12-21-recovery-baseline-snapshot.md`。诚实纪律：未合分支成果不计已满足；静态口径与实测口径并列、不混用。
+
+- **恢复盘点快照（2026-12-21 01:30–01:40）**：`game` main = **`f67303a`**（2026-12-18 04:16 `merge(chore): hardening S batch 1`；= `9933317` + `ed70654` 修 `state_payload_meta` v2 偏移）；`git -C E:/新worldbox项目调查/game branch --no-merged main` = **24** 条；docs 仓 main = **`c443b4f`**（已推，远端 `ls-remote` == 本地 HEAD）；E 盘清理后可用 **~293 GB**（`df` 观测 ~291G / 1.9T，85% 已用）；代码规模 13 crate / 418 `.rs` / ~300,496 行 / 2,213 `#[test]` / 0 `todo!`。
+- **写时观测（game main 仍高速推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）**：main 已由 `f67303a` → `9dc0e00`（01:44 `merge(i6): evolution observatory P0`）→ `785dd4d`（`merge(app): default features empty; bevy_view opt-in (D49)`，`fix/bevy-default-gate`）；未合分支动态 **29** 条（02:20 观测；见「在飞与待派」）。
+- **V0 验收实测（`verify-v0-live-run` @ `9933317`，`verify_v0 --skip-cargo`）**：V0-P01…P18 **已满足 0 / 部分 14 / 未满足 3（P05、P08、P15）/ 未运行 1（P14）**（静态口径对照：r2 清单 0/18/0/0、patrol-g-r3 0/16/1/1；基线采用最保守实测口径）；**U40 八步闭环端到端 0/8**（实现级 3 通 ①②④ / 4 半通 ③⑤⑥⑦ / 1 未通 ⑧）。
+- **verify_v0 FAIL 原因（exit 1 / overall=FAIL / complete=false；PASS 4 / FAIL 2 / PENDING 11 / SKIP 3）**：A `SKIP`（`--skip-cargo`）；B `PENDING`（`scenario_runner_wired=false`，legacy runner exit 2：`v0_slice` 20 断言 0 pass / 2 fail（tick 240 vs 239、截图缺）/ 18 未求值；`first_minute` exit 2）；C `PENDING`（`dual_run` legacy PASS `0x964f6e22f91e50dd`；`save_resume_hash` 无 `--save/--load`）；D `PENDING`（DA-06 断言未求值、无 `.wbs`、population=0 / events=43）；**E `FAIL`**（`tests/screenshots/v0/` 规范基线 0 张（仅 README）；`capture_compare` FAIL：`wb_app --screenshot-script v0` → exit 2 `expected hud|screens`）；**F `FAIL`**（`wb_app --soak` 缺；`F.longrun` p99 55–59 ms@512² / 158.6 ms@1024² > 4/8 ms 预算、33/2000 tick 超预算，与 `8ac356d` 合并报告 p99 0.933 ms 冲突待复测）；G `PENDING`（`docs/benchmarks/thresholds.json`、`perf_regress.json` 缺；`G.budget` 依赖 T7 真实 metrics）。
+- **关键缺口（A1/A5）**：双组合根——`wb_app::session::GameSession`（`crates/wb_app/src/session/mod.rs:398`）不消费 `SimSession`（`wb_sim::session/ports.rs:109` 才实现 `wb_api::session::GameSession`）；神力空转（`wb_sim/src/session/tick.rs:444-462` 仅 `set_moist` + `PowerEffects::default()`；wb_app 点击只弹 `CAST: V0-07 PENDING` toast）；存档回放式（段 16 唯一 `WSIM v2` 而非 wb_save 16F/G/H/I 规范段）；`wb_app` 仍 `FirstAtlas` 程序化图集、中文只探测不绘制（`ui/font.rs` 内建 5×7 ASCII）；`wb_headless` 无 `gen`/`validate-content` 子命令、scenario 默认 toy driver；`content/` 153 文件（101 物种 = batch1 41 + batch2 60；52 神力 = 41 必装 + 10 E + nuclear 可选）；`wb_app` default `["bevy_view"]` 触发 `check_layering.mjs` LAY-DEP-03 P0（`default` 含 bevy 必须关闭）→ 已由 D49 裁决 `default = []` + `--features bevy_view`（`fix/bevy-default-gate` 已合 main `785dd4d`）。
+- **恢复裁决（2026-12-21，`directives.csv` D48–D50；另 D51 子进程授权由并行进程落盘）**：**D48** V1_SCOPE_PLAN 裁决（D-V1-01…08 全部采纳推荐 A：V1a/V1b 门控；V1-P01…P14 14 条出口；神力 V1a ≥20 项 → V1b 41+10 全谱；守 40 T0 + 26 生境、content-batch2 维持冻结；Ideas P1 统一 V1 后 + I-05 B-lite 提前通道；只承诺 zh-CN/en 双语；音频取 V1-P10 口径 ≥4 曲 + ≥40 SFX；只承诺 Windows 离线单包；**V1 执行一律在 V0/M9 关闭后（D43）**）；**D49** `wb_app` default features 为空、bevy 仅可选 feature `bevy_view`（LAY-DEP-03 门禁保持 P0 不变；可玩桌面构建 `cargo build -p wb_app --release --features bevy_view` / `scripts/build_playable.sh`；不放宽门禁）；**D50** 并发口径：最多 40 子进程（主进程自限；项目 `.claude/settings.local.json` 并发 env 37→40，全局 settings.json 不改）、在飞保持 30+、大量并行分配任务。
+- **r3 巡检未关闭项（正在 `fix/hardening-r3` 等处理）**：patrol-c-r3 P0×2（新增生产 `expect` 6 处：`wb_app` 5 + `wb_save::SessionState::new` 1；`default=["bevy_view"]` 门禁 P0 → D49）；patrol-c-r3 P1×9（allow 缺 reason 13、pub 面/大文件/宽参/JSON 5 套等）；patrol-d-r3 P1×3（D-36 wb_app 读档 tick 无上界 → 打开即挂死；D-37 powers Drag `to` 未裁剪 → `PowerRuntime::resolve_op` >4 s 挂起；D-38 `MAX_RESTORE_TICKS` 尺寸感知）；patrol-f-r3 P0×2（bevy_view 默认；Chunk 168 B 文档 vs 152/156 实现）+ P1×14（v0.4 候选 V04-48/49、`WB_API_VERSION=2` 口径等）；patrol-b-r3（r2 P0×6 全部「部分」；P1/P2 见报告）；patrol-e-r3（P0-E3 verify_all 部分；`check_layering` LAY-DEP-03 是 `verify_all` 唯一 FAIL）；patrol-g-r3（V0 0/14/3/1；八步 0/8）。
+- **A7 待裁清单速览**：D-V1-01…08（8）+ INBOX 末 150 行 R-01…R-23（23）+ V1 建议 S-01…S-05（5）；其中 21 条主项属 V0 内可做、1 条（R-21）主项延后 V1；早期 Q-01…Q-12 已闭合。主进程本轮已落盘 D48–D50；其余建议裁决见 `recovery-baseline-2026-12-21.md` §A7 与 `.agents/notes/`。
+
 ## 敏捷迭代协议（D42，2026-12-18，现行）
 
 > 依据：用户原话 U42「不断往游戏能玩这个目标推荐 敏捷开发 不要因为细节牛角尖陷入死局 保证代码结构 性能等等的优良 这样可以更快开发 必要的mvp 最小实现等等 加快推进获取到一个可玩版本 不是降低质量和目标 是为了从全局考虑开始开发游戏的一些思想 你可以分配子进程去联网搜索学习等等」。本节与 U40/D40 可玩性铁律并用。
@@ -52,13 +65,14 @@
 - **试玩**：M9 前 3 人内测、V0b 前 5 人走查（闭合 G-8）。
 - **质量红线不降**（D26/D42）：fmt/clippy/test/独立审校/确定性 L1/分层门禁/防 panic/截图证据/许可合规每轮必做；存量债入 **hardening backlog**，新增零容忍；非阻塞 P1/P2 不阻塞可玩节拍。
 
-### 在飞与待派（2026-12-18 凌晨；game main 写时 `9933317`）
-- **未合 main 在飞/待合（19 个，以 `git branch --no-merged main` 为准）**：`chore/hardening-s-batch-1`（`455ef23`）、`chore/hardening-s-batch-2`（`f8c8c7d`）、`feat/arch-ai-dsl-unify`（`66ef19a`）、`feat/content-registry-addendum`（`c5ac439`）、`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`256dbb5`）、`feat/i6-audio-kira`（`3510428`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-evo-observatory-p0`（`536bb49`）、`feat/i6-headless-validate-content`（`f0ad109`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-realdriver`（`06f570d`）、`feat/v0-08-slice-run`（`c9acc18`）、`feat/v0-10b-assets-bind`（`99c987f`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-16-verify-scaffold`（`e1e2367`）、`feat/v0-T2-session-save`（`467f9bd`）、`feat/v0-T3-content-bootstrap-driver`（`1cc7f9f`）、`feat/v0-T4-chronicle-producers`（`86c62de`）。
-- **已合入 main（近批，按 git log 实际）**：v0-05(5d1bc45)、v0-17(dbcdf0e)、i5-first-screen(a074593)、passgrid(bbbaabe/78c5320)、v0-03(4cf6d20)、v0-04(860ef8f)、v0-12(112b557)、simroot-p1-fix(49924ed)、v0-T1-seg-encoding(cc376d6)、patrol-e-r2(6362339)、content-alignment-fix(b364a6e)、perf/sim-tick-spike(8ac356d)、patrol-c-r2(a84e261)、patrol-d-r2(9933317)、content-lang-pack(782161b)、v0-06(3474e3c)、v0-18(cf199bf)、v0-16b(bff651d)、i6-powers-handlers(b4563fb)、i6-eco(f7b8e3d)、i6-real-assets-a1(f90f873)/-extra(7241d83)、i6-fonts-ui-assets(767dedc)、wbnet-hashcadence(6e26b9f)、arch-p0-types-unify(44de2d6)、m14(9a12f0e)/GEN_VERSION=3(195a3c5)、v0-01(b0eeaf6)、patrol-e-ci(1f5be7e) 等。
-- **在飞（T 波次/集成）**：T2（v0-T2-session-save 467f9bd）、T3（1cc7f9f）、T4（86c62de）、T5、T6a、T7、app-three；`feat/v0-08-slice-run`(c9acc18)、`v0-10b-assets-bind`(99c987f)、`v0-14-input-script`(6257bd1)、`v0-16-verify-scaffold`(e1e2367)、`arch-ai-dsl-unify`(66ef19a)、`i6-headless-validate-content`(f0ad109)。
-- **审校/巡检/硬化队列**：各 review（v0-03-04-17、v0-06-18、v0-12、content-lang-pack、v0-10b、real-assets-extra 等）、patrol-g-r3、patrol-c-r3、verify-v0-live、hardening-s-batch-3（batch-1/2 在飞）；`chore/hardening-s-batch-1`(455ef23)、`chore/hardening-s-batch-2`(f8c8c7d)。
-- **非 V0 在飞/收尾**：i6-audio-kira(3510428)、i6-baseline、i6-evo-observatory-p0、i6-perf-regress、i3-m5-custody-jobs-build、content-registry-addendum(c5ac439)、i0-verify-entry(a4889f6)、i6-realdriver(06f570d)。
-- **下一步**：按 `V0_INTEGRATION_WIRING_PLAN.md` T1–T9 / W1–W9 推进；`WB_API_VERSION=2` v0.4 注记；r3 巡检建议出后更新总账（后出者为准）。
+### 在飞与待派（2026-12-21 02:20 快照；game main 写时 `785dd4d`；以 `git -C ../game branch --no-merged main` 实际为准）
+- **未合 main（29 条，`git branch --no-merged main` 实测 @02:20）**：
+  - **V0 主线/集成**：`feat/v0-integ-t34`（T3+T4 并集；分支头仍 `f67303a`、worktree 冲突未提交）、`feat/v0-integ-t56`（T5+T6a 并集 `0bbecbd`）、`feat/v0-integ-t2`（T2 rebase 后 `29e2389`）、`feat/v0-T7-port`（`dc9c27e`，T7 WIP 救回）、`feat/v0-T7-real-scenario`（`cc9d50e`，旧 WIP 已保全留档）、`feat/v0-T8d-app-bridge`＝`feat/v0-app-three`＝`feat/app-soak`（`738d719`，v0-10b+v0-14+v0-12 三合，待 rebase）、`feat/v0-08-slice-run`（`c9acc18`）、`feat/v0-10b-assets-bind`（`99c987f`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-T2-session-save`（`202fa68`）、`feat/v0-T3-content-bootstrap-driver`（`1cc7f9f`）、`feat/v0-T4-chronicle-producers`（`86c62de`）、`feat/v0-T5-fauna-save-view`（`f602f94`）、`feat/v0-T6a-powerruntime-borrow`（`d6e7bc6`）、`feat/v0-16-verify-scaffold`（`e1e2367`，废弃/过时）。
+  - **本轮新起分支/小修**（多为 main tip 0 提交、worktree 已开工）：`fix/hardening-r3`（`785dd4d`，r3 未关闭 P0/P1：6 处新增生产 expect、D-36/D-37/D-38 等）、`fix/life-births`（`f67303a`）、`fix/life-names`（`9dc0e00`）、`fix/perf-spike`（`9dc0e00`，longrun p99 尖峰）、`fix/content-balance-v0`（`9dc0e00`）、`fix/verify-v0-calibration`（`9dc0e00`）、`feat/cjk-font-render`（`9dc0e00`）、`feat/daynight-tint`（`9dc0e00`，worktree 已建、开发中）。
+  - **非 V0 收尾**（D43 冻结，不新派，收尾合入后入 backlog/V1）：`chore/hardening-s-batch-2`（`f8c8c7d`）、`chore/hardening-s-batch-3`（`49ac7d8`）、`feat/arch-ai-dsl-unify`（`66ef19a`）、`feat/content-registry-addendum`（`13b9df9`）、`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`35cec72`）、`feat/i6-art-polish-r2`（`099a732`）、`feat/i6-audio-assets-mvp`（`5551636`）、`feat/i6-audio-kira`（`3510428`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-headless-validate-content`（`f0ad109`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-realdriver`（`06f570d`）。
+- **已合入 main（近批，按 git log 实际）**：`f67303a` hardening-s-batch-1（`455ef23`，2026-12-18 04:16）；`9dc0e00` feat/i6-evo-observatory-p0（`44bfee2`，2026-12-21 01:44，+7,914 行、改 `wb_sim/src/lib.rs`；非 V0 增量须登记 D43 范畴）；`785dd4d` fix/bevy-default-gate（`201ecf5`，D49：`wb_app` default 空 + `bevy_view` opt-in；verify_all `arch.layering` 恢复）。
+- **计划/待派**：T6b 神力端到端、T8d 会话桥（`AppSession→SimSession`）、T9 soak/截图/验收收口；依据 `synthesis/ops/v0-closure-plan-2026-12-21.md`（Wave-1→Wave-2→V0 关闭）与 `synthesis/blueprint/V0_INTEGRATION_WIRING_PLAN.md`。
+- **下一步**：按 `v0-closure-plan-2026-12-21.md` 推进；`WB_API_VERSION=2` v0.4 注记；r3 巡检建议出后更新总账（后出者为准）。
 
 ## Wave-1 在飞（32）——完成后从下列队列补位，保持 32 在飞
 
@@ -129,8 +143,12 @@
   - 验收：一份端到端脚本/场景 + 截图矩阵 + 无头指标（tick/哈希/耗时）+ 独立审校「这确实是一个能玩的整体，而不是 demo 拼接」。
   - 门禁：每个后续合并必须说明其对 V0 可玩闭环的贡献；不以 demo/原型数量充当进度。
 
-## 2026-12-18 调度口径（U41/D41，现行）
-- 主进程**自设并发上限 34 子进程**（由 37 减少 3 个槽位；**不改** `settings.json` / `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`=37 设置）；在飞任务自然完成，不再按 37 补满，后续按 34 槽位调度，优先保留编码 / 审校 / 合并 / 巡检等关键任务。
+## 2026-12-21 调度口径（D50，现行；U41/D41 的 34、D34 的 37 口径作废）
+- 主进程**自设并发上限 40 子进程**（主进程自限；项目 `.claude/settings.local.json` 的 `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` / `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` 已由 37→40，全局 `C:/Users/inliver/.claude/settings.json` 不改）；**在飞保持 30+**；大量并行分配任务、提高效率（用户消息 2026-12-21，`directives.csv` D50；已同步 D50 行）。
+- 旧口径留档：D41（2026-12-18）自设 34 子进程、D34（37 槽位）自 2026-12-21 起作废。
+
+## 2026-12-18 调度口径（U41/D41，~~现行~~ → 2026-12-21 起作废，改见上节 D50）
+- ~~主进程**自设并发上限 34 子进程**（由 37 减少 3 个槽位；**不改** `settings.json` / `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`=37 设置）；在飞任务自然完成，不再按 37 补满，后续按 34 槽位调度，优先保留编码 / 审校 / 合并 / 巡检等关键任务。~~（已作废）
 
 ## 2026-12-18 巡检轮值与在飞巡检线（U39/D39，架构/健康度巡检）
 - 规则/维度/台账见 `synthesis/ops/ARCH_HEALTH_PATROL.md`；报告落 `synthesis/ops/patrols/`，台账 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`。

@@ -33,10 +33,10 @@ i6-story,I6,"wb_sim::story HistoryEvent log, chronicle tiers/trim, observer proj
 i6-timeline,I6,"wb_save::timeline KeyframeIndex, TimelineScrubber, event bookmarks/causal chain, BranchNamespace",-,merged,87557f6,f888a23,synthesis/qa/impl-review-i6-timeline.md,P1x2 + P2 14/14 fixed in 87557f6; merged f888a23 (wb_save lib auto union); tag impl-i6-timeline-v1; report synthesis/ops/merge-i6-timeline-2026-12-17.md
 i6-baseline,I6,baseline metrics (tests + env) for regression tracking,-,done_pending_review,ba33787,,-,docs/基准类; review not yet observed; not merged
 i6-pipeline-roundtrip,I6,full-stack pipeline roundtrip (gen->world->sim->save/load->replay->hash),-,merged,c5e5230,bef6e66,synthesis/ops/merge-i6-pipeline-roundtrip-2026-12-17.md,P1x3 + P2x12 fixed in c5e5230; merged bef6e66 (blake3.rs union; T07/T09 goldens re-recorded for WBH2); tag impl-i6-pipeline-roundtrip-v1
-i6-realdriver,I6,wb_headless RealDriver wiring wb_world::gen+wb_sim+wb_save+hash + CLI,-,in_review,06f570d,,,审校中; 未合
+i6-realdriver,I6,wb_headless RealDriver wiring wb_world::gen+wb_sim+wb_save+hash + CLI,-,in_review,06f570d,,,feat/i6-realdriver tip 06f570d; 审校中; 未合
 i6-seedshare-v2,I6,SeedShare v2 complete param card (I-07 P0) with closed-set validation,-,merged,4d22782,1a8754d,synthesis/ops/merge-i6-seedshare-v2-2026-12-17.md,P0 from_wb2 UTF-8 panic + P1/P2 fixed in 4d22782; merged 1a8754d
 content-batch2,I6,content batch2 (60 creatures) + full content tree fix (3652d11),-,merged,3652d11,46f4fda,synthesis/ops/merge-i6-content-2026-12-17.md,recheck PASS P0 2/2 P1 2/2 P2 8/9; merged 46f4fda; content_pack 3 + registry_auras 4 pass; tag impl-content-batch2-v1
-i6-perf-regress,I6,常驻性能回归/基线任务（perf-regress）,-,in_progress,fe67875,,-,branch tip fe67875; 审校中; not merged; 常驻任务
+i6-perf-regress,I6,常驻性能回归/基线任务（perf-regress）,-,in_progress,036b4bd,,-,feat/i6-perf-regress tip 036b4bd (2026-12-17 22:37); 审校 P1×4 已修; not merged; 可独立合入（非 V0 冻结外）
 patrol-d-p0,patrol,patrol-D P0 修复：headless 解析深度上限 + wb_data pair_cache TOCTOU + P1 quick fixes,-,merged,01bcad4,01bcad4,synthesis/qa/patrol-d-stability-r1.md,直接提交 main 01bcad4; 待巡检复验
 m1-gen-spinup-preview,I6,"incremental worldgen job (progress, stage snapshots, cancellable preview image) + headless gen-progress",-,merged,-,6e43b77,synthesis/ops/merge-train-summary-46f4fda.md,merged 6e43b77; merge report pending (merge runner)
 v0-01-wbapi-contracts,V0,wb_api session/chronicle/save contract (v0-01),-,merged,-,b0eeaf6,synthesis/ops/merge-v0-01-wbapi-contracts-2026-12-18.md,merged b0eeaf6; tag impl-v0-01-wbapi-contracts-v1
@@ -44,9 +44,9 @@ v0-03-save-roundtrip,V0,V0-03 session save roundtrip (e5d3b1e),-,merged,e5d3b1e,
 v0-04-content-bundle,V0,V0-04 content bundle,-,merged,9abccab,860ef8f,,merged 860ef8f (V0-04 content bundle)
 v0-05-session-bootstrap,V0,V0-05 session bootstrap (seed sites/households/adults/fauna),-,merged,ba5eaa0,5d1bc45,,merged 5d1bc45 (V0-05 session bootstrap)
 v0-06-fauna-behavior,V0,V0-06 fauna behavior,-,merged,e2f585c,3474e3c,,merged 3474e3c (V0-06 fauna)
-v0-08-slice-run,V0,V0-08 slice run (real driver),-,in_flight,c9acc18,,,v0-08-slice-run; 未合
+v0-08-slice-run,V0,V0-08 slice run (real driver),-,in_flight,c9acc18,,,feat/v0-08-slice-run tip c9acc18; 未合（T7 蓝本）
 v0-12-hud-panels,V0,V0-12 HUD/panels,-,merged,1bf13e7,112b557,,merged 112b557 (V0-12 HUD panels)
-v0-14-input-script,V0,V0-14 input script,-,in_flight,6257bd1,,,v0-14; 未合
+v0-14-input-script,V0,V0-14 input script,-,in_flight,6257bd1,,,feat/v0-14-input-script tip 6257bd1; 未合（已并入 app-three 三合头 738d719）
 v0-16-verify-scaffold,V0,V0-16 verify_v0 scaffold,-,merged,e1e2367,bff651d,,merged bff651d (V0-16b verify_v0 upgrade)
 v0-17-chronicle-feed,V0,V0-17 chronicle feed,-,merged,78de5c3,dbcdf0e,,merged dbcdf0e (V0-17 chronicle feed)
 v0-18-soak-longrun,V0,V0-18 soak longrun,-,merged,5c7db0e,cf199bf,,merged cf199bf (V0-18 soak/longrun)
@@ -54,15 +54,15 @@ i5-first-screen,V0,wb_app first screen (i5-first-screen),-,merged,f4613f4,a07459
 i6-powers-handlers,V0,PowerHandler pipeline (i6-powers-handlers),-,merged,9920b93,b4563fb,,merged b4563fb (powers production)
 i6-real-assets-a1,V0,A1 real assets (i6-real-assets-a1),-,merged,9061d24,f90f873,,merged f90f873
 i6-real-assets-a1-extra,V0,extra real assets (real-assets-extra),-,merged,01f73cb,7241d83,,merged 7241d83
-i6-audio-kira,V0,Kira audio integration (i6-audio-kira),-,in_flight,3510428,,,未合
+i6-audio-kira,V0,Kira audio integration (i6-audio-kira),-,in_flight,3510428,,,feat/i6-audio-kira tip 3510428; 未合
 arch-sim-composition-root,ARCH,wb_sim::Simulation composition root + shared SimDriver,-,merged,-,53b5d43,synthesis/ops/merge-arch-sim-composition-root-2026-12-17.md,merged 53b5d43; 1699 passed/0/10; 待打 tag?（tags 含 impl-arch-sim-composition-root-v1）
 arch-passgrid-cell-fix,ARCH,PassGrid ownership fix,-,merged,f9c6a06,78c5320,,merged 78c5320 (passgrid; bbbaabe fix)
 fix-patrol-e-ci,patrol,CI dependency-gate fix + patrol-E quick fixes,-,merged,1f5be7e,1f5be7e,synthesis/qa/patrol-e-tests-gates-r1.md,direct commit main 1f5be7e; H-14 修复落地
-content-registry-addendum,content,content registry addendum (content-registry),-,in_flight,c5ac439,,synthesis/qa/content-abilities-effects-registry-addendum.md,content-registry-addendum; 未合
-v0-10b-assets-bind,V0,V0-10b assets bind,-,in_flight,99c987f,,,v0-10b-assets-bind; 未合
+content-registry-addendum,content,content registry addendum (content-registry),-,in_flight,13b9df9,,synthesis/qa/content-abilities-effects-registry-addendum.md,feat/content-registry-addendum tip 13b9df9 (2026-12-18 04:51); 未合
+v0-10b-assets-bind,V0,V0-10b assets bind,-,in_flight,99c987f,,,feat/v0-10b-assets-bind tip 99c987f; 未合（已并入 app-three 三合头 738d719）
 fix-patrol-c-r2,patrol,patrol-C r2 fix (pairs.rs expect + allow reasons + P1 quick fixes),-,merged,abcab95,a84e261,synthesis/qa/fix-patrol-c-r2-log.md,P0 2/2; allow 49/49; merged main a84e261
 fix-m14-hash-patrol-c,patrol,"M-14 hash single-source finish (wb_api HashCadence re-export, WBH2 old replay reject, wb_data->wb_core blake3)",-,merged,-,9a12f0e,synthesis/qa/fix-patrol-f-r2-log.md,merged 9a12f0e; GEN_VERSION=3 (195a3c5)
-hardening-s-batch-1,hardening,hardening S batch 1 (HB-043/044 etc.),-,in_flight,455ef23,,synthesis/qa/hardening-s-batch1-log.md,hardening-s-batch-1; 未合
+hardening-s-batch-1,hardening,hardening S batch 1 (HB-043/044 etc.),-,merged,455ef23,f67303a,synthesis/qa/hardening-s-batch1-log.md,"merged f67303a (2026-12-18 04:16, merge(chore): hardening S batch 1); tag impl-hardening-s-batch-1-v1"
 i6-fonts-ui-assets,V0,fonts/UI assets (Fusion Pixel/Noto/icons/9-slice),-,merged,b484d9e,767dedc,synthesis/qa/impl-review-i6-fonts-ui-assets.md,merged 767dedc (fonts/ui assets)
 simroot-p1-fix,V0,simroot p1 fix r2,-,merged,,49924ed,,merged 49924ed
 v0-T1-seg-encoding,V0,V0-T1 seg encoding (wb_api::save::seg),-,merged,,cc376d6,,merged cc376d6
@@ -74,8 +74,36 @@ content-lang-pack,content,localization pack zh_cn/en,-,merged,,782161b,synthesis
 fix-wbnet-hashcadence,I3,wb_net use wb_api::HashCadence,-,merged,,6e26b9f,,merged 6e26b9f
 arch-p0-types-unify,ARCH,unify duplicate types (Phase/Q12/Command/Layer),-,merged,,44de2d6,,merged 44de2d6
 hardening-s-batch-2,hardening,hardening S batch 2,-,in_flight,f8c8c7d,,synthesis/qa/hardening-s-batch-2-log.md,hardening-s-batch-2; 未合
-v0-T2-session-save,V0,V0-T2 session save (GameSession/SessionSaveSource),-,in_flight,467f9bd,,,T2 in flight
-v0-T3-content-bootstrap-driver,V0,V0-T3 content/bootstrap driver,-,in_flight,1cc7f9f,,,T3 in flight
-v0-T4-chronicle-producers,V0,V0-T4 chronicle producers,-,in_flight,86c62de,,,T4 in flight
-arch-ai-dsl-unify,ARCH,wb_sim::ai DSL unify,-,in_flight,66ef19a,,,feat/arch-ai-dsl-unify; 未合
-i6-headless-validate-content,I6,headless validate-content,-,in_flight,f0ad109,,,feat/i6-headless-validate-content; 未合
+v0-T2-session-save,V0,V0-T2 session save (GameSession/SessionSaveSource),-,in_flight,202fa68,,,feat/v0-T2-session-save tip 202fa68 (2026-12-18 05:21); 未合; 集成分支 feat/v0-integ-t2 @29e2389（已 rebase main）
+v0-T3-content-bootstrap-driver,V0,V0-T3 content/bootstrap driver,-,in_flight,1cc7f9f,,,feat/v0-T3-content-bootstrap-driver tip 1cc7f9f; 未合; 集成 feat/v0-integ-t34（worktree 冲突中）
+v0-T4-chronicle-producers,V0,V0-T4 chronicle producers,-,in_flight,86c62de,,,feat/v0-T4-chronicle-producers tip 86c62de; 未合; 集成 feat/v0-integ-t34
+arch-ai-dsl-unify,ARCH,wb_sim::ai DSL unify,-,in_flight,66ef19a,,,feat/arch-ai-dsl-unify tip 66ef19a; 未合
+i6-headless-validate-content,I6,headless validate-content,-,in_flight,f0ad109,,,feat/i6-headless-validate-content tip f0ad109; 未合
+i6-evo-observatory-p0,I6,evolution observatory P0 module + content hookup,-,merged,44bfee2,9dc0e00,synthesis/qa/impl-review-i6-evo-observatory-p0.md,merged 9dc0e00 (2026-12-21 01:44); 非 V0 增量（D43 范畴登记）; tip 44bfee2
+fix-bevy-default-gate,fix/bevy-default-gate,wb_app default features empty + bevy_view opt-in (D49),-,merged,201ecf5,785dd4d,.agents/notes/implemented/architecture/2026-12-21-bevy-view-default-off-ruling.md,merged 785dd4d (2026-12-21 02:12); D49; verify_all arch.layering 恢复; 分支后续 15332f8 仍在飞（未合）
+v0-T5-fauna-save-view,V0,V0-T5 fauna encode/decode + SimView entity_ext 13 fields,-,in_flight,f602f94,,synthesis/qa/impl-review-v0-T5-fauna-save-view.md,feat/v0-T5-fauna-save-view; 未合; 02:20 快照
+v0-T6a-powerruntime-borrow,V0,V0-T6a borrow PowerRuntime into SimSession,-,in_flight,d6e7bc6,,,feat/v0-T6a-powerruntime-borrow; 未合; 02:20 快照
+v0-T7-port,V0,V0-T7 real scenario driver port (WIP salvaged),v0-T7-port,in_flight,dc9c27e,,,feat/v0-T7-port; WIP 救回 (real_driver/real_scenario/cli/scenario_runner); 无报告; 未合
+v0-T7-real-scenario,V0,V0-T7 real scenario WIP preserved,v0-T7-real-scenario,in_flight,cc9d50e,,,feat/v0-T7-real-scenario; wip salvage commit cc9d50e; 旧脏树已保全留档; 未合
+v0-T8d-app-bridge,V0,V0-T8d app bridge (same head as v0-app-three),-,in_flight,738d719,,docs/V0_APP_THREE_REPORT.md,feat/v0-T8d-app-bridge == feat/v0-app-three @738d719 (v0-10b+v0-14+v0-12 三合); 待 rebase; 未合
+v0-app-three,V0,V0 app-three (v0-10b assets + v0-14 input + v0-12 HUD),-,in_flight,738d719,,docs/V0_APP_THREE_REPORT.md,feat/v0-app-three; 未合; 02:20 快照
+v0-integ-t2,V0,V0 integration T2 (rebased on main),-,in_flight,29e2389,,,feat/v0-integ-t2; 已 rebase 到 main; 待审合; 02:20 快照
+v0-integ-t34,V0,V0 integration T3+T4 union,-,in_flight,f67303a,,,feat/v0-integ-t34; 分支头仍 f67303a (0 ahead main); worktree 冲突中 (未提交)
+v0-integ-t56,V0,V0 integration T5+T6a union,-,in_flight,0bbecbd,,,feat/v0-integ-t56; 未合; 02:20 快照
+fix-hardening-r3,fix/hardening-r3,"r3 patrol unclosed P0/P1 fixes (6 expect, D-36/D-37/D-38 etc)",-,in_flight,785dd4d,,,fix/hardening-r3; 分支头随 main (785dd4d); worktree 开工中
+fix-perf-spike,fix/perf-spike,longrun p99 spike fix,-,in_flight,9dc0e00,,,fix/perf-spike; worktree perf-spike-fix; 未合
+fix-life-births,fix/life-births,life births/balance fix,-,in_flight,f67303a,,,fix/life-births; worktree 存在; 未合
+fix-life-names,fix/life-names,Person name field fix (observer NAME empty),-,in_flight,9dc0e00,,,fix/life-names; worktree 存在; 未合
+fix-content-balance-v0,fix/content-balance-v0,content-balance-review V0 blocking fixes,-,in_flight,9dc0e00,,,fix/content-balance-v0; worktree 存在; 未合
+fix-verify-v0-calibration,fix/verify-v0-calibration,verify_v0 calibration,-,in_flight,9dc0e00,,,fix/verify-v0-calibration; scripts/verify_v0.mjs dirty; 未合
+feat-cjk-font-render,feat/cjk-font-render,CJK font rendering (assets/fonts source of truth),-,in_flight,9dc0e00,,,feat/cjk-font-render; 未合
+feat-daynight-tint,feat/daynight-tint,four-period day/night tint + rain visual + screenshot script,-,in_flight,9dc0e00,,,feat/daynight-tint; worktree game-worktrees/daynight-tint; 进行中; 未合
+feat-app-soak,feat/app-soak,wb_app --soak continuous play soak (same head as app-three),-,in_flight,738d719,,,feat/app-soak == feat/v0-app-three @738d719; 未合
+feat-app-menu-v0,feat/app-menu-v0,app main menu v0 (same head as app-three),-,in_flight,738d719,,,feat/app-menu-v0 == feat/v0-app-three @738d719; 未合
+feat-art-pack-swap,feat/art-pack-swap,art pack swap (same head as app-three),-,in_flight,738d719,,,feat/art-pack-swap == feat/v0-app-three @738d719; 未合
+feat-p07-entity-ext,feat/p07-entity-ext,P07 observer entity_ext (same head as v0-integ-t56),-,in_flight,0bbecbd,,,feat/p07-entity-ext == feat/v0-integ-t56 @0bbecbd; 未合
+chore-hardening-s-batch-3,hardening,hardening S batch 3,-,in_flight,49ac7d8,,synthesis/qa/hardening-s-batch-3-log.md,chore/hardening-s-batch-3; 未合
+i6-art-polish-r2,I6,art polish r2 (silhouette/corpse/water/colorblind),-,in_flight,099a732,,,feat/i6-art-polish-r2; 未合
+i6-audio-assets-mvp,I6,procedural WAV audio assets (16 loops / 238 SFX),-,in_flight,5551636,,,feat/i6-audio-assets-mvp; 未合
+i3-m5-custody-jobs-build,I3,i3-m5 custody/jobs/build,-,in_flight,35cec72,,synthesis/qa/impl-review-i3-m5-custody.md,feat/i3-m5-custody-jobs-build; P1x5 fixed; 未合
+i0-verify-entry,I0,i0 verify entry gates,-,in_flight,a4889f6,,,feat/i0-verify-entry; 未合
