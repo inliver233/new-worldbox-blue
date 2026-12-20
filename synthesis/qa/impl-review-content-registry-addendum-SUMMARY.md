@@ -1,0 +1,20 @@
+# content registry 增补（`content-registry-addendum`）· 独立审校摘要（任务 `review-content-registry-addendum`）
+
+**结论：有条件通过｜总评 7.5/10｜P0×2 / P1×1 / P2×6｜不可按现状直接合并 main（解冲突 + 修 main 测试计数 + 重生成 manifest 后可合；建议同时补 lang 9 键）。** 详版 `synthesis/qa/impl-review-content-registry-addendum.md`。
+
+**对象**：`feat/content-registry-addendum @ c5ac439`（worktree `game-worktrees/content-registry-addendum`，基线 `46f4fda`，未合；审校时 main=`4f5525d`）。交付：`content/registry.ron`、`jobs.ron`、`buildings.ron`、`bat`/`locust`/`mammoth`、`rules/10_predation.ron`、`manifest.ron`、`README.md`、作者/门禁脚本、`crates/wb_data/tests/content_pack.rs`、`docs/CONTENT_REGISTRY_ADDENDUM_REPORT.md`；未改 `wb_data/src`。
+
+**声明核对（独立解析 + 真实加载，全部 ✅）**：tags 83→117（+34 含 `vector`，0 重复、有序、≤128 余量 11，`enemy`/`vessel` 未入）；status_effects 39→94（+53 + 2 别名 `trample`/`surprise`）；intents 25→29；states 17→20；events 43→60；items 55→59（base 确为 55）；auras 10（与 `wb_data::Registry.auras` 一致）；biomes 26/weather 13/state_tables 23 等不变。被引用状态扫描 36/36 命中（含 6 漂移状态）；`locust`/`bat` 带 `vector`；`r03` +`marked`、`r04` +`surprised`、`mammoth.trample` +`ApplyEffect("trampled",0.8,20)`（AttackDef 语义=施加给目标，非自施）；`healer` 对齐 §5 L1262；8 仪式建筑引用 faith/race/biome 全部有效。分支实跑：`content_pack` **4/4 passed**（0 errors / warnings 44 / 分类 7+8+27+2）；`check_ron_balance` 138/642,451/0；`check_content` OK 0/35；`check_batch2` OK；`recompute_prey_of` 101/142/0。全 workspace 1317 passed 未独立全量复跑。
+
+**main 兼容（临时 detached worktree 实测）**：
+- 合并冲突 **3 文件**：`content/tools/check_content.mjs`（整文件，main 已重写）、`content/manifest.ron`（main 141 文件/真 sha256 vs 分支 138/TBD）、`content/README.md`；`content_pack.rs` 自动合并（9/9 通过）。
+- **P0-1**：main `crates/wb_sim/tests/content_bundle.rs::t2_real_load_dir_counts_match_content_pack_baseline` 硬编码 `BuildingDef(`=12 / `JobDef(`=12（L184/188），合入后 **FAILED**（20 vs 12）；改 20/13 后通过。
+- **P0-2**：须取 main 版 `check_content.mjs` 移植 20/13（3 处）+ 用 main `build_manifest.mjs` 重生成（实测 141 files / 841,071 B / tags 117 / buildings 20 / jobs 13），解冲突后 `check_content` OK、`wb_data content_pack` 9/9、`lang_pack` 13/13、`wb_sim content_alignment` 6/6、`content_bundle` 25/26（仅 P0-1）。
+- **P1-1**：main `content/lang/{zh_cn,en}.ron` 已有 94 状态键且与分支 94 集合**完全相等**；但建筑/职业仅 12/12，新增 8 建筑 `bld.*` + `job.healer` 缺 9 键×2 语（`lang_pack.rs` t03 仍断言 12/12 未暴露）；报告未提。建议合并时补键并把 t03 改 20/13。
+- **P2**：① 作者脚本未同步手工改动：重跑 `build_pack.mjs` 改写 52 文件，回退 `r03/r04` `marked`/`surprised`、`mammoth` `trampled`（并覆盖 main 既有对齐修复）；② 新建筑相对总表替代/近似未登记（`tide_shrine`/`grove_shrine`/`stone_ring`/`dragon_shrine` 用 `priest` 代潮祭司/记岁者/萨满/焰祭司；`cemetery` 加 `Favor(hearth_ancestors,1)`；`deep_pit` 群系近似；`rift_stone` races 空）；③ 扩展域新增悬挂引用未逐条列（`organized_shrine`/`oral_tradition`、`marble`/`obsidian`/`volcanic_glass`/`crystal`/`log`、`cathedral`、`infirmary`/`temple`）；④ README D-05/D-21 旧计数残留（status 39/items 54/state_tables 10；138/642,451 仅旧基线）；⑤ 别名 `trample`/`surprise` 0 引用待清理时机；⑥ 报告基线 `46f4fda` 已过时、未列合 main 实测。
+
+**报告一致性**：`docs/CONTENT_REGISTRY_ADDENDUM_REPORT.md` 与 `synthesis/qa/content-abilities-effects-registry-addendum.md` §6 的计数/清单/门禁/断言/36-36 覆盖/未合入项均与分支实测一致（含 items 55 纠偏）；遗漏与 main 冲突、main 测试 12/13 硬编码、lang 9 键、build_pack 漂移、建筑偏差登记。
+
+**合并建议**：解 3 文件冲突（check_content 取 main+移植 20/13；manifest 重生成；README 取 main 合 D-22）→ 改 `content_bundle.rs` L184/L188 为 20/13 → 补 lang 9 键×2 + lang_pack t03 20/13 → 重跑 node 四门禁 + fmt/clippy/workspace 测试。
+
+**修复复验（`content-registry-addendum-fix`，2026-12-18）**：已 `git merge main@ed70654` 解 3 冲突（`check_content.mjs` 取 main 版+20/13+`regExpect`；`manifest.ron` 重生成 141 文件/841,919 B；`README.md` 合 D-22..D-25/§10.8）；P0-1 `content_bundle` t2 改 20/13；P1-1 补 lang 9 键×2（1398→1407 键/语言）+ `lang_pack` t03 20/13；P2×6 全处理（`data_rules.mjs` 同步、README D-12/D-23/D-24/D-25、旧计数更新、报告合 main 实测）。门禁：fmt OK；clippy OK（0 warn）；`cargo test --workspace --locked` **2220 passed / 0 failed / 16 ignored**（75 组；`content_pack` 9、`lang_pack` 13、`registry_auras` 4、`content_bundle` 26、`content_alignment` 6）；node `check_content` OK（0 err/37 warn）、`check_ron_balance` 141/841,919/0、`check_batch2` OK、`recompute_prey_of` 101/142/0；`validate-content` 本 main 尚无该子命令。**结论：修复完成，可合并 main。** 详见审校报告 §8。

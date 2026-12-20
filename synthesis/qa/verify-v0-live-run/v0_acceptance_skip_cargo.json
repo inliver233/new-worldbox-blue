@@ -1,0 +1,1515 @@
+{
+  "schema": "wb_v0_acceptance/v1",
+  "summary_schema": "wb_v0_acceptance_summary/v1",
+  "generated_at": "2026-12-17T20:08:28.289Z",
+  "overall": "FAIL",
+  "exit_code": 1,
+  "complete": false,
+  "duration_ms": 31206,
+  "git": {
+    "available": true,
+    "head": "9933317a3736fe4c28e0b92ebab8ce95c5292193",
+    "branch": "HEAD",
+    "common_dir": "E:/新worldbox项目调查/game/.git",
+    "dirty_files": 5
+  },
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.11.1",
+    "cpus": 20
+  },
+  "root": "E:/新worldbox项目调查/game-worktrees/verify-v0-live",
+  "target_dir": "E:/rust/target-v0live",
+  "out_dir": "E:/新worldbox项目调查/game-worktrees/verify-v0-live/out/qa-v0-live/verify_skip",
+  "options": {
+    "quick": false,
+    "skip_cargo": true,
+    "ticks": 240,
+    "seed": 3271,
+    "size": 1024,
+    "soak_seconds": 600,
+    "soak_ticks": 2000,
+    "soak_size": 512,
+    "timeout_sec": null,
+    "capture_dir": null,
+    "out_dir": "E:/新worldbox项目调查/game-worktrees/verify-v0-live/out/qa-v0-live/verify_skip",
+    "target_dir": "E:\\rust\\target-v0live"
+  },
+  "capabilities": {
+    "source": "runtime+static",
+    "runtime_probed": true,
+    "runtime_drivers": [
+      "toy",
+      "sim",
+      "real"
+    ],
+    "runtime_subcommands": [
+      "scenario",
+      "bench",
+      "gen-progress",
+      "longrun",
+      "soak",
+      "list",
+      "version",
+      "help"
+    ],
+    "has_real_driver": true,
+    "has_v0_scenario": true,
+    "has_first_minute": true,
+    "can_run_scenario": true,
+    "scenario_runner_wired": false,
+    "builtin_scenarios": false,
+    "has_longrun": true,
+    "headless_flags": {
+      "driver": true,
+      "save": false,
+      "load": false,
+      "dual": true,
+      "scenario_file": true,
+      "json": true
+    },
+    "app_flags": {
+      "screenshot": true,
+      "screenshot_script": true,
+      "soak": false,
+      "play": false,
+      "auto_start": false,
+      "seed": true,
+      "size": true,
+      "metrics": true,
+      "out": false,
+      "screenshot_dir": true,
+      "headless": true,
+      "shot_set": false,
+      "screen": true,
+      "ticks": true,
+      "frames": true,
+      "save_path": true,
+      "can_capture_matrix": true
+    },
+    "app_bevy_view_feature": true,
+    "binaries": {
+      "headless": "E:/rust/target-v0live/release/wb_headless.exe",
+      "app": "E:/rust/target-v0live/release/wb_app.exe"
+    }
+  },
+  "stages": [
+    {
+      "id": "A",
+      "key": "gates",
+      "title": "阶段 A · 门禁（cargo fmt / clippy / test）",
+      "checks": [
+        {
+          "id": "A.clippy",
+          "title": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        },
+        {
+          "id": "A.fmt",
+          "title": "cargo fmt --all -- --check",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        },
+        {
+          "id": "A.test",
+          "title": "cargo test --workspace --locked",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        }
+      ],
+      "duration_ms": 1,
+      "status": "SKIP"
+    },
+    {
+      "id": "B",
+      "key": "headless",
+      "title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "checks": [
+        {
+          "id": "B.capability",
+          "title": "检测 real/sim driver + v0_slice 场景",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "real/sim driver 与 v0_slice 场景可用（检测来源：runtime+static），但 scenario CLI 仍为 legacy runner（V0-08 未接线：扩展断言未求值 → B 判 PENDING）",
+          "details": {
+            "drivers": [
+              "toy",
+              "sim",
+              "real"
+            ],
+            "scenario_file": "crates/wb_headless/scenarios/v0_slice.ron",
+            "scenario_runner_wired": false,
+            "builtin_scenarios": false,
+            "flags": {
+              "driver": true,
+              "save": false,
+              "load": false,
+              "dual": true,
+              "scenario_file": true,
+              "json": true
+            }
+          }
+        },
+        {
+          "id": "B.first_minute",
+          "title": "wb_headless scenario first-minute（最小首分钟）",
+          "status": "PENDING",
+          "duration_ms": 1436,
+          "message": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=7, pending_requirements=4, legacy_detail=11, exit=2）；11 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；7 条断言 actual=not_evaluated；4 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+          "pending": {
+            "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=7, pending_requirements=4, legacy_detail=11, exit=2）；11 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；7 条断言 actual=not_evaluated；4 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+          },
+          "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe scenario first-minute --scenario-file crates/wb_headless/scenarios/first-minute.ron --driver sim --seed 3271 --size 512 --ticks 120 --out out/qa-v0-live/verify_skip/headless/first_minute --json",
+          "exit_code": 2,
+          "log": "logs/headless_first_minute.log",
+          "details": {
+            "artifacts": {
+              "found": {
+                "metrics.json": 8643,
+                "trace.jsonl": 3441,
+                "events.jsonl": 9999,
+                "asserts.txt": 3805,
+                "manifest.json": 1486
+              },
+              "missing": [],
+              "screenshots_found": 0,
+              "screenshots": []
+            },
+            "out_dir": "out/qa-v0-live/verify_skip/headless/first_minute",
+            "log": "logs/headless_first_minute.log",
+            "exit_code": 2,
+            "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe scenario first-minute --scenario-file crates/wb_headless/scenarios/first-minute.ron --driver sim --seed 3271 --size 512 --ticks 120 --out out/qa-v0-live/verify_skip/headless/first_minute --json",
+            "missing_fields": [],
+            "assertions": {
+              "total": 13,
+              "pass": 0,
+              "fail": [
+                {
+                  "id": "tick_reached",
+                  "detail": "metric `tick`=120, expected 119",
+                  "expected": "119",
+                  "actual": "120"
+                }
+              ],
+              "pending": [
+                {
+                  "id": "no_error",
+                  "detail": "extended assertion `no_error` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "state_hash_changed",
+                  "detail": "hash_ne without expected compares final vs initial state_hash (needs scenario-check)",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "events_non_empty",
+                  "detail": "extended assertion `event_count_min` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "tick_milestones",
+                  "detail": "extended assertion `event_count_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "dual_deterministic",
+                  "detail": "extended assertion `dual_run_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_metrics",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_trace",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_manifest",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "bootstrap_population",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"bootstrap\", \"entities\", \"life\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "powers_used",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"powers\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "powers_not_refused",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"powers\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "save_load_roundtrip",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"save\", \"entities\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                }
+              ],
+              "pass_ids": []
+            },
+            "metrics_summary": {
+              "scenario": "first-minute",
+              "driver": "sim",
+              "status": "fail",
+              "hash": "0x32a0d6d7570dc72a",
+              "seed": 3271,
+              "ticks": 120,
+              "map": "512:Watershed",
+              "elapsed_ms": 103.9697,
+              "suite": null
+            },
+            "legacy": {
+              "legacy": true,
+              "reasons": [
+                "11 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）",
+                "7 条断言 actual=not_evaluated",
+                "4 条断言 actual=pending_requirements（legacy）",
+                "能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）"
+              ],
+              "counts": {
+                "total": 13,
+                "not_evaluated": 7,
+                "pending_requirements": 4,
+                "legacy_detail": 11
+              }
+            }
+          },
+          "stderr_tail": "FirstDivergence{tick=120, kind=no_error, expected=120 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件, actual=not_evaluated, observer=none, action=none, event=none, resource_delta=[]}\nassertions failed for scenario `first-minute` (seed=3271, ticks=120, hash=0x32a0d6d7570dc72a); reproduce: wb_headless scenario first-minute --seed 3271 --ticks 120 --out out/qa-v0-live/verify_skip/headless/first_minute --threads 1 --content C1 --scenario-file crates/wb_headless/scenarios/first-minute.ron --json\n"
+        },
+        {
+          "id": "B.scenario_run",
+          "title": "wb_headless scenario v0_slice（driver sim / seed 3271 / 1024² / 240 tick）",
+          "status": "PENDING",
+          "duration_ms": 4028,
+          "message": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=20, not_evaluated=8, pending_requirements=9, legacy_detail=17, exit=2）；17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+          "pending": {
+            "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=20, not_evaluated=8, pending_requirements=9, legacy_detail=17, exit=2）；17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+          },
+          "details": {
+            "artifacts": {
+              "found": {
+                "metrics.json": 11730,
+                "trace.jsonl": 7455,
+                "events.jsonl": 18008,
+                "asserts.txt": 6015,
+                "manifest.json": 1567
+              },
+              "missing": [],
+              "screenshots_found": 0,
+              "screenshots": []
+            },
+            "out_dir": "out/qa-v0-live/verify_skip/headless/run1",
+            "log": "logs/headless_run1.log",
+            "exit_code": 2,
+            "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out out/qa-v0-live/verify_skip/headless/run1 --json",
+            "missing_fields": [],
+            "assertions": {
+              "total": 20,
+              "pass": 0,
+              "fail": [
+                {
+                  "id": "tick_reached",
+                  "detail": "metric `tick`=240, expected 239",
+                  "expected": "239",
+                  "actual": "240"
+                },
+                {
+                  "id": "screenshot:120:Near",
+                  "detail": "screenshot `screenshots/v0_slice_120_Near.png` missing: capture requires wb_app (not available in wb_headless)",
+                  "expected": "screenshots/v0_slice_120_Near.png",
+                  "actual": "missing"
+                }
+              ],
+              "pending": [
+                {
+                  "id": "no_error",
+                  "detail": "extended assertion `no_error` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "state_hash_changed",
+                  "detail": "hash_ne without expected compares final vs initial state_hash (needs scenario-check)",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "tick_milestones",
+                  "detail": "extended assertion `event_count_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_metrics",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_trace",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_events",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_asserts",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "artifacts_manifest",
+                  "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "dual_deterministic",
+                  "detail": "extended assertion `dual_run_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "bootstrap_population",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"bootstrap\", \"entities\", \"life\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "births_observed",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"life\", \"entities\", \"bootstrap\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "deaths_observed",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"life\", \"entities\", \"bootstrap\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "powers_used",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"powers\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "powers_refused",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"powers\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "world_hash_cadence",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"hash_cadence\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "world_hash_count_metric",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"hash_cadence\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "save_load_roundtrip",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"save\", \"entities\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                },
+                {
+                  "id": "save_file_written",
+                  "detail": "requires_driver=Some(\"real\") requires=[\"save\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                  "requires_driver": null,
+                  "requires": []
+                }
+              ],
+              "pass_ids": []
+            },
+            "metrics_summary": {
+              "scenario": "v0_slice",
+              "driver": "sim",
+              "status": "fail",
+              "hash": "0x964f6e22f91e50dd",
+              "seed": 3271,
+              "ticks": 240,
+              "map": "1024:Watershed",
+              "elapsed_ms": 1159.0856,
+              "suite": null
+            },
+            "legacy": {
+              "legacy": true,
+              "reasons": [
+                "17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）",
+                "8 条断言 actual=not_evaluated",
+                "9 条断言 actual=pending_requirements（legacy）",
+                "能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）"
+              ],
+              "counts": {
+                "total": 20,
+                "not_evaluated": 8,
+                "pending_requirements": 9,
+                "legacy_detail": 17
+              }
+            }
+          },
+          "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out out/qa-v0-live/verify_skip/headless/run1 --json",
+          "exit_code": 2,
+          "log": "logs/headless_run1.log",
+          "stdout_tail": "  \"trace_events\": 23,\n  \"requested_metrics\": [\n    \"population\",\n    \"events\",\n    \"world_hash\",\n    \"state_hash\",\n    \"commands_applied\",\n    \"world_hash_count\",\n    \"tick\"\n  ],\n  \"screenshots_planned\": 1,\n  \"dual_checked\": false,\n  \"notes\": [\n    \"driver=sim: wb_sim::session::SimSession real driver (8-phase tick, 6 built-in systems incl. wx weather/hazards)\",\n    \"hash is the first 8 bytes (LE u64) of SimSession::snapshot_state_hash().world_hash; V0-08 uses the full 32-byte StateHash\",\n    \"data_hash/content_hash/rule_hash/fixture_sha256 are FNV-1a 128 placeholders\",\n    \"screenshots requested but PNG capture requires wb_app; guard fails with screenshot_missing\"\n  ]\n}\n",
+          "stderr_tail": "FirstDivergence{tick=240, kind=no_error, expected=240 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件, actual=not_evaluated, observer=none, action=none, event=none, resource_delta=[]}\nassertions failed for scenario `v0_slice` (seed=3271, ticks=240, hash=0x964f6e22f91e50dd); reproduce: wb_headless scenario v0_slice --seed 3271 --ticks 240 --out out/qa-v0-live/verify_skip/headless/run1 --threads 1 --content C1 --scenario-file crates/wb_headless/scenarios/v0_slice.ron --json\n"
+        }
+      ],
+      "duration_ms": 5502,
+      "status": "PENDING"
+    },
+    {
+      "id": "C",
+      "key": "determinism",
+      "title": "阶段 C · 双跑确定性（双跑 hash + 存读续跑 hash）",
+      "checks": [
+        {
+          "id": "C.dual_run",
+          "title": "同 seed 双跑 metrics/trace hash 一致（V0-P16）",
+          "status": "PASS",
+          "duration_ms": 5693,
+          "message": "双跑一致：比较字段 [hash, hash_raw] + trace/events sha256；hash=0x964f6e22f91e50dd（legacy scenario runner；仅证明当前 sim 驱动可复现，V0-P16 完整结论待 V0-08 真实场景）",
+          "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out out/qa-v0-live/verify_skip/headless/run2 --json",
+          "exit_code": 2,
+          "log": "logs/headless_run2.log",
+          "details": {
+            "compared": [
+              "hash",
+              "hash_raw"
+            ],
+            "mismatches": [],
+            "trace_sha256": {
+              "run1": "607712ad3cf6ca94",
+              "run2": "607712ad3cf6ca94"
+            },
+            "events_sha256": {
+              "run1": "4cba94ed25aeab1b",
+              "run2": "4cba94ed25aeab1b"
+            },
+            "run2_out_dir": "out/qa-v0-live/verify_skip/headless/run2",
+            "legacy_runner": true
+          }
+        },
+        {
+          "id": "C.save_resume_hash",
+          "title": "save@N + load 续跑 hash 与连续跑一致（DA-06 机械核对）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+          "pending": {
+            "reason": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+            "dependencies": [
+              "V0-03 会话存档往返（SimSession 真实段）",
+              "V0-08 real_scenario Save@N/Load@N 命令 + CLI --save/--load（可选）",
+              "V0-02 SimSession"
+            ],
+            "hint": "合并 V0-08 后：scenario v0_slice --driver sim 自带 Save@120/Load@121 并断言 save_load_roundtrip；若 CLI 后续提供 --save/--load 将自动执行分阶段对比"
+          }
+        }
+      ],
+      "duration_ms": 5711,
+      "status": "PENDING"
+    },
+    {
+      "id": "D",
+      "key": "da06",
+      "title": "阶段 D · DA-06 存读档往返",
+      "checks": [
+        {
+          "id": "D.da06_assertion",
+          "title": "DA-06：save@N → load → 续跑与连续跑 world_hash 一致（场景断言）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "2 条 DA-06 断言未求值（pending）：save_load_roundtrip, save_file_written",
+          "pending": {
+            "reason": "2 条 DA-06 断言未求值（pending）：save_load_roundtrip, save_file_written",
+            "dependencies": [
+              "V0-03 会话存档往返（SimSession 真实段）",
+              "V0-08 RealDriver"
+            ],
+            "hint": "待真实驱动声明 save/entities 能力并求值 save_load_hash_eq"
+          },
+          "details": {
+            "assertions": [
+              {
+                "id": "save_load_roundtrip",
+                "kind": "save_load_hash_eq",
+                "status": "fail",
+                "expected": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12）",
+                "actual": "pending_requirements",
+                "detail": "requires_driver=Some(\"real\") requires=[\"save\", \"entities\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                "requires_driver": null,
+                "requires": []
+              },
+              {
+                "id": "save_file_written",
+                "kind": "file_exists",
+                "status": "fail",
+                "expected": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11",
+                "actual": "pending_requirements",
+                "detail": "requires_driver=Some(\"real\") requires=[\"save\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner",
+                "requires_driver": null,
+                "requires": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "D.preserved_state",
+          "title": "V0-P12：读档后人物/地形改动/神力冷却/事件日志仍在",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "读档后状态保留尚未被断言验证（连续运行 population=0, events=43；需 V0-03 + V0-05/06/17 的 world_state/facts 段与断言）",
+          "pending": {
+            "reason": "读档后状态保留尚未被断言验证（连续运行 population=0, events=43；需 V0-03 + V0-05/06/17 的 world_state/facts 段与断言）",
+            "dependencies": [
+              "V0-03 存读档段编码（roster/facts/cooldowns）",
+              "V0-05 火种开局",
+              "V0-06 生物/行为",
+              "V0-17 事件生产者"
+            ],
+            "hint": "确认 v0_slice 的 save_load 断言覆盖人物/地形改动/冷却/事件日志"
+          },
+          "details": {
+            "population": 0,
+            "events": 43
+          }
+        },
+        {
+          "id": "D.save_artifact",
+          "title": "存档产物校验（WBSV magic / 非空 / ≤8 MiB）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "未发现 .wbs 存档产物（需 V0-03 存档段编码 + V0-08 场景 Save@120 或 --save）",
+          "pending": {
+            "reason": "未发现 .wbs 存档产物（需 V0-03 存档段编码 + V0-08 场景 Save@120 或 --save）",
+            "dependencies": [
+              "V0-03 会话存档往返（WBSV 段编码/读取校验）",
+              "V0-08 Save@N 命令与 --save"
+            ],
+            "hint": "v0_slice 场景 Save@120 → load@121；或 wb_headless --save out/da06.wbs"
+          }
+        }
+      ],
+      "duration_ms": 8,
+      "status": "PENDING"
+    },
+    {
+      "id": "E",
+      "key": "screenshots",
+      "title": "阶段 E · 截图基线（tests/screenshots/v0）",
+      "checks": [
+        {
+          "id": "E.baseline_validation",
+          "title": "基线 PNG 校验（尺寸/非空/颜色方差）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "17 张基线全部通过（1280x720、≥10240 B、非纯色；来源 tests/screenshots）",
+          "details": {
+            "images": [
+              {
+                "file": "01_main_menu.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 24529,
+                  "pixels": 921600,
+                  "unique_colors": 17,
+                  "mean_luma": 38.92,
+                  "luma_stddev": 32.27,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "02_new_world.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 29545,
+                  "pixels": 921600,
+                  "unique_colors": 14,
+                  "mean_luma": 41.73,
+                  "luma_stddev": 35.73,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "03_loading.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 21769,
+                  "pixels": 921600,
+                  "unique_colors": 11,
+                  "mean_luma": 36.91,
+                  "luma_stddev": 28.01,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "04_world_hud_z1.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 257162,
+                  "pixels": 921600,
+                  "unique_colors": 118,
+                  "mean_luma": 105.44,
+                  "luma_stddev": 28.22,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "05_world_zoom_0_5.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 942938,
+                  "pixels": 921600,
+                  "unique_colors": 154,
+                  "mean_luma": 107.64,
+                  "luma_stddev": 28.62,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "06_world_zoom_0_25.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 42730,
+                  "pixels": 921600,
+                  "unique_colors": 158,
+                  "mean_luma": 169.7,
+                  "luma_stddev": 50.76,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "07_world_overview_fit.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 669485,
+                  "pixels": 921600,
+                  "unique_colors": 1565,
+                  "mean_luma": 130.57,
+                  "luma_stddev": 56.39,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "08_world_zoom_2_0.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 91660,
+                  "pixels": 921600,
+                  "unique_colors": 89,
+                  "mean_luma": 105.17,
+                  "luma_stddev": 28.7,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "09_world_paused_z1.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 257309,
+                  "pixels": 921600,
+                  "unique_colors": 126,
+                  "mean_luma": 105.67,
+                  "luma_stddev": 28.68,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "10_world_speed2_after_ticks.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 256424,
+                  "pixels": 921600,
+                  "unique_colors": 121,
+                  "mean_luma": 105.46,
+                  "luma_stddev": 28.21,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_01_hud.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 411707,
+                  "pixels": 921600,
+                  "unique_colors": 751,
+                  "mean_luma": 113.24,
+                  "luma_stddev": 33.5,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_02_observer.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 388381,
+                  "pixels": 921600,
+                  "unique_colors": 199,
+                  "mean_luma": 98.38,
+                  "luma_stddev": 44.58,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_03_chronicle.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 391676,
+                  "pixels": 921600,
+                  "unique_colors": 233,
+                  "mean_luma": 93.83,
+                  "luma_stddev": 48.62,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_04_powers.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 383847,
+                  "pixels": 921600,
+                  "unique_colors": 203,
+                  "mean_luma": 102.72,
+                  "luma_stddev": 43.94,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_05_save.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 374034,
+                  "pixels": 921600,
+                  "unique_colors": 189,
+                  "mean_luma": 95.56,
+                  "luma_stddev": 43.29,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_06_paused.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 410886,
+                  "pixels": 921600,
+                  "unique_colors": 752,
+                  "mean_luma": 113.13,
+                  "luma_stddev": 34.5,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "v0_12_07_minimap_overview.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 2,
+                  "bytes": 304238,
+                  "pixels": 921600,
+                  "unique_colors": 1426,
+                  "mean_luma": 125.97,
+                  "luma_stddev": 54.52,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              }
+            ],
+            "source": "tests/screenshots"
+          }
+        },
+        {
+          "id": "E.baselines_present",
+          "title": "V0 截图基线存在（tests/screenshots/v0/*.png ≥8）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "tests/screenshots/v0/ 无规范基线（0 张）；在 tests/screenshots/ 发现 17 张 v0 预备截图（01_main_menu.png, 02_new_world.png, 03_loading.png, 04_world_hud_z1.png, 05_world_zoom_0_5.png, 06_world_zoom_0_25.png, 07_world_overview_fit.png, 08_world_zoom_2_0.png …）；缺 V0-P18 规范矩阵 10/10（缺 01_main_menu.png, 02_new_world.png, 03_world_near_day.png, 04_world_near_night.png, 05_world_mid.png …）",
+          "pending": {
+            "reason": "tests/screenshots/v0/ 无规范基线（0 张）；在 tests/screenshots/ 发现 17 张 v0 预备截图（01_main_menu.png, 02_new_world.png, 03_loading.png, 04_world_hud_z1.png, 05_world_zoom_0_5.png, 06_world_zoom_0_25.png, 07_world_overview_fit.png, 08_world_zoom_2_0.png …）；缺 V0-P18 规范矩阵 10/10（缺 01_main_menu.png, 02_new_world.png, 03_world_near_day.png, 04_world_near_night.png, 05_world_mid.png …）",
+            "dependencies": [
+              "V0-10 真实世界渲染绑定 + 相机/输入",
+              "V0-11 AppShell/屏幕/主题框架",
+              "V0-12 HUD/观察器/编年史/存读档面板",
+              "V0-13 美术资产 A1 + artqa",
+              "V0-14 --screenshot-script/--shot-set 截图脚本"
+            ],
+            "hint": "wb_app --headless --shot-set v0_10 --screenshot-dir <dir> --metrics <dir>/metrics.json（V0-10b 离屏采集）或 wb_app --screenshot-script v0；规范命名矩阵见 tests/screenshots/v0/README.md"
+          },
+          "details": {
+            "count": 17,
+            "source": "tests/screenshots（flat fallback）",
+            "fallback": [
+              {
+                "file": "01_main_menu.png",
+                "rel": "01_main_menu.png"
+              },
+              {
+                "file": "02_new_world.png",
+                "rel": "02_new_world.png"
+              },
+              {
+                "file": "03_loading.png",
+                "rel": "03_loading.png"
+              },
+              {
+                "file": "04_world_hud_z1.png",
+                "rel": "04_world_hud_z1.png"
+              },
+              {
+                "file": "05_world_zoom_0_5.png",
+                "rel": "05_world_zoom_0_5.png"
+              },
+              {
+                "file": "06_world_zoom_0_25.png",
+                "rel": "06_world_zoom_0_25.png"
+              },
+              {
+                "file": "07_world_overview_fit.png",
+                "rel": "07_world_overview_fit.png"
+              },
+              {
+                "file": "08_world_zoom_2_0.png",
+                "rel": "08_world_zoom_2_0.png"
+              },
+              {
+                "file": "09_world_paused_z1.png",
+                "rel": "09_world_paused_z1.png"
+              },
+              {
+                "file": "10_world_speed2_after_ticks.png",
+                "rel": "10_world_speed2_after_ticks.png"
+              },
+              {
+                "file": "v0_12_01_hud.png",
+                "rel": "v0_12_01_hud.png"
+              },
+              {
+                "file": "v0_12_02_observer.png",
+                "rel": "v0_12_02_observer.png"
+              },
+              {
+                "file": "v0_12_03_chronicle.png",
+                "rel": "v0_12_03_chronicle.png"
+              },
+              {
+                "file": "v0_12_04_powers.png",
+                "rel": "v0_12_04_powers.png"
+              },
+              {
+                "file": "v0_12_05_save.png",
+                "rel": "v0_12_05_save.png"
+              },
+              {
+                "file": "v0_12_06_paused.png",
+                "rel": "v0_12_06_paused.png"
+              },
+              {
+                "file": "v0_12_07_minimap_overview.png",
+                "rel": "v0_12_07_minimap_overview.png"
+              }
+            ],
+            "expected": [
+              "01_main_menu.png",
+              "02_new_world.png",
+              "03_world_near_day.png",
+              "04_world_near_night.png",
+              "05_world_mid.png",
+              "06_world_far.png",
+              "07_power_effect.png",
+              "08_observer_panel.png",
+              "09_chronicle_panel.png",
+              "10_save_load_panel.png"
+            ],
+            "missing_expected": [
+              "01_main_menu.png",
+              "02_new_world.png",
+              "03_world_near_day.png",
+              "04_world_near_night.png",
+              "05_world_mid.png",
+              "06_world_far.png",
+              "07_power_effect.png",
+              "08_observer_panel.png",
+              "09_chronicle_panel.png",
+              "10_save_load_panel.png"
+            ],
+            "legacy_i5_screenshot": false
+          }
+        },
+        {
+          "id": "E.capture_compare",
+          "title": "当前截图与基线对比（像素容差/artqa 关联）",
+          "status": "FAIL",
+          "duration_ms": 1989,
+          "message": "wb_app --screenshot-script v0 失败：exit=2 ；invalid --screenshot-script: v0 (expected hud|screens)\nusage: wb_app [--screenshot <path>] [--screenshot-dir <dir>] [--screenshot-script hud|screens] [--screen menu|new|loading|world] [--frames N] [--ticks N] [--width W] [--height H] [--zoom Z] [--seed S] [--size 512|1024] [--style continent|watershed|archipelago|atoll] [--metrics <path>] [--headless] [--save-path <path>] [--smoke] [--help]\n",
+          "command": "E:\\rust\\target-v0live\\release\\wb_app.exe --screenshot-script v0 --screenshot-dir out/qa-v0-live/verify_skip/screenshots/current --seed 3271 --size 1024",
+          "exit_code": 2,
+          "log": "logs/screenshots_capture.log"
+        }
+      ],
+      "duration_ms": 3843,
+      "status": "FAIL"
+    },
+    {
+      "id": "F",
+      "key": "soak",
+      "title": "阶段 F · soak 稳定性（wb_app --soak）",
+      "checks": [
+        {
+          "id": "F.app_soak",
+          "title": "wb_app --soak 10 分钟稳定性（V0-P14 / V0-P15 app 侧 FPS/RSS）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "wb_app CLI 无 --soak 参数（app 侧 FPS / draw_calls / RSS 长稳归 V0-10/12；无头长跑由 F.longrun 覆盖）",
+          "pending": {
+            "reason": "wb_app CLI 无 --soak 参数（app 侧 FPS / draw_calls / RSS 长稳归 V0-10/12；无头长跑由 F.longrun 覆盖）",
+            "dependencies": [
+              "V0-18 app soak（wb_app --soak）",
+              "V0-09 SessionBridge / TickClock",
+              "V0-10 真实世界渲染 + 相机 + 输入",
+              "V0-12 HUD / 面板"
+            ],
+            "hint": "合并 app soak 后：wb_app --soak 600 --metrics out/soak.json（输出 FPS P50/P95、step_ms P50/P95/P99、peak RSS、panic=0）"
+          }
+        },
+        {
+          "id": "F.longrun",
+          "title": "wb_headless longrun 长跑门禁（V0-18 / V0-P15）",
+          "status": "FAIL",
+          "duration_ms": 4257,
+          "message": "longrun FAIL（driver=sim, gate_eligible=true, gate_status=ELIGIBLE）：verdict=FAIL | step_ms p99 59.2898 ms > peak limit 4.0000 ms | 模拟单步 P99（regular 2 / peak 4 ms）: P99 59.2898 ms > peak 4 ms",
+          "command": "E:\\rust\\target-v0live\\release\\wb_headless.exe longrun --seed 3271 --size 512 --ticks 2000 --driver auto --out out/qa-v0-live/verify_skip/soak/longrun --json",
+          "exit_code": 2,
+          "log": "logs/soak_longrun.log",
+          "stdout_tail": "  },\n  \"git_sha\": \"0000000000000000000000000000000000000000\",\n  \"notes\": [\n    \"driver=sim: RealDriver over wb_sim::session::SimSession (full kernel; world_stepped=true)\",\n    \"gate_eligible=true gate_status=ELIGIBLE (only sim driver + real gen + ticks>0 + no panics/errors is gate eligible)\",\n    \"events_total counts driver StepReport.events (toy: synthetic TickMilestone; sim: kernel trace/receipt/milestone events), not the full world event stream\",\n    \"rss N/A on this platform: rss_supported=false (unsupported-platform (non-Linux: no /proc; no winapi/sysinfo dependency))\",\n    \"budget: TIER-01 regular_ms=2.00 (P95 target / tick-debt threshold), peak_ms=4.00 (P99 limit); source=R0 C-04/TIER-01 + GATE-09 (PERF_BUDGET v1.2)\",\n    \"tick_debt = sum over ticks of max(0, step_ms - regular_ms); gaps are signed (negative = headroom)\"\n  ]\n}\n",
+          "stderr_tail": "[longrun] tick=1100/2000 wall_ms=1109.0 live_entities=0 rss_mb=n/a\n[longrun] tick=1200/2000 wall_ms=1228.9 live_entities=0 rss_mb=n/a\n[longrun] tick=1300/2000 wall_ms=1345.9 live_entities=0 rss_mb=n/a\n[longrun] tick=1400/2000 wall_ms=1458.3 live_entities=0 rss_mb=n/a\n[longrun] tick=1500/2000 wall_ms=1583.7 live_entities=0 rss_mb=n/a\n[longrun] tick=1600/2000 wall_ms=1699.8 live_entities=0 rss_mb=n/a\n[longrun] tick=1700/2000 wall_ms=1835.4 live_entities=0 rss_mb=n/a\n[longrun] tick=1800/2000 wall_ms=1950.8 live_entities=0 rss_mb=n/a\n[longrun] tick=1900/2000 wall_ms=2092.8 live_entities=0 rss_mb=n/a\n[longrun] tick=2000/2000 wall_ms=2217.5 live_entities=0 rss_mb=n/a\nlongrun verdict FAIL for size=512 ticks=2000 (reasons: step_ms p99 59.2898 ms > peak limit 4.0000 ms)\n",
+          "details": {
+            "checks": [
+              {
+                "id": "panics",
+                "label": "panic 次数",
+                "value": 0,
+                "limit": 0,
+                "status": "PASS",
+                "note": "0 次 panic"
+              },
+              {
+                "id": "errors",
+                "label": "error 次数",
+                "value": 0,
+                "limit": 0,
+                "status": "PASS",
+                "note": "0 次 error"
+              },
+              {
+                "id": "ticks_completed",
+                "label": "完成 tick",
+                "value": 2000,
+                "limit": 2000,
+                "status": "PASS",
+                "note": "2000/2000 tick"
+              },
+              {
+                "id": "step_p95",
+                "label": "模拟单步 P95（regular 2 / peak 4 ms）",
+                "value": 0.0871,
+                "limit": 4,
+                "status": "PASS",
+                "note": "P95 0.0871 ms ≤ regular 2 ms"
+              },
+              {
+                "id": "step_p99",
+                "label": "模拟单步 P99（regular 2 / peak 4 ms）",
+                "value": 59.2898,
+                "limit": 4,
+                "status": "FAIL",
+                "note": "P99 59.2898 ms > peak 4 ms"
+              },
+              {
+                "id": "rss_peak",
+                "label": "峰值 RSS",
+                "value": null,
+                "limit": null,
+                "status": "SKIP",
+                "note": "本平台 rss_supported=false（GATE-10 RSS 仅 Linux 强制，Windows N/A，不伪造）"
+              }
+            ],
+            "gate_eligible": true,
+            "gate_status": "ELIGIBLE",
+            "verdict": {
+              "verdict": "FAIL",
+              "reasons": [
+                "step_ms p99 59.2898 ms > peak limit 4.0000 ms"
+              ],
+              "p95_limit_ms": 2,
+              "p99_limit_ms": 4,
+              "p95_gap_ms": -1.9129,
+              "p99_gap_ms": 57.2898,
+              "p99_peak_gap_ms": 55.2898,
+              "max_peak_gap_ms": 114.192,
+              "gate_eligible": true
+            },
+            "driver": "sim",
+            "driver_requested": "auto",
+            "world_stepped": true,
+            "gen_ran": true,
+            "ticks_requested": 2000,
+            "ticks_completed": 2000,
+            "step_ms": {
+              "p50": 0.019,
+              "p95": 0.0871,
+              "p99": 59.2898,
+              "max": 118.192,
+              "mean": 1.09720035,
+              "min": 0.0111,
+              "samples": 2000
+            },
+            "budget": {
+              "tier": "TIER-01",
+              "regular_ms": 2,
+              "peak_ms": 4,
+              "source": "R0 C-04/TIER-01 + GATE-09 (PERF_BUDGET v1.2)"
+            },
+            "tick_debt": {
+              "regular_budget_ms": 2,
+              "over_budget_ticks": 35,
+              "total_debt_ms": 2064.93,
+              "max_debt_ms": 116.192,
+              "max_debt_tick": 699
+            },
+            "panics": 0,
+            "errors": 0,
+            "rss_supported": false,
+            "rss_mb_peak": null,
+            "final_state_hash": "0x316dfc120085e488",
+            "wall_ms": 2217.5318,
+            "size": 512,
+            "longrun_ticks": 2000,
+            "driver_arg": "auto",
+            "report_file": "out/qa-v0-live/verify_skip/soak/longrun/longrun_report.json"
+          }
+        }
+      ],
+      "duration_ms": 4264,
+      "status": "FAIL"
+    },
+    {
+      "id": "G",
+      "key": "perf",
+      "title": "阶段 G · 性能预算（thresholds / metrics）",
+      "checks": [
+        {
+          "id": "G.budget",
+          "title": "headless metrics 对照 PERF_BUDGET（1024²：P95≤4ms / P99≤8ms / RSS≤512MiB / 存档≤8MiB）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "阶段 B 为 legacy scenario runner 运行（17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+          "pending": {
+            "reason": "阶段 B 为 legacy scenario runner 运行（17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线）",
+              "V0-18 性能门禁"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑本脚本"
+          }
+        },
+        {
+          "id": "G.longrun_thresholds",
+          "title": "docs/benchmarks/longrun_thresholds.json 存在且可解析（TIER-01/02）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "longrun_thresholds.json v1.1：512² TIER-01 P95≤2ms/P99≤4ms；1024² TIER-02 P95≤4ms/P99≤8ms",
+          "details": {
+            "version": "1.1",
+            "updated": "2026-12-17",
+            "perf_budget_version": "v1.2",
+            "source": "R0 C-04/TIER-01, C-04/TIER-02 + GATE-09 (PERF_BUDGET v1.2); V0-P15",
+            "sizes": {
+              "512": {
+                "tier": "TIER-01",
+                "regular_ms": 2,
+                "peak_ms": 4,
+                "rss_limit_mib": 192
+              },
+              "1024": {
+                "tier": "TIER-02",
+                "regular_ms": 4,
+                "peak_ms": 8,
+                "rss_limit_mib": 512
+              }
+            }
+          }
+        },
+        {
+          "id": "G.perf_regress",
+          "title": "perf_regress.json 无回归",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "无 thresholds.json / perf_regress.json（feat/i6-perf-regress 未合入 main）",
+          "pending": {
+            "reason": "无 thresholds.json / perf_regress.json（feat/i6-perf-regress 未合入 main）",
+            "dependencies": [
+              "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+              "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+              "V0-08 RealDriver + v0_slice"
+            ],
+            "hint": "合并 feat/i6-perf-regress 后：cargo test -p wb_headless --release --test perf_regression -- --ignored --nocapture"
+          }
+        },
+        {
+          "id": "G.thresholds",
+          "title": "docs/benchmarks/thresholds.json 存在且可解析",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "docs/benchmarks/thresholds.json 不存在（feat/i6-perf-regress 未合入 main）",
+          "pending": {
+            "reason": "docs/benchmarks/thresholds.json 不存在（feat/i6-perf-regress 未合入 main）",
+            "dependencies": [
+              "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+              "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+              "V0-08 RealDriver + v0_slice"
+            ],
+            "hint": "合并 feat/i6-perf-regress 或落盘 docs/benchmarks/thresholds.json"
+          }
+        }
+      ],
+      "duration_ms": 3,
+      "status": "PENDING"
+    }
+  ],
+  "pending": [
+    {
+      "stage": "B",
+      "stage_title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "check": "B.first_minute",
+      "title": "wb_headless scenario first-minute（最小首分钟）",
+      "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=7, pending_requirements=4, legacy_detail=11, exit=2）；11 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；7 条断言 actual=not_evaluated；4 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+    },
+    {
+      "stage": "B",
+      "stage_title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "check": "B.scenario_run",
+      "title": "wb_headless scenario v0_slice（driver sim / seed 3271 / 1024² / 240 tick）",
+      "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=20, not_evaluated=8, pending_requirements=9, legacy_detail=17, exit=2）；17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+    },
+    {
+      "stage": "C",
+      "stage_title": "阶段 C · 双跑确定性（双跑 hash + 存读续跑 hash）",
+      "check": "C.save_resume_hash",
+      "title": "save@N + load 续跑 hash 与连续跑一致（DA-06 机械核对）",
+      "reason": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+      "dependencies": [
+        "V0-03 会话存档往返（SimSession 真实段）",
+        "V0-08 real_scenario Save@N/Load@N 命令 + CLI --save/--load（可选）",
+        "V0-02 SimSession"
+      ],
+      "hint": "合并 V0-08 后：scenario v0_slice --driver sim 自带 Save@120/Load@121 并断言 save_load_roundtrip；若 CLI 后续提供 --save/--load 将自动执行分阶段对比"
+    },
+    {
+      "stage": "D",
+      "stage_title": "阶段 D · DA-06 存读档往返",
+      "check": "D.da06_assertion",
+      "title": "DA-06：save@N → load → 续跑与连续跑 world_hash 一致（场景断言）",
+      "reason": "2 条 DA-06 断言未求值（pending）：save_load_roundtrip, save_file_written",
+      "dependencies": [
+        "V0-03 会话存档往返（SimSession 真实段）",
+        "V0-08 RealDriver"
+      ],
+      "hint": "待真实驱动声明 save/entities 能力并求值 save_load_hash_eq"
+    },
+    {
+      "stage": "D",
+      "stage_title": "阶段 D · DA-06 存读档往返",
+      "check": "D.preserved_state",
+      "title": "V0-P12：读档后人物/地形改动/神力冷却/事件日志仍在",
+      "reason": "读档后状态保留尚未被断言验证（连续运行 population=0, events=43；需 V0-03 + V0-05/06/17 的 world_state/facts 段与断言）",
+      "dependencies": [
+        "V0-03 存读档段编码（roster/facts/cooldowns）",
+        "V0-05 火种开局",
+        "V0-06 生物/行为",
+        "V0-17 事件生产者"
+      ],
+      "hint": "确认 v0_slice 的 save_load 断言覆盖人物/地形改动/冷却/事件日志"
+    },
+    {
+      "stage": "D",
+      "stage_title": "阶段 D · DA-06 存读档往返",
+      "check": "D.save_artifact",
+      "title": "存档产物校验（WBSV magic / 非空 / ≤8 MiB）",
+      "reason": "未发现 .wbs 存档产物（需 V0-03 存档段编码 + V0-08 场景 Save@120 或 --save）",
+      "dependencies": [
+        "V0-03 会话存档往返（WBSV 段编码/读取校验）",
+        "V0-08 Save@N 命令与 --save"
+      ],
+      "hint": "v0_slice 场景 Save@120 → load@121；或 wb_headless --save out/da06.wbs"
+    },
+    {
+      "stage": "E",
+      "stage_title": "阶段 E · 截图基线（tests/screenshots/v0）",
+      "check": "E.baselines_present",
+      "title": "V0 截图基线存在（tests/screenshots/v0/*.png ≥8）",
+      "reason": "tests/screenshots/v0/ 无规范基线（0 张）；在 tests/screenshots/ 发现 17 张 v0 预备截图（01_main_menu.png, 02_new_world.png, 03_loading.png, 04_world_hud_z1.png, 05_world_zoom_0_5.png, 06_world_zoom_0_25.png, 07_world_overview_fit.png, 08_world_zoom_2_0.png …）；缺 V0-P18 规范矩阵 10/10（缺 01_main_menu.png, 02_new_world.png, 03_world_near_day.png, 04_world_near_night.png, 05_world_mid.png …）",
+      "dependencies": [
+        "V0-10 真实世界渲染绑定 + 相机/输入",
+        "V0-11 AppShell/屏幕/主题框架",
+        "V0-12 HUD/观察器/编年史/存读档面板",
+        "V0-13 美术资产 A1 + artqa",
+        "V0-14 --screenshot-script/--shot-set 截图脚本"
+      ],
+      "hint": "wb_app --headless --shot-set v0_10 --screenshot-dir <dir> --metrics <dir>/metrics.json（V0-10b 离屏采集）或 wb_app --screenshot-script v0；规范命名矩阵见 tests/screenshots/v0/README.md"
+    },
+    {
+      "stage": "F",
+      "stage_title": "阶段 F · soak 稳定性（wb_app --soak）",
+      "check": "F.app_soak",
+      "title": "wb_app --soak 10 分钟稳定性（V0-P14 / V0-P15 app 侧 FPS/RSS）",
+      "reason": "wb_app CLI 无 --soak 参数（app 侧 FPS / draw_calls / RSS 长稳归 V0-10/12；无头长跑由 F.longrun 覆盖）",
+      "dependencies": [
+        "V0-18 app soak（wb_app --soak）",
+        "V0-09 SessionBridge / TickClock",
+        "V0-10 真实世界渲染 + 相机 + 输入",
+        "V0-12 HUD / 面板"
+      ],
+      "hint": "合并 app soak 后：wb_app --soak 600 --metrics out/soak.json（输出 FPS P50/P95、step_ms P50/P95/P99、peak RSS、panic=0）"
+    },
+    {
+      "stage": "G",
+      "stage_title": "阶段 G · 性能预算（thresholds / metrics）",
+      "check": "G.budget",
+      "title": "headless metrics 对照 PERF_BUDGET（1024²：P95≤4ms / P99≤8ms / RSS≤512MiB / 存档≤8MiB）",
+      "reason": "阶段 B 为 legacy scenario runner 运行（17 条断言由 legacy scenario runner 记录为未求值（scenario-check 未接线）；8 条断言 actual=not_evaluated；9 条断言 actual=pending_requirements（legacy）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线）",
+        "V0-18 性能门禁"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑本脚本"
+    },
+    {
+      "stage": "G",
+      "stage_title": "阶段 G · 性能预算（thresholds / metrics）",
+      "check": "G.perf_regress",
+      "title": "perf_regress.json 无回归",
+      "reason": "无 thresholds.json / perf_regress.json（feat/i6-perf-regress 未合入 main）",
+      "dependencies": [
+        "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+        "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+        "V0-08 RealDriver + v0_slice"
+      ],
+      "hint": "合并 feat/i6-perf-regress 后：cargo test -p wb_headless --release --test perf_regression -- --ignored --nocapture"
+    },
+    {
+      "stage": "G",
+      "stage_title": "阶段 G · 性能预算（thresholds / metrics）",
+      "check": "G.thresholds",
+      "title": "docs/benchmarks/thresholds.json 存在且可解析",
+      "reason": "docs/benchmarks/thresholds.json 不存在（feat/i6-perf-regress 未合入 main）",
+      "dependencies": [
+        "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+        "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+        "V0-08 RealDriver + v0_slice"
+      ],
+      "hint": "合并 feat/i6-perf-regress 或落盘 docs/benchmarks/thresholds.json"
+    }
+  ],
+  "totals": {
+    "stages_total": 7,
+    "stage_counts": {
+      "PASS": 0,
+      "FAIL": 2,
+      "WARN": 0,
+      "PENDING": 4,
+      "SKIP": 1
+    },
+    "checks_total": 20,
+    "check_counts": {
+      "PASS": 4,
+      "FAIL": 2,
+      "WARN": 0,
+      "PENDING": 11,
+      "SKIP": 3
+    },
+    "passed": 4,
+    "failed": 2,
+    "warned": 0,
+    "pending": 11,
+    "skipped": 3,
+    "duration_ms": 19332,
+    "overall": "FAIL",
+    "exit_code": 1,
+    "complete": false
+  },
+  "artifacts": {
+    "json": "E:/新worldbox项目调查/game-worktrees/verify-v0-live/out/qa-v0-live/verify_skip/v0_acceptance.json",
+    "html": "E:/新worldbox项目调查/game-worktrees/verify-v0-live/out/qa-v0-live/verify_skip/v0_acceptance.html"
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "kind": "longrun_report",
+  "tool": "wb_headless",
+  "tool_version": "0.1.0",
+  "command_line": "wb_headless longrun --seed 3271 --size 1024 --ticks 2000 --driver auto --out out/qa-v0-live/longrun1024 --style Watershed --content C1 --persons 64 --threads 1 --progress-every 100 --json",
+  "timestamp_unix_ms": 1797539405642,
+  "seed": 3271,
+  "size": 1024,
+  "style": "Watershed",
+  "ticks_requested": 2000,
+  "ticks_completed": 2000,
+  "driver_requested": "auto",
+  "driver": "sim",
+  "driver_fallback": null,
+  "world_stepped": true,
+  "gate_eligible": true,
+  "gate_status": "ELIGIBLE",
+  "events_semantics": "driver_step_report_events",
+  "gen": {
+    "ran": true,
+    "ms": 1042.6979000000001,
+    "content_hash": "30067415409668c04cc5c78d970cff61ddf631f4672680a62ca74e1bb02f8ea4",
+    "world_mem_bytes": 16943232,
+    "land_cells": 568857,
+    "tree_cells": 61090,
+    "biome_kinds_present": 25
+  },
+  "wall_ms": 5393.9752,
+  "ticks_per_sec": 370.78405551438203,
+  "step_ms": {
+    "p50": 0.0195,
+    "p95": 0.0792,
+    "p99": 158.6188,
+    "max": 195.7258,
+    "mean": 2.6823209,
+    "min": 0.0126,
+    "samples": 2000
+  },
+  "tick_debt": {
+    "regular_budget_ms": 4.0,
+    "over_budget_ticks": 33,
+    "total_debt_ms": 5179.101,
+    "max_debt_ms": 191.7258,
+    "max_debt_tick": 1899
+  },
+  "budget": {
+    "tier": "TIER-02",
+    "regular_ms": 4.0,
+    "peak_ms": 8.0,
+    "source": "R0 C-04/TIER-02 + GATE-09 (PERF_BUDGET v1.2)"
+  },
+  "verdict": {
+    "verdict": "FAIL",
+    "reasons": [
+      "step_ms p99 158.6188 ms > peak limit 8.0000 ms"
+    ],
+    "p95_limit_ms": 4.0,
+    "p99_limit_ms": 8.0,
+    "p95_gap_ms": -3.9208,
+    "p99_gap_ms": 154.6188,
+    "p99_peak_gap_ms": 150.6188,
+    "max_peak_gap_ms": 187.7258,
+    "gate_eligible": true
+  },
+  "live_entities_start": 64,
+  "live_entities_end": 0,
+  "live_entities_max": 64,
+  "driver_metrics": [
+    {
+      "key": "tick",
+      "value": 2000
+    },
+    {
+      "key": "population",
+      "value": 0
+    },
+    {
+      "key": "settlements",
+      "value": 1
+    },
+    {
+      "key": "realms",
+      "value": 0
+    },
+    {
+      "key": "events",
+      "value": 0
+    },
+    {
+      "key": "commands",
+      "value": 0
+    },
+    {
+      "key": "duplicates",
+      "value": 0
+    },
+    {
+      "key": "due_systems",
+      "value": 114415
+    },
+    {
+      "key": "deferred",
+      "value": 0
+    },
+    {
+      "key": "budget_used",
+      "value": 63
+    },
+    {
+      "key": "budget_max",
+      "value": 512
+    },
+    {
+      "key": "steps",
+      "value": 2000
+    }
+  ],
+  "events_total": 20,
+  "final_state_hash": "0x9701315f5e314059",
+  "panics": 0,
+  "errors": 0,
+  "last_error": null,
+  "rss_supported": false,
+  "rss_source": "unsupported-platform (non-Linux: no /proc; no winapi/sysinfo dependency)",
+  "rss_mb_start": null,
+  "rss_mb_end": null,
+  "rss_mb_peak": null,
+  "mem_growth_proxy": {
+    "world_mem_bytes_start": 16943232,
+    "world_mem_bytes_end": 16943232,
+    "world_mem_delta_bytes": 0,
+    "rss_delta_mb": null,
+    "leak_suspected": false
+  },
+  "step_ms_histogram": {
+    "bounds_ms": [
+      0.001,
+      0.005,
+      0.01,
+      0.05,
+      0.1,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "counts": [
+      0,
+      0,
+      0,
+      1858,
+      70,
+      30,
+      9,
+      0,
+      0,
+      0
+    ],
+    "overflow": 33
+  },
+  "progress": [
+    {
+      "tick": 100,
+      "wall_ms": 4.513,
+      "live_entities": 64,
+      "rss_mb": null
+    },
+    {
+      "tick": 200,
+      "wall_ms": 20.5947,
+      "live_entities": 31,
+      "rss_mb": null
+    },
+    {
+      "tick": 300,
+      "wall_ms": 27.7586,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 400,
+      "wall_ms": 32.8911,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 500,
+      "wall_ms": 364.19,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 600,
+      "wall_ms": 687.4987,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 700,
+      "wall_ms": 1001.1419999999999,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 800,
+      "wall_ms": 1366.5967,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 900,
+      "wall_ms": 1696.863,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1000,
+      "wall_ms": 2033.3972,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1100,
+      "wall_ms": 2354.0809999999997,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1200,
+      "wall_ms": 2674.2670999999996,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1300,
+      "wall_ms": 3037.5429999999997,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1400,
+      "wall_ms": 3357.2685,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1500,
+      "wall_ms": 3663.3881,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1600,
+      "wall_ms": 4015.7394000000004,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1700,
+      "wall_ms": 4351.0499,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1800,
+      "wall_ms": 4725.284699999999,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 1900,
+      "wall_ms": 5083.3805999999995,
+      "live_entities": 0,
+      "rss_mb": null
+    },
+    {
+      "tick": 2000,
+      "wall_ms": 5393.4926000000005,
+      "live_entities": 0,
+      "rss_mb": null
+    }
+  ],
+  "host": {
+    "renderer": "headless-none",
+    "gpu": "none",
+    "cpu": "x86_64 windows (20 logical cores)",
+    "ram_gib": 0.0,
+    "os": "windows x86_64",
+    "power_mode": "unknown",
+    "software_renderer": false
+  },
+  "git_sha": "0000000000000000000000000000000000000000",
+  "notes": [
+    "driver=sim: RealDriver over wb_sim::session::SimSession (full kernel; world_stepped=true)",
+    "gate_eligible=true gate_status=ELIGIBLE (only sim driver + real gen + ticks>0 + no panics/errors is gate eligible)",
+    "events_total counts driver StepReport.events (toy: synthetic TickMilestone; sim: kernel trace/receipt/milestone events), not the full world event stream",
+    "rss N/A on this platform: rss_supported=false (unsupported-platform (non-Linux: no /proc; no winapi/sysinfo dependency))",
+    "budget: TIER-02 regular_ms=4.00 (P95 target / tick-debt threshold), peak_ms=8.00 (P99 limit); source=R0 C-04/TIER-02 + GATE-09 (PERF_BUDGET v1.2)",
+    "tick_debt = sum over ticks of max(0, step_ms - regular_ms); gaps are signed (negative = headroom)"
+  ]
+}

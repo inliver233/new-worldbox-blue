@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "scenario": "v0_slice",
+  "git_sha": "0000000000000000000000000000000000000000",
+  "data_hash": "e5fc11f5c30d5cd9fee4a6d7e3df576f",
+  "content_hash": "7ece9dcf9ed355177d8a9554c3c8b811",
+  "rule_hash": "89241edf201243104794e7b6562704e2",
+  "seed": 3271,
+  "scenario_salt": 0,
+  "map": "512:Watershed",
+  "ticks": 240,
+  "mode": "scenario",
+  "content_tier": "C1",
+  "step_ms": {
+    "p50": 0.0221,
+    "p95": 0.0631,
+    "p99": 11.6264,
+    "max": 91.2541,
+    "mean": 0.8608329166666666
+  },
+  "ticks_per_sec": 625.462744702526,
+  "throughput_sps": 625.462744702526,
+  "speed_requested": 1,
+  "speed_achieved": 62.546274470252605,
+  "peak_mib": 0.0,
+  "save_bytes": 0,
+  "host": {
+    "renderer": "headless-none",
+    "gpu": "none",
+    "cpu": "x86_64 windows (20 logical cores)",
+    "ram_gib": 0.0,
+    "os": "windows x86_64",
+    "power_mode": "unknown",
+    "software_renderer": false
+  },
+  "software_renderer": false,
+  "warmup": 0,
+  "batch": 1,
+  "threads": 1,
+  "fixture_path": "crates/wb_headless/scenarios/v0_slice.ron",
+  "fixture_sha256": "9f8cdfa722b207c03a56773513a7ba6b",
+  "test_name": "v0_slice",
+  "process": {
+    "ai_evals_per_tick": 0.0,
+    "rules_evaluated_per_tick": 0.0,
+    "path_requests_issued": 0,
+    "path_requests_completed": 0,
+    "path_requests_unknown": 0,
+    "path_requests_pending": 0,
+    "path_ms_p95": 0.0,
+    "flow_fields_built": 0,
+    "entities_by_tier": {
+      "L0": 0,
+      "L1": 0,
+      "L2": 0,
+      "L3": 0
+    },
+    "active_chunks": 0,
+    "spatial_rebuilds": 0,
+    "deferred_evals": 0,
+    "elem_active_cells": 0,
+    "elem_backlog": 0,
+    "weather_cover_blocked": 0,
+    "hazard_budget_exceeded": 0,
+    "alloc_per_step": {
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "invariants": {
+    "population": true,
+    "custody": true,
+    "species": true,
+    "nutrition": true,
+    "reservation": true,
+    "spatial": true,
+    "identity": true,
+    "details": [
+      "sim driver: ledger invariants are placeholders; real checks pending wb_sim"
+    ]
+  },
+  "audit_violations": 0,
+  "hash": "0x17bee356dc6d6756",
+  "hash_raw": 1711054870652217174,
+  "status": "fail",
+  "elapsed_ms": 383.7159,
+  "driver": "sim",
+  "metrics": [
+    {
+      "key": "tick",
+      "value": 240
+    },
+    {
+      "key": "population",
+      "value": 0
+    },
+    {
+      "key": "settlements",
+      "value": 1
+    },
+    {
+      "key": "realms",
+      "value": 0
+    },
+    {
+      "key": "events",
+      "value": 0
+    },
+    {
+      "key": "commands",
+      "value": 8
+    },
+    {
+      "key": "duplicates",
+      "value": 0
+    },
+    {
+      "key": "due_systems",
+      "value": 13733
+    },
+    {
+      "key": "deferred",
+      "value": 0
+    },
+    {
+      "key": "budget_used",
+      "value": 63
+    },
+    {
+      "key": "budget_max",
+      "value": 512
+    },
+    {
+      "key": "steps",
+      "value": 240
+    }
+  ],
+  "assertions": [
+    {
+      "id": "no_error",
+      "kind": "no_error",
+      "status": "fail",
+      "expected": "240 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `no_error` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "tick_reached",
+      "kind": "metric_equals",
+      "status": "fail",
+      "expected": "239",
+      "actual": "240",
+      "detail": "metric `tick`=240, expected 239"
+    },
+    {
+      "id": "state_hash_changed",
+      "kind": "hash_ne",
+      "status": "fail",
+      "expected": "final != initial state_hash",
+      "actual": "0x17bee356dc6d6756",
+      "detail": "hash_ne without expected compares final vs initial state_hash (needs scenario-check)"
+    },
+    {
+      "id": "tick_milestones",
+      "kind": "event_count_eq",
+      "status": "fail",
+      "expected": "tick 0/100/200 各一条 TickMilestone（240 tick 窗口内共 3 条）",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `event_count_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_metrics",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "V0-P17 产物：metrics.json 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_trace",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "V0-P17 产物：trace.jsonl 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_events",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "V0-P17 产物：events.jsonl 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_asserts",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "V0-P17 产物：asserts.txt 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_manifest",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "V0-P17 产物：manifest.json 落盘（含 build/git_sha/fixture_sha256）",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "dual_deterministic",
+      "kind": "dual_run_eq",
+      "status": "fail",
+      "expected": "同 seed + 同命令序列双实例逐 tick 一致（state_hash/指标/事件/检查点）→ V0-P16（干跑驱动为 toy；real 双跑 world_hash 一致待 V0-08 合并 real driver 后复验）",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `dual_run_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "bootstrap_population",
+      "kind": "metric_range",
+      "status": "fail",
+      "expected": "火种开局后人口 ≥ 1（V0-05 / V0-P03）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"bootstrap\", \"entities\", \"life\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "births_observed",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "240 tick 内至少 1 次出生事件（V0-P06 生物行为可见性）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"life\", \"entities\", \"bootstrap\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "deaths_observed",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "240 tick 内至少 1 次死亡事件（V0-P06；火/闪电/自然死亡任一种）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"life\", \"entities\", \"bootstrap\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "powers_used",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "≥5 项神力生效（合法施放 6 次：fire/rain/lightning_storm/spawn_person/bless/heal，均为 V0 demo 8 项）→ V0-P08",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"powers\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "powers_refused",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "越界落点（5000,5000）被拒并携带 RefuseReason（OutOfBounds）→ V0-P08 非法落点被拒并说明原因",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"powers\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "world_hash_cadence",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "全图 world_hash 在 cadence 点（HashCadence：tick 0 / 400 倍数）产出 Keyframe 事件 ≥1（12 章 M-08-2）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"hash_cadence\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "world_hash_count_metric",
+      "kind": "metric_range",
+      "status": "fail",
+      "expected": "world_hash_count 指标 ≥1（cadence 点全图 world_hash 计数；240 tick 窗口 tick 0 计 1 次）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"hash_cadence\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "save_load_roundtrip",
+      "kind": "save_load_hash_eq",
+      "status": "fail",
+      "expected": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"save\", \"entities\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "save_file_written",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"save\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "screenshot:120:Near",
+      "kind": "screenshot",
+      "status": "fail",
+      "expected": "screenshots/v0_slice_120_Near.png",
+      "actual": "missing",
+      "detail": "screenshot `screenshots/v0_slice_120_Near.png` missing: capture requires wb_app (not available in wb_headless)"
+    }
+  ],
+  "first_divergence": {
+    "tick": 240,
+    "kind": "no_error",
+    "expected": "240 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+    "actual": "not_evaluated",
+    "observer": null,
+    "action": null,
+    "event": null,
+    "resource_delta": []
+  },
+  "checkpoints": [
+    {
+      "tick": 0,
+      "hash": "0x24abeb36b945ef22"
+    },
+    {
+      "tick": 120,
+      "hash": "0xb1805668feb8486b"
+    },
+    {
+      "tick": 240,
+      "hash": "0x17bee356dc6d6756"
+    }
+  ],
+  "trace_events": 23,
+  "requested_metrics": [
+    "population",
+    "events",
+    "world_hash",
+    "state_hash",
+    "commands_applied",
+    "world_hash_count",
+    "tick"
+  ],
+  "screenshots_planned": 1,
+  "dual_checked": false,
+  "notes": [
+    "driver=sim: wb_sim::session::SimSession real driver (8-phase tick, 6 built-in systems incl. wx weather/hazards)",
+    "hash is the first 8 bytes (LE u64) of SimSession::snapshot_state_hash().world_hash; V0-08 uses the full 32-byte StateHash",
+    "data_hash/content_hash/rule_hash/fixture_sha256 are FNV-1a 128 placeholders",
+    "screenshots requested but PNG capture requires wb_app; guard fails with screenshot_missing"
+  ]
+}

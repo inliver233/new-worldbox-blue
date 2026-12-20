@@ -1,0 +1,258 @@
+{
+  "scenario": "v0_slice",
+  "fixture": "crates/wb_headless/scenarios/v0_slice.ron",
+  "driver": "toy",
+  "strict_pending": false,
+  "exit_code": 0,
+  "validation_errors": [],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "pending": 9,
+    "total": 19
+  },
+  "checks": [
+    {
+      "id": "no_error",
+      "kind": "no_error",
+      "status": "pass",
+      "expected": "0 error events",
+      "actual": "0 of 15 events",
+      "explanation": "240 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "no error events in 15 trace events (driver=toy)"
+    },
+    {
+      "id": "tick_reached",
+      "kind": "metric_equals",
+      "status": "pass",
+      "expected": "239",
+      "actual": "239",
+      "explanation": "推进 240 tick（0..=239）后 tick 指标为 239",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "metric `tick`=239, expected 239 (driver=toy)"
+    },
+    {
+      "id": "state_hash_changed",
+      "kind": "hash_ne",
+      "status": "pass",
+      "expected": "final != initial state_hash",
+      "actual": "final=0x23de75e0cf17bb0e initial=0xa6be613441c7c74b",
+      "explanation": "终态 state_hash ≠ 初始 state_hash（世界随时间推进发生变化）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "final vs initial state_hash (driver=toy)"
+    },
+    {
+      "id": "tick_milestones",
+      "kind": "event_count_eq",
+      "status": "pass",
+      "expected": "== 3",
+      "actual": "3",
+      "explanation": "tick 0/100/200 各一条 TickMilestone（240 tick 窗口内共 3 条）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "events matching [TickMilestone] = 3 (count; driver=toy)"
+    },
+    {
+      "id": "artifacts_metrics",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "metrics.json",
+      "actual": "present",
+      "explanation": "V0-P17 产物：metrics.json 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/v0_slice_dry\\metrics.json` (driver=toy)"
+    },
+    {
+      "id": "artifacts_trace",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "trace.jsonl",
+      "actual": "present",
+      "explanation": "V0-P17 产物：trace.jsonl 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/v0_slice_dry\\trace.jsonl` (driver=toy)"
+    },
+    {
+      "id": "artifacts_events",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "events.jsonl",
+      "actual": "present",
+      "explanation": "V0-P17 产物：events.jsonl 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/v0_slice_dry\\events.jsonl` (driver=toy)"
+    },
+    {
+      "id": "artifacts_asserts",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "asserts.txt",
+      "actual": "present",
+      "explanation": "V0-P17 产物：asserts.txt 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/v0_slice_dry\\asserts.txt` (driver=toy)"
+    },
+    {
+      "id": "artifacts_manifest",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "manifest.json",
+      "actual": "present",
+      "explanation": "V0-P17 产物：manifest.json 落盘（含 build/git_sha/fixture_sha256）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/v0_slice_dry\\manifest.json` (driver=toy)"
+    },
+    {
+      "id": "dual_deterministic",
+      "kind": "dual_run_eq",
+      "status": "pass",
+      "expected": "two runs identical",
+      "actual": "identical",
+      "explanation": "同 seed + 同命令序列双实例逐 tick 一致（state_hash/指标/事件/检查点）→ V0-P16（干跑驱动为 toy；real 双跑 world_hash 一致待 V0-08 合并 real driver 后复验）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "two instances stepped tick-by-tick: state_hash/指标/事件/检查点一致 (driver=toy)"
+    },
+    {
+      "id": "bootstrap_population",
+      "kind": "metric_range",
+      "status": "pending",
+      "expected": "火种开局后人口 ≥ 1（V0-05 / V0-P03）",
+      "actual": "pending",
+      "explanation": "火种开局后人口 ≥ 1（V0-05 / V0-P03）",
+      "requires_driver": "real",
+      "requires": [
+        "bootstrap",
+        "entities",
+        "life"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `bootstrap` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`); requires capability `life` (not declared by driver `toy`)"
+    },
+    {
+      "id": "births_observed",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "240 tick 内至少 1 次出生事件（V0-P06 生物行为可见性）",
+      "actual": "pending",
+      "explanation": "240 tick 内至少 1 次出生事件（V0-P06 生物行为可见性）",
+      "requires_driver": "real",
+      "requires": [
+        "life",
+        "entities",
+        "bootstrap",
+        "content"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `life` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`); requires capability `bootstrap` (not declared by driver `toy`); requires capability `content` (not declared by driver `toy`)"
+    },
+    {
+      "id": "deaths_observed",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "240 tick 内至少 1 次死亡事件（V0-P06；火/闪电/自然死亡任一种）",
+      "actual": "pending",
+      "explanation": "240 tick 内至少 1 次死亡事件（V0-P06；火/闪电/自然死亡任一种）",
+      "requires_driver": "real",
+      "requires": [
+        "life",
+        "entities",
+        "bootstrap",
+        "content"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `life` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`); requires capability `bootstrap` (not declared by driver `toy`); requires capability `content` (not declared by driver `toy`)"
+    },
+    {
+      "id": "powers_used",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "≥5 项神力生效（合法施放 6 次：fire/rain/lightning_storm/spawn_person/bless/heal，均为 V0 demo 8 项）→ V0-P08",
+      "actual": "pending",
+      "explanation": "≥5 项神力生效（合法施放 6 次：fire/rain/lightning_storm/spawn_person/bless/heal，均为 V0 demo 8 项）→ V0-P08",
+      "requires_driver": "real",
+      "requires": [
+        "powers",
+        "content"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `powers` (not declared by driver `toy`); requires capability `content` (not declared by driver `toy`)"
+    },
+    {
+      "id": "powers_refused",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "越界落点（5000,5000）被拒并携带 RefuseReason（OutOfBounds）→ V0-P08 非法落点被拒并说明原因",
+      "actual": "pending",
+      "explanation": "越界落点（5000,5000）被拒并携带 RefuseReason（OutOfBounds）→ V0-P08 非法落点被拒并说明原因",
+      "requires_driver": "real",
+      "requires": [
+        "powers"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `powers` (not declared by driver `toy`)"
+    },
+    {
+      "id": "world_hash_cadence",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "全图 world_hash 在 cadence 点（HashCadence：tick 0 / 400 倍数）产出 Keyframe 事件 ≥1（12 章 M-08-2）",
+      "actual": "pending",
+      "explanation": "全图 world_hash 在 cadence 点（HashCadence：tick 0 / 400 倍数）产出 Keyframe 事件 ≥1（12 章 M-08-2）",
+      "requires_driver": "real",
+      "requires": [
+        "hash_cadence"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `hash_cadence` (not declared by driver `toy`)"
+    },
+    {
+      "id": "world_hash_count_metric",
+      "kind": "metric_range",
+      "status": "pending",
+      "expected": "world_hash_count 指标 ≥1（cadence 点全图 world_hash 计数；240 tick 窗口 tick 0 计 1 次）",
+      "actual": "pending",
+      "explanation": "world_hash_count 指标 ≥1（cadence 点全图 world_hash 计数；240 tick 窗口 tick 0 计 1 次）",
+      "requires_driver": "real",
+      "requires": [
+        "hash_cadence"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `hash_cadence` (not declared by driver `toy`)"
+    },
+    {
+      "id": "save_load_roundtrip",
+      "kind": "save_load_hash_eq",
+      "status": "pending",
+      "expected": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12）",
+      "actual": "pending",
+      "explanation": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12）",
+      "requires_driver": "real",
+      "requires": [
+        "save",
+        "entities"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `save` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`)"
+    },
+    {
+      "id": "save_file_written",
+      "kind": "file_exists",
+      "status": "pending",
+      "expected": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11",
+      "actual": "pending",
+      "explanation": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11",
+      "requires_driver": "real",
+      "requires": [
+        "save"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `save` (not declared by driver `toy`)"
+    }
+  ],
+  "screenshots_pending": [
+    "screenshot@120:zoom=Near:period=Day:quality=High: pending (requires wb_app capture; headless runner cannot produce PNG) → V0-P18"
+  ],
+  "runtime_errors": []
+}
+

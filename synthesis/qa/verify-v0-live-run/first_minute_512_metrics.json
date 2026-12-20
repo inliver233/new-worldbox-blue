@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "scenario": "first-minute",
+  "git_sha": "0000000000000000000000000000000000000000",
+  "data_hash": "e5fc11f5c30d5cd9fee4a6d7e3df576f",
+  "content_hash": "7ece9dcf9ed355177d8a9554c3c8b811",
+  "rule_hash": "89241edf201243104794e7b6562704e2",
+  "seed": 3271,
+  "scenario_salt": 0,
+  "map": "512:Watershed",
+  "ticks": 120,
+  "mode": "scenario",
+  "content_tier": "C1",
+  "step_ms": {
+    "p50": 0.0177,
+    "p95": 0.0598,
+    "p99": 0.9603,
+    "max": 37.4568,
+    "mean": 0.3441975
+  },
+  "ticks_per_sec": 1462.1058710861253,
+  "throughput_sps": 1462.1058710861253,
+  "speed_requested": 1,
+  "speed_achieved": 146.21058710861251,
+  "peak_mib": 0.0,
+  "save_bytes": 0,
+  "host": {
+    "renderer": "headless-none",
+    "gpu": "none",
+    "cpu": "x86_64 windows (20 logical cores)",
+    "ram_gib": 0.0,
+    "os": "windows x86_64",
+    "power_mode": "unknown",
+    "software_renderer": false
+  },
+  "software_renderer": false,
+  "warmup": 0,
+  "batch": 1,
+  "threads": 1,
+  "fixture_path": "crates/wb_headless/scenarios/first-minute.ron",
+  "fixture_sha256": "cf0d143ea2ef8cf53a77e42f2d3d8827",
+  "test_name": "first-minute",
+  "process": {
+    "ai_evals_per_tick": 0.0,
+    "rules_evaluated_per_tick": 0.0,
+    "path_requests_issued": 0,
+    "path_requests_completed": 0,
+    "path_requests_unknown": 0,
+    "path_requests_pending": 0,
+    "path_ms_p95": 0.0,
+    "flow_fields_built": 0,
+    "entities_by_tier": {
+      "L0": 0,
+      "L1": 0,
+      "L2": 0,
+      "L3": 0
+    },
+    "active_chunks": 0,
+    "spatial_rebuilds": 0,
+    "deferred_evals": 0,
+    "elem_active_cells": 0,
+    "elem_backlog": 0,
+    "weather_cover_blocked": 0,
+    "hazard_budget_exceeded": 0,
+    "alloc_per_step": {
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "invariants": {
+    "population": true,
+    "custody": true,
+    "species": true,
+    "nutrition": true,
+    "reservation": true,
+    "spatial": true,
+    "identity": true,
+    "details": [
+      "sim driver: ledger invariants are placeholders; real checks pending wb_sim"
+    ]
+  },
+  "audit_violations": 0,
+  "hash": "0x32a0d6d7570dc72a",
+  "hash_raw": 3648151918536935210,
+  "status": "fail",
+  "elapsed_ms": 82.0734,
+  "driver": "sim",
+  "metrics": [
+    {
+      "key": "tick",
+      "value": 120
+    },
+    {
+      "key": "population",
+      "value": 64
+    },
+    {
+      "key": "settlements",
+      "value": 1
+    },
+    {
+      "key": "realms",
+      "value": 0
+    },
+    {
+      "key": "events",
+      "value": 0
+    },
+    {
+      "key": "commands",
+      "value": 3
+    },
+    {
+      "key": "duplicates",
+      "value": 0
+    },
+    {
+      "key": "due_systems",
+      "value": 6870
+    },
+    {
+      "key": "deferred",
+      "value": 0
+    },
+    {
+      "key": "budget_used",
+      "value": 63
+    },
+    {
+      "key": "budget_max",
+      "value": 512
+    },
+    {
+      "key": "steps",
+      "value": 120
+    }
+  ],
+  "assertions": [
+    {
+      "id": "no_error",
+      "kind": "no_error",
+      "status": "fail",
+      "expected": "120 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `no_error` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "tick_reached",
+      "kind": "metric_equals",
+      "status": "fail",
+      "expected": "119",
+      "actual": "120",
+      "detail": "metric `tick`=120, expected 119"
+    },
+    {
+      "id": "state_hash_changed",
+      "kind": "hash_ne",
+      "status": "fail",
+      "expected": "final != initial state_hash",
+      "actual": "0x32a0d6d7570dc72a",
+      "detail": "hash_ne without expected compares final vs initial state_hash (needs scenario-check)"
+    },
+    {
+      "id": "events_non_empty",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "事件非空：里程碑/命令/神力事件合计 ≥3 条（toy 干跑：TickMilestone×2 + 命令事件×6；real：TickMilestone + CommandApplied/PowerUsed）",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `event_count_min` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "tick_milestones",
+      "kind": "event_count_eq",
+      "status": "fail",
+      "expected": "tick 0/100 各一条 TickMilestone（120 tick 窗口共 2 条）",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `event_count_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "dual_deterministic",
+      "kind": "dual_run_eq",
+      "status": "fail",
+      "expected": "双实例逐 tick 一致（干跑驱动为 toy；real 双跑 world_hash 一致待 real driver 合并后复验）→ V0-P16",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `dual_run_eq` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_metrics",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "产物 metrics.json 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_trace",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "产物 trace.jsonl 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "artifacts_manifest",
+      "kind": "file_exists",
+      "status": "fail",
+      "expected": "产物 manifest.json 落盘",
+      "actual": "not_evaluated",
+      "detail": "extended assertion `file_exists` is evaluated by scenario-check (`scenario_runner`); legacy `scenario` runner does not evaluate it"
+    },
+    {
+      "id": "bootstrap_population",
+      "kind": "metric_range",
+      "status": "fail",
+      "expected": "投放后人口 ≥1（V0-05）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"bootstrap\", \"entities\", \"life\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "powers_used",
+      "kind": "event_count_min",
+      "status": "fail",
+      "expected": "2 次神力（fire@20、rain@40）生效 → V0-P08",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"powers\", \"content\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "powers_not_refused",
+      "kind": "event_count_eq",
+      "status": "fail",
+      "expected": "两次合法神力均不被拒（PowerRefused == 0）→ V0-P08",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"powers\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    },
+    {
+      "id": "save_load_roundtrip",
+      "kind": "save_load_hash_eq",
+      "status": "fail",
+      "expected": "save@60 → load@61 → 续跑至 120 与连续跑一致（DA-06 / V0-P11）",
+      "actual": "pending_requirements",
+      "detail": "requires_driver=Some(\"real\") requires=[\"save\", \"entities\"]; evaluated by scenario-check (`scenario_runner`), not by legacy `scenario` runner"
+    }
+  ],
+  "first_divergence": {
+    "tick": 120,
+    "kind": "no_error",
+    "expected": "120 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+    "actual": "not_evaluated",
+    "observer": null,
+    "action": null,
+    "event": null,
+    "resource_delta": []
+  },
+  "checkpoints": [
+    {
+      "tick": 0,
+      "hash": "0x24abeb36b945ef22"
+    },
+    {
+      "tick": 60,
+      "hash": "0x8058b6ce1c5f1bc2"
+    },
+    {
+      "tick": 120,
+      "hash": "0x32a0d6d7570dc72a"
+    }
+  ],
+  "trace_events": 11,
+  "requested_metrics": [
+    "population",
+    "events",
+    "world_hash",
+    "state_hash",
+    "tick"
+  ],
+  "screenshots_planned": 0,
+  "dual_checked": false,
+  "notes": [
+    "driver=sim: wb_sim::session::SimSession real driver (8-phase tick, 6 built-in systems incl. wx weather/hazards)",
+    "hash is the first 8 bytes (LE u64) of SimSession::snapshot_state_hash().world_hash; V0-08 uses the full 32-byte StateHash",
+    "data_hash/content_hash/rule_hash/fixture_sha256 are FNV-1a 128 placeholders"
+  ]
+}

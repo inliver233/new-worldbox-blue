@@ -1,0 +1,174 @@
+{
+  "scenario": "first-minute",
+  "fixture": "crates/wb_headless/scenarios/first-minute.ron",
+  "driver": "toy",
+  "strict_pending": false,
+  "exit_code": 0,
+  "validation_errors": [],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "pending": 4,
+    "total": 13
+  },
+  "checks": [
+    {
+      "id": "no_error",
+      "kind": "no_error",
+      "status": "pass",
+      "expected": "0 error events",
+      "actual": "0 of 8 events",
+      "explanation": "120 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "no error events in 8 trace events (driver=toy)"
+    },
+    {
+      "id": "tick_reached",
+      "kind": "metric_equals",
+      "status": "pass",
+      "expected": "119",
+      "actual": "119",
+      "explanation": "推进 120 tick（0..=119）后 tick 指标为 119",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "metric `tick`=119, expected 119 (driver=toy)"
+    },
+    {
+      "id": "state_hash_changed",
+      "kind": "hash_ne",
+      "status": "pass",
+      "expected": "final != initial state_hash",
+      "actual": "final=0xd7933d2b6979b73d initial=0x47d4577f0e315eac",
+      "explanation": "终态 state_hash ≠ 初始 state_hash",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "final vs initial state_hash (driver=toy)"
+    },
+    {
+      "id": "events_non_empty",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 3",
+      "actual": "6",
+      "explanation": "事件非空：里程碑/命令/神力事件合计 ≥3 条（toy 干跑：TickMilestone×2 + 命令事件×6；real：TickMilestone + CommandApplied/PowerUsed）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "events matching [TickMilestone|CommandApplied|PowerUsed|Power|Bootstrap|Spawn] = 6 (min; driver=toy)"
+    },
+    {
+      "id": "tick_milestones",
+      "kind": "event_count_eq",
+      "status": "pass",
+      "expected": "== 2",
+      "actual": "2",
+      "explanation": "tick 0/100 各一条 TickMilestone（120 tick 窗口共 2 条）",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "events matching [TickMilestone] = 2 (count; driver=toy)"
+    },
+    {
+      "id": "dual_deterministic",
+      "kind": "dual_run_eq",
+      "status": "pass",
+      "expected": "two runs identical",
+      "actual": "identical",
+      "explanation": "双实例逐 tick 一致（干跑驱动为 toy；real 双跑 world_hash 一致待 real driver 合并后复验）→ V0-P16",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "two instances stepped tick-by-tick: state_hash/指标/事件/检查点一致 (driver=toy)"
+    },
+    {
+      "id": "artifacts_metrics",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "metrics.json",
+      "actual": "present",
+      "explanation": "产物 metrics.json 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/fm_dry\\metrics.json` (driver=toy)"
+    },
+    {
+      "id": "artifacts_trace",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "trace.jsonl",
+      "actual": "present",
+      "explanation": "产物 trace.jsonl 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/fm_dry\\trace.jsonl` (driver=toy)"
+    },
+    {
+      "id": "artifacts_manifest",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "manifest.json",
+      "actual": "present",
+      "explanation": "产物 manifest.json 落盘",
+      "requires_driver": null,
+      "requires": [],
+      "detail": "checked `out/qa-v0-live/fm_dry\\manifest.json` (driver=toy)"
+    },
+    {
+      "id": "bootstrap_population",
+      "kind": "metric_range",
+      "status": "pending",
+      "expected": "投放后人口 ≥1（V0-05）",
+      "actual": "pending",
+      "explanation": "投放后人口 ≥1（V0-05）",
+      "requires_driver": "real",
+      "requires": [
+        "bootstrap",
+        "entities",
+        "life"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `bootstrap` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`); requires capability `life` (not declared by driver `toy`)"
+    },
+    {
+      "id": "powers_used",
+      "kind": "event_count_min",
+      "status": "pending",
+      "expected": "2 次神力（fire@20、rain@40）生效 → V0-P08",
+      "actual": "pending",
+      "explanation": "2 次神力（fire@20、rain@40）生效 → V0-P08",
+      "requires_driver": "real",
+      "requires": [
+        "powers",
+        "content"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `powers` (not declared by driver `toy`); requires capability `content` (not declared by driver `toy`)"
+    },
+    {
+      "id": "powers_not_refused",
+      "kind": "event_count_eq",
+      "status": "pending",
+      "expected": "两次合法神力均不被拒（PowerRefused == 0）→ V0-P08",
+      "actual": "pending",
+      "explanation": "两次合法神力均不被拒（PowerRefused == 0）→ V0-P08",
+      "requires_driver": "real",
+      "requires": [
+        "powers"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `powers` (not declared by driver `toy`)"
+    },
+    {
+      "id": "save_load_roundtrip",
+      "kind": "save_load_hash_eq",
+      "status": "pending",
+      "expected": "save@60 → load@61 → 续跑至 120 与连续跑一致（DA-06 / V0-P11）",
+      "actual": "pending",
+      "explanation": "save@60 → load@61 → 续跑至 120 与连续跑一致（DA-06 / V0-P11）",
+      "requires_driver": "real",
+      "requires": [
+        "save",
+        "entities"
+      ],
+      "detail": "pending: requires driver `real` (current dry-run driver `toy`); requires capability `save` (not declared by driver `toy`); requires capability `entities` (not declared by driver `toy`)"
+    }
+  ],
+  "screenshots_pending": [],
+  "runtime_errors": []
+}
+
