@@ -124,11 +124,13 @@
       "id": "I-11",
       "slug": "first-minute-magic",
       "title": "第一分钟魔法（First-Minute Magic / Juice）",
-      "status": "exploring",
+      "status": "adopted_partial",
       "files": "synthesis/ideas/I-11-first-minute-magic/",
-      "note": "2026-12-21 探索完成（exploration.md v1.0）+ 辩论落盘（debate.md，建议 adopted_partial，待主进程裁决）",
+      "note": "D54（2026-12-21）：adopted_partial——「先可玩、后魔法」；V0 必做 8 条纳入 V0 关闭包（V0-1 daynight 合前修正与 V0-8 compose_frame 同源/窗口==截图/MotionScale 升级为 P0；V0-6 紧随）；DR-1…DR-4 已答复；V1 做点光/事件卡/水面风摆/音效/完整生平/WGSL 单 pass 光照；驳回 default_name 双轨/固定剧本/>2 RT px 震屏/juice 掩盖 P0",
       "exploration": "synthesis/ideas/I-11-first-minute-magic/exploration.md",
-      "debate": "synthesis/ideas/I-11-first-minute-magic/debate.md"
+      "debate": "synthesis/ideas/I-11-first-minute-magic/debate.md",
+      "verdict": "synthesis/ideas/I-11-first-minute-magic/verdict.md",
+      "verdict_at": "2026-12-21"
     },
     {
       "id": "I-12",
@@ -146,11 +148,14 @@
       "id": "I-13",
       "slug": "auto-balance",
       "title": "Auto-Balance / 模拟驱动内容调参与程序化内容生成",
-      "status": "exploring",
+      "status": "adopted_partial",
       "files": "synthesis/ideas/I-13-auto-balance/",
-      "note": "2026-12-21 探索完成（exploration.md，15,750 汉字；建议 B_staged：V0 仅零依赖 Node balance_sweep/check_balance_static + tunables.json + content_candidates 约定；V1 wb_headless sweep + balance_gate + Content Forge 7 关 + PROVENANCE.ron）；待辩论与主进程裁决",
-      "exploration": "synthesis/ideas/I-13-auto-balance/exploration.md"
+      "note": "D55（2026-12-21）：adopted_partial——先修尺子/结构再调参；V0 零 Rust 静态工具 check_balance_static.mjs + balance_budget.json + baselines + tunables.json + content_candidates/ 约定；V1 wb_headless sweep + Balance Gate 接入 verify_v1 --lite + Content Forge；驳回运行时自动平衡/在线遥测/RL/LLM 运行时生成/参数搜索掩盖结构 bug",
+      "exploration": "synthesis/ideas/I-13-auto-balance/exploration.md",
+      "verdict": "synthesis/ideas/I-13-auto-balance/verdict.md",
+      "verdict_at": "2026-12-21",
+      "debate": "synthesis/ideas/I-13-auto-balance/debate.md"
     }
   ],
-  "reconciled_at": "2026-12-21T04:55:00.000Z"
+  "reconciled_at": "2026-12-24T03:55:00.000Z"
 }

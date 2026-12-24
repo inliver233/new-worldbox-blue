@@ -1,0 +1,74 @@
+# Agent Note: I-11 第一分钟魔法（First-Minute Magic / Juice）主进程裁决（D54）——adopted_partial：「先可玩、后魔法」，V0 必做 8 条纳入 V0 关闭包
+
+Status: implemented
+
+## Problem
+
+I-11 探索报告（[exploration.md](../../../exploration.md)，737 行）把「第一分钟魔法」定义为只读表现层的 Juice，给出 18 条候选（C-01…C-18 + 附条 C-19/C-20）、Top 8 V0 必做、V1 与拒绝 8 项，并提出 DR-1…DR-4（是否接受 `wb_app/src/fx/` 纯 CPU 零模拟改动边界；人名走表现层 `default_name` 派生还是 `wb_sim` 权威 `name`；默认开局时刻是否 `08:00–10:00`；是否把 `compose_frame` 共享函数列为 V0 必查项）。结构化辩论（[debate.md](../../../debate.md)，约 1.49 万汉字）的裁判建议为 `adopted_partial`。若主进程不裁决，四组张力会持续悬空：
+
+1. **价值成立但时点错位**：冷启动试玩 wave1 实测 3.0/10（Q2 神力不可施放、Q3 人口 30 秒归零、Q4/Q5 partial、Q10 no；原话「不是画面不行，是无事可做」「看到 `CAST: V0-07 PENDING` 的一秒最想关掉」）。按 `AGILE_PLAY_PROTOCOL.md` §6.4「≤4/10 停新功能派发」，探索 Top 8 若按原单新派 8 个任务，会与在飞分支大面积重复（18 条中约 11 条已部分/完整实现），并挤压 T6b/T8d/T4/life-births 的 P0 集成。
+2. **两处「合出来就反」的口径 bug**：`feat/daynight-tint` 的 `display_phase(tick) = (tick % 240)/240 + 0.30` 与 HUD `world_clock`（无偏移）打架——实测截图 T30 显示 `03:00` 却是白昼、T110 显示 `11:00` 却是深蓝夜晚，违背 `V0_PLAYABLE_SLICE.md` §5「HUD 时段与画面一致」；`feat/shots-baseline-v0` 的 `v0` 脚本按旧钟选 `V0_DAY_TICK=120` / `tick 230`，两分支一合日夜图整体反相。main 上 `render_world_rt` 只被 `headless.rs:44` 调用，`bevy_view` 窗口走 Bevy `Sprite` 自绘、daynight note 自承 Bevy 未接雨丝 pass——不解决窗口渲染，juice 只存在于截图（反 D40 单一真相）。
+3. **双轨风险**：探索的 `default_name(seed,id)` 派生名与 `fix/life-names` 在 `wb_sim::life::Person` 上已落的权威确定性名（`derive_name(seed, PersonId, sex)`，不入 `state_hash`/存档、10 单测）双轨；`ui/chronicle_text.rs` 与 main `SimChronicle` 67 条 `text_zh` 模板 + T4 `ChronicleBridge` + T8d `ChronicleView` 构成第三套模板；`grade_rt` 与在飞 `apply_scene_lighting` 两套色偏；探索的 `fhe_first_frame`/4 时段图与 `v0` 10 张规范基线两套截图脚本。
+4. **口水边界未定**：「零模拟改动」作为 V0 全局口号不成立（`feat/daynight-tint` 改了 `wb_sim::wx` 灭火计数、`fix/life-names` 改了 `Person.name`、`v0-T6b-powers` 改了 power phase，都是 V0-P05/P07/P08 的模拟侧必需）；`apply_scene_lighting` 的 f32 逐像素 `exp` 与 `apply_rain_overlay` 的全屏 `sin` 未走 LUT；`content/lang` 没有 `pwr.*` 键、静态表仍有 19 行 `PENDING`；`MotionScale`/减少动效在 main 上 0 行实现；性能数字全为 `[待实测]`。
+
+## Decision
+
+主进程裁决 **D54（2026-12-21）**：采纳裁判建议，I-11 状态为 **`adopted_partial`（部分采纳）——「先可玩、后魔法」**。裁决全文在 [verdict.md](../../../verdict.md)（`synthesis/ideas/I-11-first-minute-magic/verdict.md`），以下为现在生效的决定：
+
+1. **总方向采纳（收窄）**：第一分钟魔法 = 只读表现层的 Juice（即时反馈、人话可读、活感），服务 V0-P05/P07/P08/P09 与 FHE-T03/05/07/08/11/12；**不按探索 Top 8 原单新派**，V0 工作以「合前修正 + 挂靠组装 + 新薄片」三种形态进入合并列车；juice 不得替代 P0 可玩缺口、不得写假事件/假粒子（粒子必须来自真实火格/雨区/聚落，编年史行必须来自真实 `Fact`）。
+2. **DR-1 采纳并改写措辞**：juice 元素（色偏后处理、粒子/雨丝、微震/闪白、选中环/提示条、一生故事、开场动画、加载页/主菜单观感、toast 视觉）零模拟改动、只读消费、不进存档/`world_hash`；V0-P05/P07/P08 的功能性模拟侧改动归各自分支（`feat/daynight-tint`、`fix/life-names`、`feat/v0-T6b-powers`、`fix/content-balance-v0`）并过确定性 L1；`wb_app` 不新增 crate，`wb_render` 不反向依赖。
+3. **DR-2 否决 `default_name`，采纳 `fix/life-names` 权威名 + 命名文化随 UI 语言**：`derive_name(seed, PersonId, sex)` + `content/names/person_names.ron`，不入 `state_hash`/存档；附加：`Lang::Zh → hearth_zh`、`Lang::En → hearth_en`（同一 seed 不再因文化随机落到英文名表而出 `Kaeloth Crawford` 之类）；T8d 的 `SimView::resolve_name` 必须接 `snapshot_names`（T8d 分支不含 `life/names.rs`，不接会退回 `—`）；TARGET 的 `PERSON #`/`AGENT #`/`{other:?}` 本地化；`wb_app` 不写派生名（R-9）。
+4. **DR-3 采纳，但单一相位 `display_phase` 由 `world_clock` 派生**：唯一相位 = `wb_render::display_phase(tick)`；`ui::world_clock` 的 hour/minute 由它派生（`hour = floor(phase*24)`、`minute = floor(frac(phase*24)*60)`），全仓不得有第二个 `tick % 240` 的 hour 计算；偏移保留在飞 `DISPLAY_PHASE_OFFSET = 0.30`（tick 0 → 07:12，在 08:00–10:00 附近；若偏好整点只改这一处为 `1/3` → 08:00）；`v0` 基线 tick 按相位重选：昼 30（10:12）、暮 78（15:00）、夜 110（18:12）、晨 170（00:12），`shots-baseline-v0` 的 tick 120/230 必须重标。
+5. **DR-4 采纳并升级为 V0 前置 P0**：抽出 `wb_app::raster::compose_frame(&AppRuntime, ...) -> FrameImage` 供 `headless.rs`/`tour`/`bevy_view` 共用；V0 内 `bevy_view` 窗口改为显示 `compose_frame` 的 CPU 合成结果（单个全屏纹理、最近邻放大）或实现同一 `FrameFx`；验收：同 seed/tick 窗口截图与 headless 截图 `fnv1a64` 一致（或 MAD ≤2/255、差异像素 ≤0.5%）；**未达成前，任何「只在 headless 可见」的特效不得计入 V0 验收**。
+6. **V0 必做 8 条全部纳入 V0 关闭包**（详见 verdict §三）：**V0-1 与 V0-8 优先 → V0-6 紧随 → 其余按 `V1_SCOPE_PLAN.md` 排期**；不新增 V1-P 编号、不新增 crate、不引入 `bevy_light_2d` 等新依赖（D43/D44/D49）。
+   - **V0-1 daynight-tint 合前修正 + 单一相位**（`feat/daynight-tint`）：修 HUD↔光照反相；`apply_scene_lighting` 改相位量化 LUT（1/48 或 1/24）或实测 ≤0.6 ms/帧@640×360；`apply_rain_overlay` 去全屏 `sin`、只画雨区；保留「夜 < 昼 0.65×、夜 B>R、晨/暮 R>B」断言 + 双跑 `fnv1a64` 一致；不新派 `grade_rt`/`ui::day_phase`。
+   - **V0-2 神力回执六件套 + 微震/闪白**（挂 `feat/v0-T6b-powers` + `fix/content-balance-v0` + `feat/v0-T8d-app-bridge`；新 `wb_app/src/fx/{mod,shake}.rs`）：以 T8d `submit_power→Receipt→toast` 为唯一回执路径；`FxDirector` 订 `Receipt`/`Fact` 生成冲击环/微震/闪白/浮字；非法落点红圈 `#ff3b30` + 人话原因 + 0 粒子 0 微震；微震重神力 ≤2 RT px / 轻神力 0–1 RT px、0.25 s 衰减、`MotionScale::Off` 恒 `(0,0)`，只加相机局部整数偏移副本；闪白仅闪电/爆炸（≤100 ms、≤20% 白、≤3 Hz、`Off` 关闭）；`MotionScale { Full, Soft, Off }` 同批；不做预测环 / hit-stop（V1）/ 音效（V1）。
+   - **V0-3 人名 + 人话原因/目标 + 观察器「一生故事」轻版 + 选中环/提示条**（`fix/life-names` + `feat/p07-entity-ext` 合入 T8d；新 `panels/inspector.rs` 小节 + `fx/overlay.rs` 或 `raster.rs::draw_ring`）：观察器底部「他的一生」最近 3 条 `person_timeline(id)` + 空态 +「查看全部」；选中环 1 px 鎏金 `#ffe9b4`（不做呼吸脉动）；悬停 80 ms 提示条「姓名 · 动作 · 原因」不拦命中；不做徽章/因果跳转/ETA/分享。
+   - **V0-4 编年史人话模板接线 + 删遗留英文模板**（挂 `feat/v0-T4-chronicle-producers` + `feat/v0-T8d-app-bridge`）：把 `snapshot_names` 灌进 `SimChronicle::register_name`（`chronicle.rs:344`，V0 关键一行）；删 `panels/chronicle.rs::template_text`（含 `PERSON #`）与旧断言；不新写 `ui/chronicle_text.rs`；英文界面 `chron.*` 切换列 V1。
+   - **V0-5 雨区化 + 火/烟/火星/白汽粒子（+ 炊烟/波光）**（新 `wb_app/src/fx/particles.rs`）：5 类粒子纯函数 `particle_frame(tick, display_ms, cam, &WeatherView, &fire_cells, seed)`，颜色只用 `palette_rgb` 索引，画在世界层（受 V0-1 色偏影响）；雨只画雨区半径 6 格、`low` 档上限 128 条；炊烟 ≤16 缕、波光 ≤32 点；验收：雨前/后 diff >0.5% 且全在雨区、火区 R 通道上升、静止 60 s 有运动像素、双跑一致；不做暗角/萤火/落叶/飞鸟。
+   - **V0-6 去开发态 + 神力图标 + toast 移位/语义色 + 裸 token 可读化**（挂 `feat/v0-T8d-app-bridge` 的 `I18n`/`LocBundle`，衔接 `feat/v0-app-three`）：补 `content/lang/{zh_cn,en}.ron` 的 `pwr.title/subtitle/hint/close/none`、`tip.place.*` 或直接改静态表双语，清 19 行 `PENDING`；12 神力按钮用 `art_icon_power_*`（`atlas.json` 50 帧）+ 类别色条 + 悬停 `power.*.desc`，未实装置灰写「尚未开放」；toast 从顶部居中 `TOAST_Y0=30` 移出画面正中 + 左侧 2 px 语义色条（成功 `#6fc7aa` / 拒绝 `#ff3b30` / 事件 `#ffe9b4`）+ 可选图标，滑入/淡出只跑 `display_ms` 且 `MotionScale::Off` 关闭，同屏 3/30/60 tick/去重 50 tick/不拦点击不变；裸 token（`V0.1 FIRST SCREEN`/`FHE DEFAULT`/`ACH --`/`DET TILES`/`HH #`/`SET #`/`ENT`/`DC`）中文 UI 下改人话或收进 `F3` 调试层。
+   - **V0-7 首帧钩子 +「世界醒了」+ 加载页 + 主菜单静态真实背景**（`screens/mod.rs`/`app_shell.rs`/`tour.rs`，依赖 `feat/v0-app-three` + `feat/cjk-font-render`）：`IntroAnim { WorldAwake }` 0–0.4 s 暗→亮 + 0.2–1.4 s 镜头落到最近一户（任意输入立即结束、模拟照常）；居中「初火界 · 第 1 年 春」+ 左下 1 句提示条；世界名用 `初火界`（`content/onboarding.ron:30`/LocBundle）而非 `WORLD {seed}`；加载页分段刻度 + 中文阶段名（绑定 `step_index/17`）+ Esc；主菜单背景 = 自产真实渲染截图 640×360（先静态）；不新建 `fhe_first_frame` 脚本名。
+   - **V0-8 `compose_frame` 同源 + 窗口==截图 + `MotionScale` 基础设施**（`raster.rs`/`headless.rs:44`/`bevy_view` `main.rs`/`ui/mod.rs`）：见第 5 条；`MotionScale { Full, Soft, Off }` 为视图状态（`L` 键或设置项切换，持久化不进存档段/`world_hash`），默认 feature（无 bevy，D49）下 `cargo test -p wb_app` 可测；同批单测 `Off` 下 `shake_offset == (0,0)`、无粒子/无淡入。
+7. **V1 承接**（按 debate §4.4，V0/M9 关闭后 D48）：C-02 点光/自发光、C-16 事件卡（I-05 B-lite 入口）、C-19 水面 2–4 帧动画 + 树风摆、C-20 音效（V1-P10，≥6 SFX）、hit-stop（C-12b）、C-13 顶栏数字滚动/建筑闪金、C-14b 萤火/落叶/飞鸟、完整「一生故事」时间线 + 因果跳转 + 分享、英文编年史（`chron.*` 67 条 key 映射）、其余 11 种天气视觉、季节三层色偏、完整 ONB-01…12 教学（FHE-T13）、WGSL 单 pass 光照替换 CPU 后处理、toast/神力冷却环等打磨；不新增 V1-P 编号。
+8. **拒绝 R-1…R-12**（按 debate §4.5）：固定开场剧本；震屏 >2 RT px/持续抖动/色差/CRT；全屏 Bloom/体积雾/景深；非最近邻平滑；扩语言/未本地化特效文案；商业素材；表现层写模拟或影响 `world_hash`/预测环；V0 新渲染依赖（`bevy_light_2d`）；**R-9** `wb_app` 内 `default_name` 派生名；**R-10** juice 掩盖 P0/抢跑/写假事件假粒子；**R-11** 新增 `fhe_first_frame` 或第二套截图脚本名/把 `daynight` 脚本产物当基线；**R-12** V0 常态路径保留 f32 逐像素 `exp` 光照/全屏 `sin` 雨丝不做量化。
+
+### 四条硬边界（写入裁决）
+
+1. **先可玩、后魔法（顺序不可反）**：I-11 任何 V0 项不得抢在 `fix/life-births`、`feat/v0-T6b-powers`、`fix/content-balance-v0`、`feat/v0-T8d-app-bridge`、`fix/life-names`、`feat/v0-app-three` 的合入/接线之前作为新派发出；建议合并顺序：`v0-T6b-powers` → `fix/content-balance-v0` → `v0-T8d-app-bridge`（含 `fix/life-names`/`p07-entity-ext` 合入冲突解决）→ `v0-T4-chronicle-producers` → `feat/daynight-tint`（带 V0-1 修正）→ `feat/v0-app-three` → `feat/shots-baseline-v0`（重标 tick）→ `cjk-font-render` + `fix/life-births`；I-11 薄片以小 PR 挂靠。
+2. **窗口 == 截图（P0 前置）**：`compose_frame` 为唯一帧合成路径；`bevy_view` 窗口在 V0 内显示 `compose_frame` 结果或实现同一 `FrameFx`；窗口与 headless 同 seed/tick 截图一致（`fnv1a64` 或 MAD ≤2/255、差异像素 ≤0.5%）；未达成前「只在 headless 可见」的特效不计入 V0 验收。
+3. **单一相位、单一名字、单一模板、单一截图脚本（D46 精神）**：相位唯一 `wb_render::display_phase(tick)`（`daynight::phase_for_tick` 只是薄封装）；名字唯一 `wb_sim::life::names` 的 `Person.name`（文化随 UI 语言）；模板唯一 `wb_sim::chronicle::templates` + `SimChronicle` + `ChronicleView`（`ChronicleBridge`/`SimView` 必须调 `register_name`）；截图唯一 `--screenshot-script v0`（10 张规范基线；`daynight` 仅 V0-P05 诊断脚本、不进 `verify_v0` 基线）。
+4. **确定性红线 + 性能边界 + 观感双层验收**：juice 随机性一律 `hash(seed, id, index, salt)`；输入只读 `WorldView`/`EntityExtView`/`Receipt`/`Fact`/`ChronicleView`/`tick`/`display_ms`；`world_hash` 在「特效开/关 × MotionScale Full/Soft/Off × 音效 on/off」下逐字节一致；不占模拟 4 ms 单步预算，CPU 后处理总增量目标 ≤1.0 ms/帧@640×360 `[待实测]`，`quality` 降级只降视觉不改模拟；机械层验收（像素不等式 + 双跑哈希 + 无 PENDING/裸 key 断言）进 `verify_v0`，主观层（独立美术审校/走查）只作加分与重访信号、不进 M9 硬门。
+
+### 砍单与止损
+
+时间盒紧时按序从尾部砍：① 主菜单背景动效（留静态真实世界图）→ ② 加载页「创世小景」→ ③ 炊烟/波光（留雨区化 + 火/烟/火星/白汽）→ ④ toast 滑入/图标（留移位 + 色条）→ ⑤ 「查看全部」过滤跳转 → ⑥ 第二句引导。**永不砍**：V0-8（窗口==截图/`MotionScale`）、V0-1 的 HUD↔相位一致、V0-2 的「非法落点 0 粒子 0 微震 + 原因」、V0-3 的「NAME 非 `—` 且不双轨」、V0-4 的「无 `PERSON #`/裸 key」、确定性双跑与 `world_hash` 一致。若 M9 前 1 个 wave 仍无法合入 T6b/T8d/T4/daynight，只保留 V0-8 与 V0-1 两项基础修正，其余顺延 V0b/V1。
+
+### 回填与验收口径
+
+- **待回填清单**（本裁决只列清单，蓝图正文由后续回填任务改）：`V1_SCOPE_PLAN.md` §4.3 增补 I-11 行（V0 8 条、V1 项不新增 V1-P、拒绝 R-1…R-12）+ §4.2 注「不恢复任何 CUT 面」；`V0_PLAYABLE_SLICE.md` §5 / V0-P05/P07/P08/P09 / M9 出口注记；`GAME_DEV_REQUIREMENTS.md` §3 注记 + §6 NFR 注记（`MotionScale` 视图状态不进存档/`world_hash`、渲染增量 ≤1.0 ms 目标）+ §7.1；`FHE_ONBOARDING_SPEC.md` FHE-T03/05/07/08/11/12/19 注记（FHE-T19 落地为 `MotionScale`）；次要：`SHARED_CONTEXT.md`、`workspace/state/ideas.json`、`workspace/state/directives.csv`（D54 行）、`IDEAS_REGISTRY.md` 文首更新行。
+- **验收条目 AC-1…AC-5**（细则见 verdict §七）：AC-1 窗口==截图与同源 P0（`compose_frame` 共用；窗口 `fnv1a64` 一致或 MAD ≤2/255、差异像素 ≤0.5%；默认 feature 可测；`Off` 下 `shake_offset==(0,0)`）；AC-2 单一相位与 HUD↔画面一致（`world_clock` 只由 `display_phase` 派生；tick 0 读 07:12 或 08:00；`v0` 03/04 图重选 tick 重录；4 时段图满足像素不等式 + 双跑一致；LUT 或 ≤0.6 ms；雨区化）；AC-3 确定性红线（`world_hash` 在特效开/关 × MotionScale × 音效下逐字节一致；纯 `hash(seed,id,index,salt)`；`wb_sim`/`wb_world`/`wb_save` 不依赖 fx；非法落点 `world_hash` 不变；`IntroAnim` 不暂停模拟；`MotionScale`/特效状态不进存档）；AC-4 机械可读性断言与单一真源（`PENDING` 计数 0；12 神力按钮有图标/色块；`v0` 09 号图无 `PERSON #`/裸 key；NAME/REASON/TARGET 无 `—`、名字文化随语言、无 `default_name`；`template_text` 已删）；AC-5 性能、范围与不回归（`metrics.json`/`--soak` 帧时间写入 Wave Facts、不劣于合入前；`--audio-null` 哈希一致；不新增 V1-P/crate/新依赖/`SystemId`/8 阶段/存档段；试玩 10 问由新鲜上下文子进程实测于 `synthesis/qa/playtest-wave-N.md`，不伪造）。
+
+## Alternatives considered
+
+- **全盘采纳探索 Top 8（按原单新派 8 个任务）** — 最强理由：方向完整、每条都有落点/成本/验收，按 10 问预测可到 7.5–9/10。否定原因：wave1 实测 3.0/10 且 `AGILE_PLAY_PROTOCOL` §6.4 要求「≤4/10 停新功能派发」；18 条候选中约 11 条已在在飞分支部分/完整实现，重派会造成两套色偏/两套名字/两套模板/两套截图脚本；探索的 `default_name`、`ui/chronicle_text.rs`、`grade_rt` 与在飞实现正面冲突。
+- **驳回 I-11、V0 只做模拟与集成** — 最强理由：juice 掩盖不了「30 秒死光 / 点了没反应」，先把 P0 清完。否定原因：wave1 的 Q4/Q5 partial 与「看到 `CAST: V0-07 PENDING` 最想关掉」说明呈现欠账是真实存在的劝退源且边际成本低（多是在飞收口 + 3 个新薄片）；`V0_PLAYABLE_SLICE` §5「HUD 时段与画面一致」已是 V0 最低线，daynight-tint 不修反而违背它。
+- **保留探索的「表现层 `default_name` 派生名」并让 V1 再迁并** — 最强理由：零模拟改动、可立即落地（DR-2 原建议）。否定原因：`fix/life-names` 已在 `wb_sim::life::Person` 落了权威确定性名（不入 `state_hash`/存档、金值零变化、10 单测），再写派生名就是第二套真相、V1 迁并必换名（违反 D46）；且 seed 3271 默认落 `hearth_en` 出英文名与中文 UI 冲突——改为文化随 UI 语言。
+- **保留探索 `grade_rt` + `ui::day_phase`（新派）或把 `display_phase` 偏移改 0 以保 `world_clock(0)=00:00`** — 最强理由：前者不改在飞分支、后者不改 `ui/mod.rs` 单测。否定原因：前者与 `feat/daynight-tint` 已有的 `apply_scene_lighting`/7 张截图/5 个单测并存即第二套色偏；后者要整体重录 daynight 截图且首屏落在午夜（反 DR-3「首屏最亮」）——改为「一个相位、两只钟都从它派生」。
+- **V0 只做「Sprite.color 光照 + 窗口不显示 CPU 合成」，把 `compose_frame` 同源推到 V1** — 最强理由：不改 `bevy_view` 的 `main.rs` 自绘路径，改动面小。否定原因：D49 下窗口是唯一可玩入口；不先同源，雨丝/粒子/微震/色偏只在 `--screenshot` 可见，等于「给截图做戏，不是给玩家做游戏」（D40）；故 DR-4 升级为 V0 前置 P0。
+- **V0 直接上 `bevy_view` + WGSL 单 pass 光照 + 点光 + 音效** — 最强理由：一步到位达到 V1 画面目标。否定原因：D49 默认 feature 为空、新依赖/新 pass 需 `[CONTRACT-CHANGE]`；性能未实测（wave1 1024 debug 43 FPS）；窗口/无头分裂更严重；列 V1 / 拒绝 R-8。
+- **把 `shots-baseline-v0` 的 `daynight` 脚本与 `v0` 脚本都作为基线、`fhe_first_frame.png` 另起脚本** — 最强理由：探索六项专项评估按 `fhe_first_frame.png`/4 张时段图写验收。否定原因：`verify_v0` 阶段 E 只认 `v0` 脚本 10 张规范命名，多套脚本造成缺图 PENDING/假红（R-11）；统一用 `v0` 的 03/04 号图承担。
+
+## Consequences
+
+- **收益**：把 I-11 从「18 条新派」收窄为「3 合前修正 + 2 挂靠组装 + 3 新薄片」，避免与 daynight-tint/life-names/T4/T8d/shots-baseline-v0 双轨；HUD↔光照反相与「窗口看不到 juice」两个 P0 级口径 bug 被显式写进 V0-1/V0-8 并优先；DR-1…DR-4 有明确答复，后续子进程无需重新论证；V0 的 juice 验收以机械像素不等式 + 双跑哈希 + 无 PENDING/裸 key 断言为主，主观项只作加分，M9 体验门不被口味争论拖住；单一相位/名字/模板/截图脚本四个「唯一」把 D46 落到可检验的条款。
+- **代价与已知上限**：V0-8（窗口显示 CPU 合成纹理 + `compose_frame` 重构）是结构性改动，会碰到 `bevy_view` 的 `main.rs`（`Sprite` 路径）与 `headless.rs:44`，须在默认 feature（无 bevy，D49）与 `bevy_view` 两个构建下测试，对窗口性能/输入延迟的实测待做（`[待实测]`）；若合前评审不采纳，V0-1…V0-7 的「窗口玩家可见」会退化（窗口仅 `Sprite.color` 光照 + `MotionScale`，粒子/雨丝等 V1 WGSL pass）；「文化随语言」会让同一 seed 的姓名随界面语言切换，需在 `fix/life-names` 的 `culture_for_world` 上做小改并同步单测；英文界面编年史在 V0 仍显示中文模板（已知限制，V1 做 `chron.*` id↔key 映射）；`DISPLAY_PHASE_OFFSET` 取 0.30（07:12）或 1/3（08:00）由 V0-1 合前评审定；`daynight-tint` 的 `wb_sim::wx` 改动与 `fix/life-births`（`forage_*` 写入 `state_hash`）、T2 新金值有合并冲突面，合入顺序不能颠倒；性能数字全为 `[待实测]`；T8d 的 merge-base 落后 main 两条集成合并，合入时 `world_clock`/`app_shell.rs` 行号以合入时为准。
+- **重访信号**：wave 试玩 Q4/Q5 仍为 partial/no；任一截图基线整屏平移（震动/入场未等 `idle`）；`apply_scene_lighting`/粒子合入后 `metrics.json` 帧时间 >16.6 ms 或 `longrun` p99 再恶化；出现第二套相位/名字/模板/截图脚本；`bevy_view` 窗口与 headless 截图不一致；T8d/T4 合入后观察器 NAME 或编年史名字退回 `—`/`人物#`；任何把 `MotionScale`/特效状态写进 `world_hash`/存档的提案；美术审校把「像游戏」当硬门否决可机械验证的 V0 项；任何把 `default_name` 或表现层派生名重新引入 `wb_app` 的提案。
+- **止损**：若合并列车在 M9 前 1 个 wave 仍无法合入 T6b/T8d/T4/daynight，V0-2/V0-4/V0-3 停止新写代码，只保留 V0-8/V0-1 两项基础修正，其余顺延 V0b/V1；时间盒紧时按上文砍单顺序从尾部砍，永不砍清单不动。
+
+## Verification
+
+- 裁决文件 `synthesis/ideas/I-11-first-minute-magic/verdict.md`（D54，2026-12-21，`adopted_partial`）已落盘；`synthesis/ideas/IDEAS_REGISTRY.md` I-11 行状态 `exploring` → `adopted_partial`，含 verdict 路径与日期（2026-12-21），文首更新行同步注明。
+- 前置记录：[探索基线笔记](../feature/2026-12-21-first-minute-magic.md)、[辩论裁判笔记](../process/2026-12-21-first-minute-magic-debate.md)、`exploration.md`、`debate.md` 同目录在位。
+- 本笔记通过 `write-notes-like-deepseek` 校验（`AGENT_NOTE_ROOT=synthesis/ideas/I-11-first-minute-magic/notes`）：`verify-agent-note-tree.ts` 与 `verify-agent-note-format.ts` 均输出 ok。
+- 后续可执行验证以 verdict §七 AC-1…AC-5 为准：同 seed/tick 窗口 vs headless 截图 `fnv1a64` 一致（或 MAD ≤2/255、差异像素 ≤0.5%）；`v0` 脚本 4 时段图 + 双跑一致；tick 0 的 HUD 读 07:12（或 08:00）；`grep -c PENDING` 为 0；`v0` 09 号图无 `PERSON #`/裸 key；观察器 NAME/REASON/TARGET 无 `—`；`--soak`/`metrics.json` 帧时间对比写入 Wave Facts；`synthesis/qa/playtest-wave-N.md` 实测 10 问（不伪造）。
+- 本次未做 / 边界：未 git commit；未改 `workspace/state/ideas.json`、`workspace/state/directives.csv`、蓝图正文（列为「待回填」）；未改任何在飞分支与代码。

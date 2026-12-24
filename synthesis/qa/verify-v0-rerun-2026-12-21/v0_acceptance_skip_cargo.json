@@ -1,0 +1,1442 @@
+{
+  "schema": "wb_v0_acceptance/v1",
+  "summary_schema": "wb_v0_acceptance_summary/v1",
+  "generated_at": "2026-12-20T23:04:40.839Z",
+  "overall": "FAIL",
+  "exit_code": 1,
+  "complete": false,
+  "duration_ms": 659131,
+  "git": {
+    "available": true,
+    "head": "6ce60fb3c865d9babf50c61ed2009653282a041d",
+    "branch": "HEAD",
+    "common_dir": "E:/新worldbox项目调查/game/.git",
+    "dirty_files": 0
+  },
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.11.1",
+    "cpus": 20
+  },
+  "root": "E:/新worldbox项目调查/game-worktrees/verify-rerun",
+  "target_dir": "E:/rust/target-verify-rerun",
+  "out_dir": "E:/新worldbox项目调查/tmp/recovery/verify-rerun-out",
+  "options": {
+    "quick": false,
+    "skip_cargo": true,
+    "ticks": 240,
+    "seed": 3271,
+    "size": 1024,
+    "soak_seconds": 600,
+    "soak_ticks": 2000,
+    "soak_size": 512,
+    "timeout_sec": null,
+    "capture_dir": null,
+    "out_dir": "E:/新worldbox项目调查/tmp/recovery/verify-rerun-out",
+    "target_dir": "E:\\rust\\target-verify-rerun"
+  },
+  "capabilities": {
+    "source": "runtime+static",
+    "runtime_probed": true,
+    "runtime_drivers": [
+      "toy",
+      "sim",
+      "real"
+    ],
+    "runtime_subcommands": [
+      "scenario",
+      "bench",
+      "gen-progress",
+      "longrun",
+      "soak",
+      "validate-content",
+      "list",
+      "version",
+      "help"
+    ],
+    "has_real_driver": true,
+    "has_v0_scenario": true,
+    "has_first_minute": true,
+    "can_run_scenario": true,
+    "scenario_runner_wired": false,
+    "builtin_scenarios": false,
+    "has_longrun": true,
+    "headless_flags": {
+      "driver": true,
+      "save": false,
+      "load": false,
+      "dual": true,
+      "scenario_file": true,
+      "json": true
+    },
+    "app_flags": {
+      "screenshot": true,
+      "screenshot_script": true,
+      "screenshot_scripts": [
+        "hud",
+        "screens",
+        "daynight",
+        "v0"
+      ],
+      "shot_sets": [
+        "first",
+        "v0_10"
+      ],
+      "soak": true,
+      "play": false,
+      "auto_start": false,
+      "seed": true,
+      "size": true,
+      "metrics": true,
+      "out": true,
+      "screenshot_dir": true,
+      "headless": true,
+      "shot_set": true,
+      "screen": true,
+      "ticks": true,
+      "frames": true,
+      "save_path": true,
+      "can_capture_matrix": true
+    },
+    "app_bevy_view_feature": true,
+    "binaries": {
+      "headless": "E:/rust/target-verify-rerun/release/wb_headless.exe",
+      "app": "E:/rust/target-verify-rerun/release/wb_app.exe"
+    }
+  },
+  "stages": [
+    {
+      "id": "A",
+      "key": "gates",
+      "title": "阶段 A · 门禁（cargo fmt / clippy / test）",
+      "checks": [
+        {
+          "id": "A.clippy",
+          "title": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        },
+        {
+          "id": "A.fmt",
+          "title": "cargo fmt --all -- --check",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        },
+        {
+          "id": "A.test",
+          "title": "cargo test --workspace --locked",
+          "status": "SKIP",
+          "duration_ms": 0,
+          "message": "--skip-cargo：已跳过 cargo 门禁（阶段 A）",
+          "skip_reason": "--skip-cargo：已跳过 cargo 门禁（阶段 A）"
+        }
+      ],
+      "duration_ms": 1,
+      "status": "SKIP"
+    },
+    {
+      "id": "B",
+      "key": "headless",
+      "title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "checks": [
+        {
+          "id": "B.capability",
+          "title": "检测 real/sim driver + v0_slice 场景",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "real/sim driver 与 v0_slice 场景可用（检测来源：runtime+static），但 scenario CLI 仍为 legacy runner（V0-08 未接线：扩展断言未求值 → B 判 PENDING）",
+          "details": {
+            "drivers": [
+              "toy",
+              "sim",
+              "real"
+            ],
+            "scenario_file": "crates/wb_headless/scenarios/v0_slice.ron",
+            "scenario_runner_wired": false,
+            "builtin_scenarios": false,
+            "flags": {
+              "driver": true,
+              "save": false,
+              "load": false,
+              "dual": true,
+              "scenario_file": true,
+              "json": true
+            }
+          }
+        },
+        {
+          "id": "B.first_minute",
+          "title": "wb_headless scenario first-minute（最小首分钟）",
+          "status": "PENDING",
+          "duration_ms": 5499,
+          "message": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+          "pending": {
+            "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+          },
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe scenario first-minute --scenario-file crates/wb_headless/scenarios/first-minute.ron --driver sim --seed 3271 --size 512 --ticks 120 --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/first_minute --json",
+          "exit_code": 0,
+          "log": "logs/headless_first_minute.log",
+          "details": {
+            "artifacts": {
+              "found": {
+                "metrics.json": 9577,
+                "trace.jsonl": 107584,
+                "events.jsonl": 113113,
+                "asserts.txt": 2668,
+                "manifest.json": 1966
+              },
+              "missing": [],
+              "screenshots_found": 0,
+              "screenshots": []
+            },
+            "out_dir": "../../tmp/recovery/verify-rerun-out/headless/first_minute",
+            "log": "logs/headless_first_minute.log",
+            "exit_code": 0,
+            "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe scenario first-minute --scenario-file crates/wb_headless/scenarios/first-minute.ron --driver sim --seed 3271 --size 512 --ticks 120 --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/first_minute --json",
+            "missing_fields": [],
+            "assertions": {
+              "total": 13,
+              "pass": 13,
+              "fail": [],
+              "pending": [],
+              "pass_ids": [
+                "no_error",
+                "tick_reached",
+                "state_hash_changed",
+                "events_non_empty",
+                "tick_milestones",
+                "dual_deterministic",
+                "artifacts_metrics",
+                "artifacts_trace",
+                "artifacts_manifest",
+                "bootstrap_population",
+                "powers_used",
+                "powers_not_refused",
+                "save_load_roundtrip"
+              ]
+            },
+            "metrics_summary": {
+              "scenario": "first-minute",
+              "driver": "sim",
+              "status": "pass",
+              "hash": "0x4c05532461850d52",
+              "seed": 3271,
+              "ticks": 120,
+              "map": "512:Watershed",
+              "elapsed_ms": 4585.8611,
+              "suite": null
+            },
+            "legacy": {
+              "legacy": true,
+              "reasons": [
+                "能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）"
+              ],
+              "counts": {
+                "total": 13,
+                "not_evaluated": 0,
+                "pending_requirements": 0,
+                "legacy_detail": 0
+              }
+            }
+          },
+          "stderr_tail": ""
+        },
+        {
+          "id": "B.scenario_run",
+          "title": "wb_headless scenario v0_slice（driver sim / seed 3271 / 1024² / 240 tick）",
+          "status": "PENDING",
+          "duration_ms": 14352,
+          "message": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=19, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+          "pending": {
+            "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=19, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+          },
+          "details": {
+            "artifacts": {
+              "found": {
+                "metrics.json": 11926,
+                "trace.jsonl": 240072,
+                "events.jsonl": 247956,
+                "asserts.txt": 3660,
+                "manifest.json": 2048
+              },
+              "missing": [],
+              "screenshots_found": 0,
+              "screenshots": []
+            },
+            "out_dir": "../../tmp/recovery/verify-rerun-out/headless/run1",
+            "log": "logs/headless_run1.log",
+            "exit_code": 0,
+            "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1 --json",
+            "missing_fields": [],
+            "assertions": {
+              "total": 19,
+              "pass": 19,
+              "fail": [],
+              "pending": [],
+              "pass_ids": [
+                "no_error",
+                "tick_reached",
+                "state_hash_changed",
+                "tick_milestones",
+                "artifacts_metrics",
+                "artifacts_trace",
+                "artifacts_events",
+                "artifacts_asserts",
+                "artifacts_manifest",
+                "dual_deterministic",
+                "bootstrap_population",
+                "births_observed",
+                "deaths_observed",
+                "powers_used",
+                "powers_refused",
+                "world_hash_cadence",
+                "world_hash_count_metric",
+                "save_load_roundtrip",
+                "save_file_written"
+              ]
+            },
+            "metrics_summary": {
+              "scenario": "v0_slice",
+              "driver": "sim",
+              "status": "pass",
+              "hash": "0x7bbc75138b2e4c94",
+              "seed": 3271,
+              "ticks": 240,
+              "map": "1024:Watershed",
+              "elapsed_ms": 14070.626,
+              "suite": null
+            },
+            "legacy": {
+              "legacy": true,
+              "reasons": [
+                "能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）"
+              ],
+              "counts": {
+                "total": 19,
+                "not_evaluated": 0,
+                "pending_requirements": 0,
+                "legacy_detail": 0
+              }
+            }
+          },
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1 --json",
+          "exit_code": 0,
+          "log": "logs/headless_run1.log",
+          "stdout_tail": "    \"pending\": 0,\n    \"total\": 19\n  },\n  \"timings\": {\n    \"gen_ms\": 1627.8096,\n    \"gen_ms_dual\": 1576.7575,\n    \"gen_ms_reference\": 1736.0677,\n    \"loop_ms\": 2947.9915,\n    \"tick_us_p50\": 62.1,\n    \"tick_us_p95\": 2312.7,\n    \"total_ms\": 14070.626\n  },\n  \"save_load\": {\n    \"equal\": true,\n    \"detail\": \"save_written=true save_loaded=true save_error=false load_error=false mode=session_driver; save_load final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; continuous final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; equal=true\",\n    \"mode\": \"session_driver\"\n  },\n  \"pending_assertions\": []\n}\n",
+          "stderr_tail": ""
+        }
+      ],
+      "duration_ms": 19870,
+      "status": "PENDING"
+    },
+    {
+      "id": "C",
+      "key": "determinism",
+      "title": "阶段 C · 双跑确定性（双跑 hash + 存读续跑 hash）",
+      "checks": [
+        {
+          "id": "C.dual_run",
+          "title": "同 seed 双跑 metrics/trace hash 一致（V0-P16）",
+          "status": "FAIL",
+          "duration_ms": 19691,
+          "message": "双跑不一致：sha256(events.jsonl)(98ff999aed213563 ≠ 92bcd4d262ead338)",
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe scenario v0_slice --scenario-file crates/wb_headless/scenarios/v0_slice.ron --driver sim --seed 3271 --size 1024 --ticks 240 --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run2 --json",
+          "exit_code": 0,
+          "log": "logs/headless_run2.log",
+          "details": {
+            "compared": [
+              "hash",
+              "hash_raw"
+            ],
+            "mismatches": [
+              {
+                "key": "sha256(events.jsonl)",
+                "a": "98ff999aed213563",
+                "b": "92bcd4d262ead338"
+              }
+            ],
+            "trace_sha256": {
+              "run1": "0785ca301a65b64a",
+              "run2": "0785ca301a65b64a"
+            },
+            "events_sha256": {
+              "run1": "98ff999aed213563",
+              "run2": "92bcd4d262ead338"
+            },
+            "run2_out_dir": "../../tmp/recovery/verify-rerun-out/headless/run2",
+            "legacy_runner": true
+          }
+        },
+        {
+          "id": "C.save_resume_hash",
+          "title": "save@N + load 续跑 hash 与连续跑一致（DA-06 机械核对）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+          "pending": {
+            "reason": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+            "dependencies": [
+              "V0-03 会话存档往返（SimSession 真实段）",
+              "V0-08 real_scenario Save@N/Load@N 命令 + CLI --save/--load（可选）",
+              "V0-02 SimSession"
+            ],
+            "hint": "合并 V0-08 后：scenario v0_slice --driver sim 自带 Save@120/Load@121 并断言 save_load_roundtrip；若 CLI 后续提供 --save/--load 将自动执行分阶段对比"
+          }
+        }
+      ],
+      "duration_ms": 19709,
+      "status": "FAIL"
+    },
+    {
+      "id": "D",
+      "key": "da06",
+      "title": "阶段 D · DA-06 存读档往返",
+      "checks": [
+        {
+          "id": "D.da06_assertion",
+          "title": "DA-06：save@N → load → 续跑与连续跑 world_hash 一致（场景断言）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "DA-06 断言通过：save_load_roundtrip, save_file_written（expected == actual）",
+          "details": {
+            "assertions": [
+              {
+                "id": "save_load_roundtrip",
+                "kind": "save_load_hash_eq",
+                "status": "pass",
+                "expected": "save/load run matches continuous run",
+                "actual": "identical",
+                "detail": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12） | save@T → load → resume vs uninterrupted run: world_hash/tick equal [save_written=true save_loaded=true save_error=false load_error=false mode=session_driver; save_load final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; continuous final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; equal=true] (driver=real)",
+                "requires_driver": null,
+                "requires": []
+              },
+              {
+                "id": "save_file_written",
+                "kind": "file_exists",
+                "status": "pass",
+                "expected": "save/v0_slice_120.wbs",
+                "actual": "present",
+                "detail": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\save/v0_slice_120.wbs` (driver=real)",
+                "requires_driver": null,
+                "requires": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "D.preserved_state",
+          "title": "V0-P12：读档后人物/地形改动/神力冷却/事件日志仍在",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "population=35、events=905 且 DA-06 断言通过",
+          "details": {
+            "population": 35,
+            "events": 905
+          }
+        },
+        {
+          "id": "D.save_artifact",
+          "title": "存档产物校验（WBSV magic / 非空 / ≤8 MiB）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "3 个存档产物通过（../../tmp/recovery/verify-rerun-out/headless/first_minute/save/first-minute_60.wbs 2206658 B, ../../tmp/recovery/verify-rerun-out/headless/run1/save/v0_slice_120.wbs 5739189 B, ../../tmp/recovery/verify-rerun-out/headless/run2/save/v0_slice_120.wbs 5739189 B）",
+          "details": {
+            "artifacts": [
+              {
+                "path": "../../tmp/recovery/verify-rerun-out/headless/first_minute/save/first-minute_60.wbs",
+                "bytes": 2206658,
+                "magic": "WBSV",
+                "issues": [],
+                "status": "PASS"
+              },
+              {
+                "path": "../../tmp/recovery/verify-rerun-out/headless/run1/save/v0_slice_120.wbs",
+                "bytes": 5739189,
+                "magic": "WBSV",
+                "issues": [],
+                "status": "PASS"
+              },
+              {
+                "path": "../../tmp/recovery/verify-rerun-out/headless/run2/save/v0_slice_120.wbs",
+                "bytes": 5739189,
+                "magic": "WBSV",
+                "issues": [],
+                "status": "PASS"
+              }
+            ],
+            "limit_bytes": 8388608
+          }
+        }
+      ],
+      "duration_ms": 193,
+      "status": "PASS"
+    },
+    {
+      "id": "E",
+      "key": "screenshots",
+      "title": "阶段 E · 截图基线（tests/screenshots/v0）",
+      "checks": [
+        {
+          "id": "E.baseline_validation",
+          "title": "基线 PNG 校验（尺寸/非空/颜色方差）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "10 张基线全部通过（1280x720、≥10240 B、非纯色；来源 tests/screenshots/v0）",
+          "details": {
+            "images": [
+              {
+                "file": "01_main_menu.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 17,
+                  "mean_luma": 38.92,
+                  "luma_stddev": 32.27,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "02_new_world.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 14,
+                  "mean_luma": 41.73,
+                  "luma_stddev": 35.73,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "03_world_near_day.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 621,
+                  "mean_luma": 136.18,
+                  "luma_stddev": 46.28,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "04_world_near_night.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 614,
+                  "mean_luma": 135.9,
+                  "luma_stddev": 46.19,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "05_world_mid.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 663,
+                  "mean_luma": 135.35,
+                  "luma_stddev": 45.87,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "06_world_far.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 1015,
+                  "mean_luma": 72.65,
+                  "luma_stddev": 59.64,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "07_power_effect.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 643,
+                  "mean_luma": 133.96,
+                  "luma_stddev": 47.6,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "08_observer_panel.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 95,
+                  "mean_luma": 110.59,
+                  "luma_stddev": 58.37,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "09_chronicle_panel.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 116,
+                  "mean_luma": 101.77,
+                  "luma_stddev": 60.59,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              },
+              {
+                "file": "10_save_load_panel.png",
+                "status": "PASS",
+                "issues": [],
+                "stats": {
+                  "width": 1280,
+                  "height": 720,
+                  "bit_depth": 8,
+                  "color_type": 6,
+                  "bytes": 3687468,
+                  "pixels": 921600,
+                  "unique_colors": 105,
+                  "mean_luma": 108.79,
+                  "luma_stddev": 58.31,
+                  "opaque_ratio": 1,
+                  "transparent_ratio": 0,
+                  "semi_alpha_ratio": 0
+                }
+              }
+            ],
+            "source": "tests/screenshots/v0"
+          }
+        },
+        {
+          "id": "E.baselines_present",
+          "title": "V0 截图基线存在（tests/screenshots/v0/*.png ≥8）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "10 张基线齐全（期望 10 张）",
+          "details": {
+            "count": 10,
+            "files": [
+              "01_main_menu.png",
+              "02_new_world.png",
+              "03_world_near_day.png",
+              "04_world_near_night.png",
+              "05_world_mid.png",
+              "06_world_far.png",
+              "07_power_effect.png",
+              "08_observer_panel.png",
+              "09_chronicle_panel.png",
+              "10_save_load_panel.png"
+            ],
+            "expected": [
+              "01_main_menu.png",
+              "02_new_world.png",
+              "03_world_near_day.png",
+              "04_world_near_night.png",
+              "05_world_mid.png",
+              "06_world_far.png",
+              "07_power_effect.png",
+              "08_observer_panel.png",
+              "09_chronicle_panel.png",
+              "10_save_load_panel.png"
+            ],
+            "missing_expected": [],
+            "legacy_i5_screenshot": false
+          }
+        },
+        {
+          "id": "E.capture_compare",
+          "title": "当前截图与基线对比（像素容差/artqa 关联）",
+          "status": "FAIL",
+          "duration_ms": 5356,
+          "message": "10 张截图超出容差：01_main_menu.png(超出容差（max_channel_diff=247, changed=3.213%, MAD=3.78；阈值 ≤2 / ≤0.5% / ≤2）) | 02_new_world.png(超出容差（max_channel_diff=247, changed=1.863%, MAD=2.4515；阈值 ≤2 / ≤0.5% / ≤2）) | 03_world_near_day.png(超出容差（max_channel_diff=241, changed=94.345%, MAD=69.1188；阈值 ≤2 / ≤0.5% / ≤2）) | 04_world_near_night.png(超出容差（max_channel_diff=239, changed=94.281%, MAD=33.0036；阈值 ≤2 / ≤0.5% / ≤2）) | 05_world_mid.png(超出容差（max_channel_diff=241, changed=94.351%, MAD=33.0724；阈值 ≤2 / ≤0.5% / ≤2）) | 06_world_far.png(超出容差（max_channel_diff=242, changed=94.185%, MAD=16.8458；阈值 ≤2 / ≤0.5% / ≤2）) | 07_power_effect.png(超出容差（max_channel_diff=236, changed=93.898%, MAD=29.1865；阈值 ≤2 / ≤0.5% / ≤2）) | 08_observer_panel.png(超出容差（max_channel_diff=236, changed=93.835%, MAD=27.3039；阈值 ≤2 / ≤0.5% / ≤2）) | 09_chronicle_panel.png(超出容差（max_channel_diff=236, changed=95.039%, MAD=27.0491；阈值 ≤2 / ≤0.5% / ≤2）) | 10_save_load_panel.png(超出容差（max_channel_diff=237, changed=95.092%, MAD=24.0549；阈值 ≤2 / ≤0.5% / ≤2）)",
+          "details": {
+            "baseline_dir": "tests/screenshots/v0",
+            "capture_dir": "../../tmp/recovery/verify-rerun-out/screenshots/current",
+            "images": [
+              {
+                "file": "01_main_menu.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=247, changed=3.213%, MAD=3.78；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 29608,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.032127,
+                  "max_channel_diff": 247,
+                  "mean_abs_diff": 3.78,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "02_new_world.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=247, changed=1.863%, MAD=2.4515；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 17168,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.018628,
+                  "max_channel_diff": 247,
+                  "mean_abs_diff": 2.4515,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "03_world_near_day.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=241, changed=94.345%, MAD=69.1188；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 869480,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.943446,
+                  "max_channel_diff": 241,
+                  "mean_abs_diff": 69.1188,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "04_world_near_night.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=239, changed=94.281%, MAD=33.0036；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 868892,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.942808,
+                  "max_channel_diff": 239,
+                  "mean_abs_diff": 33.0036,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "05_world_mid.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=241, changed=94.351%, MAD=33.0724；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 869540,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.943511,
+                  "max_channel_diff": 241,
+                  "mean_abs_diff": 33.0724,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "06_world_far.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=242, changed=94.185%, MAD=16.8458；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 868008,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.941849,
+                  "max_channel_diff": 242,
+                  "mean_abs_diff": 16.8458,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "07_power_effect.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=236, changed=93.898%, MAD=29.1865；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 865360,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.938976,
+                  "max_channel_diff": 236,
+                  "mean_abs_diff": 29.1865,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "08_observer_panel.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=236, changed=93.835%, MAD=27.3039；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 864780,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.938346,
+                  "max_channel_diff": 236,
+                  "mean_abs_diff": 27.3039,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "09_chronicle_panel.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=236, changed=95.039%, MAD=27.0491；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 875880,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.950391,
+                  "max_channel_diff": 236,
+                  "mean_abs_diff": 27.0491,
+                  "exact_equal": false
+                }
+              },
+              {
+                "file": "10_save_load_panel.png",
+                "status": "FAIL",
+                "reason": "超出容差（max_channel_diff=237, changed=95.092%, MAD=24.0549；阈值 ≤2 / ≤0.5% / ≤2）",
+                "diff": {
+                  "dimensions_match": true,
+                  "width": 1280,
+                  "height": 720,
+                  "changed_pixels": 876372,
+                  "total_pixels": 921600,
+                  "changed_ratio": 0.950924,
+                  "max_channel_diff": 237,
+                  "mean_abs_diff": 24.0549,
+                  "exact_equal": false
+                }
+              }
+            ],
+            "capture_mode": "--screenshot-script v0 --screenshot-dir",
+            "capture_plan": {
+              "mode": "screenshot-script",
+              "script": "v0",
+              "shot_set": null,
+              "out_flag": "--screenshot-dir",
+              "headless": true,
+              "tentative": false,
+              "available_scripts": [
+                "hud",
+                "screens",
+                "daynight",
+                "v0"
+              ],
+              "available_shot_sets": [
+                "first",
+                "v0_10"
+              ],
+              "reason": "wb_app 支持 --screenshot-script v0（可选值 [hud|screens|daynight|v0]；输出 --screenshot-dir）"
+            },
+            "final_plan": {
+              "mode": "screenshot-script",
+              "script": "v0",
+              "shot_set": null,
+              "out_flag": "--screenshot-dir",
+              "headless": true,
+              "tentative": false,
+              "available_scripts": [
+                "hud",
+                "screens",
+                "daynight",
+                "v0"
+              ],
+              "available_shot_sets": [
+                "first",
+                "v0_10"
+              ],
+              "reason": "wb_app 支持 --screenshot-script v0（可选值 [hud|screens|daynight|v0]；输出 --screenshot-dir）"
+            },
+            "baseline_source": "tests/screenshots/v0"
+          },
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_app.exe --screenshot-script v0 --screenshot-dir E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/screenshots/current --seed 3271 --size 1024",
+          "exit_code": 0,
+          "log": "logs/screenshots_capture.log"
+        }
+      ],
+      "duration_ms": 8848,
+      "status": "FAIL"
+    },
+    {
+      "id": "F",
+      "key": "soak",
+      "title": "阶段 F · soak 稳定性（wb_app --soak）",
+      "checks": [
+        {
+          "id": "F.app_soak",
+          "title": "wb_app --soak 10 分钟稳定性（V0-P14 / V0-P15 app 侧 FPS/RSS）",
+          "status": "FAIL",
+          "duration_ms": 606622,
+          "message": "超阈值：模拟单步 P95=18.6117（超预算（> 4 ms））；内存增长=144.328（内存持续增长 144.328 MiB（> 128））",
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_app.exe --soak 600 --metrics E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/soak/soak_metrics.json --seed 3271 --size 1024",
+          "exit_code": 0,
+          "log": "logs/soak.log",
+          "stdout_tail": "wb_app(soak): wall_ms=600006.2 frames=36516 ticks=6086/6000 fps_p50=55.52 fps_p95=96.46 frame_ms_p95=33.287 step_ms_p50=6.7966 step_ms_p95=18.6117 step_ms_p99=34.7291 step_ms_max=105.7438 peak_rss_mib=228.6 rss_growth_mib=144.33 panic_count=0 errors=0 state_hash=f76d6fbb603df2e4 verdict=FAIL\n",
+          "stderr_tail": "",
+          "details": {
+            "soak_seconds": 600,
+            "metrics_file": "../../tmp/recovery/verify-rerun-out/soak/soak_metrics.json",
+            "checks": [
+              {
+                "id": "panic_count",
+                "label": "panic 计数",
+                "value": 0,
+                "limit": 0,
+                "status": "PASS",
+                "note": "0 次 panic"
+              },
+              {
+                "id": "fps_p95",
+                "label": "FPS P95（1×）",
+                "value": 96.46,
+                "limit": 60,
+                "status": "PASS",
+                "note": "≥ 60"
+              },
+              {
+                "id": "step_p95_ms",
+                "label": "模拟单步 P95",
+                "value": 18.6117,
+                "limit": 4,
+                "status": "FAIL",
+                "note": "超预算（> 4 ms）"
+              },
+              {
+                "id": "peak_rss_mib",
+                "label": "峰值 RSS",
+                "value": 228.625,
+                "limit": 512,
+                "status": "PASS",
+                "note": "在预算内（≤ 512 MiB）"
+              },
+              {
+                "id": "rss_growth_mib",
+                "label": "内存增长",
+                "value": 144.328,
+                "limit": 128,
+                "status": "FAIL",
+                "note": "内存持续增长 144.328 MiB（> 128）"
+              }
+            ],
+            "raw_metrics": {
+              "schema_version": 1,
+              "kind": "app_soak_report",
+              "tool": "wb_app --soak",
+              "backend": "headless-soak",
+              "driver": "app-session",
+              "command_line": "E:\\rust\\target-verify-rerun\\release\\wb_app.exe --soak 600 --metrics E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/soak/soak_metrics.json --seed 3271 --size 1024",
+              "timestamp_unix_ms": 1797807275258,
+              "seed": 3271,
+              "size": 1024,
+              "style": "WATERSHED",
+              "soak_seconds_requested": 600,
+              "wall_ms": 600006.208,
+              "fixed_frame_dt_ms": 16.6667,
+              "frames": 36516,
+              "ticks_requested": 6000,
+              "ticks_completed": 6086,
+              "ticks": 6086,
+              "tick": 6086,
+              "ticks_per_sec": 10.143,
+              "fps_window_secs": 1,
+              "fps": {
+                "p50": 55.52,
+                "p95": 96.46,
+                "p99": 102.84,
+                "max": 108.75,
+                "mean": 60.93,
+                "min": 16.68,
+                "samples": 594
+              },
+              "fps_p95": 96.46,
+              "fps_p50": 55.52,
+              "fps_avg": 60.93,
+              "frame_ms": {
+                "p50": 14.0809,
+                "p95": 33.2875,
+                "p99": 50.7487,
+                "max": 128.8194,
+                "mean": 16.4291,
+                "min": 7.0836,
+                "samples": 36516
+              },
+              "step_ms": {
+                "p50": 6.7966,
+                "p95": 18.6117,
+                "p99": 34.7291,
+                "max": 105.7438,
+                "mean": 7.9191,
+                "min": 0.2438,
+                "samples": 6086
+              },
+              "step_p95_ms": 18.6117,
+              "tick_debt": {
+                "regular_budget_ms": 4,
+                "over_budget_ticks": 4783,
+                "total_debt_ms": 27970.8694,
+                "max_debt_ms": 101.7438,
+                "max_debt_tick": 400
+              },
+              "panic_count": 0,
+              "panics": 0,
+              "errors": 0,
+              "last_error": null,
+              "world_ran": true,
+              "rss_supported": true,
+              "rss_source": "tasklist /FI \"PID eq 75792\" Mem Usage (KiB)",
+              "rss_samples": 306,
+              "rss_bytes_start": 88391680,
+              "rss_bytes_end": 239730688,
+              "rss_bytes_peak": 239730688,
+              "rss_mb_start": 84.297,
+              "rss_mb_end": 228.625,
+              "rss_mb_peak": 228.625,
+              "peak_rss_mib": 228.625,
+              "rss_growth_mib": 144.328,
+              "memory_growth_mib": 144.328,
+              "mem_growth_proxy": {
+                "world_mem_bytes_start": 16952240,
+                "world_mem_bytes_end": 125869056,
+                "world_mem_delta_bytes": 108916816,
+                "rss_delta_bytes": 151339008,
+                "rss_delta_mb": 144.328,
+                "leak_suspected": true
+              },
+              "state_hash": "f76d6fbb603df2e4",
+              "final_state_hash": "0xf76d6fbb603df2e4",
+              "world_hash": "30067415409668c04cc5c78d970cff61ddf631f4672680a62ca74e1bb02f8ea4",
+              "content_hash": "30067415409668c04cc5c78d970cff61ddf631f4672680a62ca74e1bb02f8ea4",
+              "live_entities_start": 54,
+              "live_entities_end": 56,
+              "population": 56,
+              "settlements": 4,
+              "story_events": 425310,
+              "instances": 1029,
+              "draw_calls": 3,
+              "gen_ms": 1648.848,
+              "load_ms": 1845.177,
+              "budget": {
+                "regular_ms": 4,
+                "peak_ms": 8,
+                "rss_limit_mib": 512,
+                "fps_p95": 60
+              },
+              "gate_eligible": true,
+              "gate_status": "ELIGIBLE",
+              "verdict": {
+                "verdict": "FAIL",
+                "reasons": [
+                  "step_ms p95 18.6117 ms > 预算 4.0 ms",
+                  "rss_growth_mib 144.328 > 128 MiB"
+                ]
+              },
+              "dual": null,
+              "notes": [
+                "fixed-step headless soak: frame dt=16.666667 ms (60 Hz), sim clock 10 Hz × 1× via TickClock; simulation stepping does not read wall clock",
+                "fps sampled per 1s window (frames / wall seconds); uncapped headless loop (no vsync/sleep), each frame = sim advance + UI ViewModel + UI raster on state change + world scene rebuild on tick change + CPU 640x360 raster render",
+                "rss sampled before the loop (start) and by a background thread every ~1000 ms (not on the frame loop)",
+                "step_ms sampled from GameSession::step_tick self-timing (last_tick_ms) on frames that advanced a tick",
+                "world_hash = wb_world content_hash (32B hex); state_hash/final_state_hash = wb_sim SimSession::snapshot_state_hash().world_hash first 8 bytes LE (WB-SIM-WORLD-v1; terrain+all system state hashes)"
+              ]
+            }
+          }
+        },
+        {
+          "id": "F.longrun",
+          "title": "wb_headless longrun 长跑门禁（V0-18 / V0-P15）",
+          "status": "WARN",
+          "duration_ms": 2343,
+          "message": "longrun WARN（gate_eligible=true, driver=sim, P95=0.689ms, P99=2.0122ms）：step_ms p99 2.0122 ms > regular target 2.0000 ms (within peak 4.0000 ms)",
+          "command": "E:\\rust\\target-verify-rerun\\release\\wb_headless.exe longrun --seed 3271 --size 512 --ticks 2000 --driver auto --out E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/soak/longrun --json",
+          "exit_code": 0,
+          "log": "logs/soak_longrun.log",
+          "stdout_tail": "  },\n  \"git_sha\": \"0000000000000000000000000000000000000000\",\n  \"notes\": [\n    \"driver=sim: RealDriver over wb_sim::session::SimSession (full kernel; world_stepped=true)\",\n    \"gate_eligible=true gate_status=ELIGIBLE (only sim driver + real gen + ticks>0 + no panics/errors is gate eligible)\",\n    \"events_total counts driver StepReport.events (toy: synthetic TickMilestone; sim: kernel trace/receipt/milestone events), not the full world event stream\",\n    \"rss N/A on this platform: rss_supported=false (unsupported-platform (non-Linux: no /proc; no winapi/sysinfo dependency))\",\n    \"budget: TIER-01 regular_ms=2.00 (P95 target / tick-debt threshold), peak_ms=4.00 (P99 limit); source=R0 C-04/TIER-01 + GATE-09 (PERF_BUDGET v1.2)\",\n    \"tick_debt = sum over ticks of max(0, step_ms - regular_ms); gaps are signed (negative = headroom)\"\n  ]\n}\n",
+          "stderr_tail": "[longrun] tick=1000/2000 wall_ms=276.7 live_entities=65 rss_mb=n/a\n[longrun] tick=1100/2000 wall_ms=288.0 live_entities=66 rss_mb=n/a\n[longrun] tick=1200/2000 wall_ms=324.7 live_entities=67 rss_mb=n/a\n[longrun] tick=1300/2000 wall_ms=362.4 live_entities=69 rss_mb=n/a\n[longrun] tick=1400/2000 wall_ms=394.2 live_entities=70 rss_mb=n/a\n[longrun] tick=1500/2000 wall_ms=443.6 live_entities=71 rss_mb=n/a\n[longrun] tick=1600/2000 wall_ms=488.8 live_entities=71 rss_mb=n/a\n[longrun] tick=1700/2000 wall_ms=534.7 live_entities=72 rss_mb=n/a\n[longrun] tick=1800/2000 wall_ms=549.3 live_entities=74 rss_mb=n/a\n[longrun] tick=1900/2000 wall_ms=585.2 live_entities=74 rss_mb=n/a\n[longrun] tick=2000/2000 wall_ms=628.2 live_entities=74 rss_mb=n/a\n",
+          "details": {
+            "checks": [
+              {
+                "id": "panics",
+                "label": "panic 次数",
+                "value": 0,
+                "limit": 0,
+                "status": "PASS",
+                "note": "0 次 panic"
+              },
+              {
+                "id": "errors",
+                "label": "error 次数",
+                "value": 0,
+                "limit": 0,
+                "status": "PASS",
+                "note": "0 次 error"
+              },
+              {
+                "id": "ticks_completed",
+                "label": "完成 tick",
+                "value": 2000,
+                "limit": 2000,
+                "status": "PASS",
+                "note": "2000/2000 tick"
+              },
+              {
+                "id": "step_p95",
+                "label": "模拟单步 P95（regular 2 / peak 4 ms）",
+                "value": 0.689,
+                "limit": 4,
+                "status": "PASS",
+                "note": "P95 0.689 ms ≤ regular 2 ms"
+              },
+              {
+                "id": "step_p99",
+                "label": "模拟单步 P99（regular 2 / peak 4 ms）",
+                "value": 2.0122,
+                "limit": 4,
+                "status": "WARN",
+                "note": "P99 2.0122 ms > regular 2 ms 但 ≤ peak 4 ms"
+              },
+              {
+                "id": "rss_peak",
+                "label": "峰值 RSS",
+                "value": null,
+                "limit": null,
+                "status": "SKIP",
+                "note": "本平台 rss_supported=false（GATE-10 RSS 仅 Linux 强制，Windows N/A，不伪造）"
+              }
+            ],
+            "gate_eligible": true,
+            "gate_status": "ELIGIBLE",
+            "verdict": {
+              "verdict": "WARN",
+              "reasons": [
+                "step_ms p99 2.0122 ms > regular target 2.0000 ms (within peak 4.0000 ms)"
+              ],
+              "p95_limit_ms": 2,
+              "p99_limit_ms": 4,
+              "p95_gap_ms": -1.311,
+              "p99_gap_ms": 0.012199999999999989,
+              "p99_peak_gap_ms": -1.9878,
+              "max_peak_gap_ms": 38.9207,
+              "gate_eligible": true
+            },
+            "driver": "sim",
+            "driver_requested": "auto",
+            "world_stepped": true,
+            "gen_ran": true,
+            "ticks_requested": 2000,
+            "ticks_completed": 2000,
+            "step_ms": {
+              "p50": 0.0227,
+              "p95": 0.689,
+              "p99": 2.0122,
+              "max": 42.9207,
+              "mean": 0.31337175,
+              "min": 0.0163,
+              "samples": 2000
+            },
+            "budget": {
+              "tier": "TIER-01",
+              "regular_ms": 2,
+              "peak_ms": 4,
+              "source": "R0 C-04/TIER-01 + GATE-09 (PERF_BUDGET v1.2)"
+            },
+            "tick_debt": {
+              "regular_budget_ms": 2,
+              "over_budget_ticks": 21,
+              "total_debt_ms": 411.67449999999997,
+              "max_debt_ms": 40.9207,
+              "max_debt_tick": 744
+            },
+            "panics": 0,
+            "errors": 0,
+            "rss_supported": false,
+            "rss_mb_peak": null,
+            "final_state_hash": "0x22bce22297f4b708",
+            "wall_ms": 628.2811,
+            "size": 512,
+            "longrun_ticks": 2000,
+            "driver_arg": "auto",
+            "report_file": "../../tmp/recovery/verify-rerun-out/soak/longrun/longrun_report.json"
+          }
+        }
+      ],
+      "duration_ms": 608990,
+      "status": "FAIL"
+    },
+    {
+      "id": "G",
+      "key": "perf",
+      "title": "阶段 G · 性能预算（thresholds / metrics）",
+      "checks": [
+        {
+          "id": "G.budget",
+          "title": "headless metrics 对照 PERF_BUDGET（1024²：P95≤4ms / P99≤8ms / RSS≤512MiB / 存档≤8MiB）",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "阶段 B 为 legacy scenario runner 运行（能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+          "pending": {
+            "reason": "阶段 B 为 legacy scenario runner 运行（能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+            "dependencies": [
+              "V0-08 slice-run（real_scenario + scenario_runner 接线）",
+              "V0-18 性能门禁"
+            ],
+            "hint": "合并 feat/v0-08-slice-run 后重跑本脚本"
+          }
+        },
+        {
+          "id": "G.longrun_thresholds",
+          "title": "docs/benchmarks/longrun_thresholds.json 存在且可解析（TIER-01/02）",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "longrun_thresholds.json v1.1：512² TIER-01 P95≤2ms/P99≤4ms；1024² TIER-02 P95≤4ms/P99≤8ms",
+          "details": {
+            "version": "1.1",
+            "updated": "2026-12-17",
+            "perf_budget_version": "v1.2",
+            "source": "R0 C-04/TIER-01, C-04/TIER-02 + GATE-09 (PERF_BUDGET v1.2); V0-P15",
+            "sizes": {
+              "512": {
+                "tier": "TIER-01",
+                "regular_ms": 2,
+                "peak_ms": 4,
+                "rss_limit_mib": 192
+              },
+              "1024": {
+                "tier": "TIER-02",
+                "regular_ms": 4,
+                "peak_ms": 8,
+                "rss_limit_mib": 512
+              }
+            }
+          }
+        },
+        {
+          "id": "G.perf_regress",
+          "title": "perf_regress.json 无回归",
+          "status": "PENDING",
+          "duration_ms": 0,
+          "message": "feat/i6-perf-regress 未合入当前分支（HEAD） → perf_regress 基线/阈值未并入 HEAD（即使存在 thresholds.json 也不视为回归门禁生效）",
+          "pending": {
+            "reason": "feat/i6-perf-regress 未合入当前分支（HEAD） → perf_regress 基线/阈值未并入 HEAD（即使存在 thresholds.json 也不视为回归门禁生效）",
+            "dependencies": [
+              "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+              "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+              "V0-08 RealDriver + v0_slice"
+            ],
+            "hint": "合并 feat/i6-perf-regress 后：cargo test -p wb_headless --release --test perf_regression -- --ignored --nocapture；或设置 WB_PERF_REGRESS_REPORT"
+          },
+          "details": {
+            "branch": "feat/i6-perf-regress",
+            "branch_merged": false,
+            "branch_note": "feat/i6-perf-regress 未合入当前分支（HEAD）",
+            "report_path": null
+          }
+        },
+        {
+          "id": "G.thresholds",
+          "title": "docs/benchmarks/thresholds.json 存在且可解析",
+          "status": "PASS",
+          "duration_ms": 0,
+          "message": "thresholds.json v1.1：32 项指标；source 文件全部存在",
+          "details": {
+            "version": "1.1",
+            "updated": "2026-12-17",
+            "metrics_count": 32,
+            "missing_sources": [],
+            "gate_refs": {
+              "step_p95_regression_pct": 10,
+              "alloc_per_step_p95": 0,
+              "unknown_rate_max": 0.05,
+              "rules_eval_ratio_max": 2,
+              "note": "draft 13 §8.6 / R0 C-04 GATE-03..15 apply to the full wb_headless bench report against the last accepted baseline. rules_evaluated_per_tick >2x regression guard (13 §8.6 ④) is not measurable here (wb_data was I0 placeholder at baseline 68ad7c2; main now has I2 wb_data, rule-matching bench still pending). unknown_rate in the current wb_path microbench fixture is a known debt (630 Unknown receipts / 2000 requests = 31.5%) and is guarded here as a relative regression only."
+            }
+          }
+        }
+      ],
+      "duration_ms": 97,
+      "status": "PENDING"
+    }
+  ],
+  "pending": [
+    {
+      "stage": "B",
+      "stage_title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "check": "B.first_minute",
+      "title": "wb_headless scenario first-minute（最小首分钟）",
+      "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=13, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+    },
+    {
+      "stage": "B",
+      "stage_title": "阶段 B · headless 场景（v0_slice / first-minute）",
+      "check": "B.scenario_run",
+      "title": "wb_headless scenario v0_slice（driver sim / seed 3271 / 1024² / 240 tick）",
+      "reason": "legacy scenario runner（V0-08 未接线）：扩展断言未求值（total=19, not_evaluated=0, pending_requirements=0, legacy_detail=0, exit=0）；能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线到 scenario CLI）"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑：wb_headless scenario v0_slice --driver sim --seed 3271 --ticks 240 --out <out> --json"
+    },
+    {
+      "stage": "C",
+      "stage_title": "阶段 C · 双跑确定性（双跑 hash + 存读续跑 hash）",
+      "check": "C.save_resume_hash",
+      "title": "save@N + load 续跑 hash 与连续跑一致（DA-06 机械核对）",
+      "reason": "wb_headless CLI 无 --save/--load 参数；v0_slice 场景内的 Save@120 → Load@121 → 续跑（含 DA-06 断言）由阶段 D 核对（V0-08 real_scenario + V0-03 sim_save）",
+      "dependencies": [
+        "V0-03 会话存档往返（SimSession 真实段）",
+        "V0-08 real_scenario Save@N/Load@N 命令 + CLI --save/--load（可选）",
+        "V0-02 SimSession"
+      ],
+      "hint": "合并 V0-08 后：scenario v0_slice --driver sim 自带 Save@120/Load@121 并断言 save_load_roundtrip；若 CLI 后续提供 --save/--load 将自动执行分阶段对比"
+    },
+    {
+      "stage": "G",
+      "stage_title": "阶段 G · 性能预算（thresholds / metrics）",
+      "check": "G.budget",
+      "title": "headless metrics 对照 PERF_BUDGET（1024²：P95≤4ms / P99≤8ms / RSS≤512MiB / 存档≤8MiB）",
+      "reason": "阶段 B 为 legacy scenario runner 运行（能力探测：源码/帮助未检测到 real_scenario / scenario_runner 接线（V0-08 未合并）），命令序列未真实执行（可执行文件仍 --driver sim），metrics 暂不作 V0-P15 性能证据；待 V0-08 后自动核对",
+      "dependencies": [
+        "V0-08 slice-run（real_scenario + scenario_runner 接线）",
+        "V0-18 性能门禁"
+      ],
+      "hint": "合并 feat/v0-08-slice-run 后重跑本脚本"
+    },
+    {
+      "stage": "G",
+      "stage_title": "阶段 G · 性能预算（thresholds / metrics）",
+      "check": "G.perf_regress",
+      "title": "perf_regress.json 无回归",
+      "reason": "feat/i6-perf-regress 未合入当前分支（HEAD） → perf_regress 基线/阈值未并入 HEAD（即使存在 thresholds.json 也不视为回归门禁生效）",
+      "dependencies": [
+        "i6-perf-regress 合并（docs/benchmarks/thresholds.json + perf_regression.rs）",
+        "V0-18 性能与稳定性门禁（docs/benchmarks/longrun_thresholds.json）",
+        "V0-08 RealDriver + v0_slice"
+      ],
+      "hint": "合并 feat/i6-perf-regress 后：cargo test -p wb_headless --release --test perf_regression -- --ignored --nocapture；或设置 WB_PERF_REGRESS_REPORT"
+    }
+  ],
+  "totals": {
+    "stages_total": 7,
+    "stage_counts": {
+      "PASS": 1,
+      "FAIL": 3,
+      "WARN": 0,
+      "PENDING": 2,
+      "SKIP": 1
+    },
+    "checks_total": 20,
+    "check_counts": {
+      "PASS": 8,
+      "FAIL": 3,
+      "WARN": 1,
+      "PENDING": 5,
+      "SKIP": 3
+    },
+    "passed": 8,
+    "failed": 3,
+    "warned": 1,
+    "pending": 5,
+    "skipped": 3,
+    "duration_ms": 657708,
+    "overall": "FAIL",
+    "exit_code": 1,
+    "complete": false
+  },
+  "artifacts": {
+    "json": "E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/v0_acceptance.json",
+    "html": "E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/v0_acceptance.html"
+  }
+}

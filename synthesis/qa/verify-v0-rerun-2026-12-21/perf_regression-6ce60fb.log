@@ -1,0 +1,67 @@
+   Compiling wb_headless v0.1.0 (E:\新worldbox项目调查\game-worktrees\verify-rerun\crates\wb_headless)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.60s
+     Running tests\perf_regression.rs (E:\rust\target-verify-rerun\release\build\wb_headless/fa8f755801171ea5\out\perf_regression-fa8f755801171ea5.exe)
+
+running 1 test
+perf_regression: thresholds=32 path=E:\新worldbox项目调查\game-worktrees\verify-rerun\docs/benchmarks/thresholds.json target=E:\rust\target-verify-rerun
+PERF_OK wb_world_gen_512_ms base=180.4480 cur=172.3859 ratio=0.9553 unit=ms ratio_limit=207.5152 abs_limit=225.5600 spread=0.018
+PERF_OK wb_world_gen_1024_ms base=695.5300 cur=704.6748 ratio=1.0131 unit=ms ratio_limit=765.0830 abs_limit=869.4125 spread=0.043
+PERF_OK wb_world_gen_2048_ms base=2971.464 cur=2819.942 ratio=0.9490 unit=ms ratio_limit=3268.610 abs_limit=3714.330 spread=0.007
+PERF_OK wb_world_elem_16k_ms base=1.1550 cur=1.1840 ratio=1.0251 unit=ms ratio_limit=1.2705 abs_limit=1.4438 spread=0.031
+PERF_OK wb_world_elem_64k_ms base=4.6220 cur=4.5174 ratio=0.9774 unit=ms ratio_limit=5.0842 abs_limit=5.7775 spread=0.316
+PERF_NOISY wb_world_elem_64k_ms spread=0.316 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_sim_timewheel_pop_due_1k_us base=40.0000 cur=23.3000 ratio=0.5825 unit=us ratio_limit=80.0000 abs_limit=120.0000 spread=0.124
+PERF_NOISY wb_sim_timewheel_pop_due_1k_us spread=0.124 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_sim_timewheel_pop_due_100k_us base=1247.000 cur=877.8000 ratio=0.7039 unit=us ratio_limit=1558.750 abs_limit=1800.000 spread=0.143
+PERF_NOISY wb_sim_timewheel_pop_due_100k_us spread=0.143 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_sim_scheduler_dispatch_20sys_10k_us base=274.0000 cur=198.9900 ratio=0.7262 unit=us ratio_limit=328.8000 abs_limit=420.0000 spread=0.114
+PERF_NOISY wb_sim_scheduler_dispatch_20sys_10k_us spread=0.114 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_sim_scheduler_dispatch_64sys_10k_us base=640.3000 cur=521.6300 ratio=0.8147 unit=us ratio_limit=768.3600 abs_limit=900.0000 spread=0.009
+PERF_REGRESSION wb_sim_command_sort_10k_ms base=2.0220 cur=2.5321 ratio=1.2523 unit=ms ratio_limit=2.4264 abs_limit=3.2000 max_ratio=1.2 spread=0.120
+PERF_NOISY wb_sim_command_sort_10k_ms spread=0.120 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_sim_command_sort_100k_ms base=27.7260 cur=30.9826 ratio=1.1175 unit=ms ratio_limit=34.6575 abs_limit=40.0000 spread=0.080
+PERF_OK wb_path_astar_short_uniform_median_us base=12.3000 cur=11.8000 ratio=0.9593 unit=us ratio_limit=18.4500 abs_limit=30.0000 spread=0.127
+PERF_NOISY wb_path_astar_short_uniform_median_us spread=0.127 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_path_astar_short_uniform_p95_us base=37.9000 cur=36.7000 ratio=0.9683 unit=us ratio_limit=56.8500 abs_limit=80.0000 spread=0.234
+PERF_NOISY wb_path_astar_short_uniform_p95_us spread=0.234 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_path_astar_long_hetero_median_us base=330.8000 cur=315.3000 ratio=0.9531 unit=us ratio_limit=446.5800 abs_limit=500.0000 spread=0.007
+PERF_OK wb_path_astar_long_hetero_p95_us base=480.8000 cur=333.1000 ratio=0.6928 unit=us ratio_limit=649.0800 abs_limit=750.0000 spread=0.285
+PERF_NOISY wb_path_astar_long_hetero_p95_us spread=0.285 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_path_flow_build_ms base=9.3210 cur=9.2494 ratio=0.9923 unit=ms ratio_limit=11.1852 abs_limit=12.0000 spread=0.036
+PERF_OK wb_path_flow_slice_mean_ms base=0.729000 cur=0.702100 ratio=0.9631 unit=ms ratio_limit=0.984150 abs_limit=1.0000 spread=0.026
+PERF_OK wb_path_flow_slice_p95_ms base=0.867000 cur=0.738100 ratio=0.8513 unit=ms ratio_limit=1.1704 abs_limit=1.2000 spread=0.030
+PERF_OK wb_path_pathqueue_steady_tick_mean_us base=93.9000 cur=89.1943 ratio=0.9499 unit=us ratio_limit=140.8500 abs_limit=250.0000 spread=0.017
+PERF_OK wb_path_pathqueue_steady_tick_p95_us base=338.0000 cur=312.4000 ratio=0.9243 unit=us ratio_limit=507.0000 abs_limit=1000.000 spread=0.013
+PERF_OK wb_path_pathqueue_unknown_rate base=0.315000 cur=0.315000 ratio=1.0000 unit=ratio ratio_limit=0.346500 abs_limit=none spread=0.000
+PERF_OK wb_save_encode_1024_20k_ms base=57.8280 cur=55.3952 ratio=0.9579 unit=ms ratio_limit=72.2850 abs_limit=72.2850 spread=0.037
+PERF_OK wb_save_verify_1024_20k_ms base=14.0620 cur=12.4869 ratio=0.8880 unit=ms ratio_limit=15.4682 abs_limit=17.5775 spread=0.025
+PERF_OK wb_save_load_1024_20k_ms base=50.9500 cur=43.8281 ratio=0.8602 unit=ms ratio_limit=56.0450 abs_limit=63.6875 spread=0.025
+PERF_OK wb_save_world_hash_1024_20k_ms base=22.7390 cur=23.0174 ratio=1.0122 unit=ms ratio_limit=25.0129 abs_limit=28.4237 spread=0.022
+PERF_INFO wb_save_state_hash_light_us cur=13.6000 unit=us spread=2.743 (no threshold baseline; informational)
+PERF_NOISY wb_save_state_hash_light_us spread=2.743 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_OK wb_save_rle_encode_18a_1024_ms base=40.0400 cur=39.5045 ratio=0.9866 unit=ms ratio_limit=48.0480 abs_limit=50.0500 spread=0.032
+PERF_OK wb_save_rle_decode_18a_1024_ms base=36.4520 cur=30.9895 ratio=0.8501 unit=ms ratio_limit=41.9198 abs_limit=45.5650 spread=0.035
+PERF_OK wb_save_blake3_16m_ms base=19.8620 cur=18.0588 ratio=0.9092 unit=ms ratio_limit=24.8275 abs_limit=35.0000 spread=0.031
+PERF_OK wb_save_replay_record_10k_ms base=2101.584 cur=1255.031 ratio=0.5972 unit=ms ratio_limit=3152.376 abs_limit=3200.000 spread=0.080
+PERF_OK wb_save_replay_verify_10k_ms base=1145.064 cur=671.7389 ratio=0.5866 unit=ms ratio_limit=1603.090 abs_limit=1750.000 spread=0.068
+PERF_OK wb_headless_cli_toy10k_internal_ms base=1.4260 cur=1.4421 ratio=1.0113 unit=ms ratio_limit=1.7825 abs_limit=2.5000 spread=0.105
+PERF_NOISY wb_headless_cli_toy10k_internal_ms spread=0.105 (>10%: environment unstable on shared host; see 13 §8.7)
+PERF_REGRESSION wb_headless_cli_toy10k_wall_ms base=17.3300 cur=37.8158 ratio=2.1821 unit=ms ratio_limit=31.1940 abs_limit=60.0000 max_ratio=1.8 spread=0.192
+PERF_NOISY wb_headless_cli_toy10k_wall_ms spread=0.192 (>10%: environment unstable on shared host; see 13 §8.7)
+NOTE wb_path_pathqueue_unknown_rate=0.3150 (13 §8.6 gate <=0.05 is a known debt; relative regression guarded only)
+perf_regression: report written to E:\新worldbox项目调查\tmp\recovery\verify-rerun-probe\perf_regress-6ce60fb.json
+perf_regression: noise_tolerant=false (env PERF_REGRESS_NOISE_TOLERANT=1 downgrades noisy violations within 1.25x limit to PERF_UNSTABLE WARN; >1.25x or spread<=10% still fails)
+
+thread 'perf_regression_vs_thresholds' (78228) panicked at crates\wb_headless\tests\perf_regression.rs:1656:9:
+perf regression failed for 2 metric(s): wb_sim_command_sort_10k_ms, wb_headless_cli_toy10k_wall_ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test perf_regression_vs_thresholds ... FAILED
+
+failures:
+
+failures:
+    perf_regression_vs_thresholds
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 22.33s
+
+error: test failed, to rerun pass `-p wb_headless --test perf_regression`

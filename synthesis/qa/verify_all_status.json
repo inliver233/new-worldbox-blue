@@ -1,20 +1,20 @@
 {
   "schema": "verify_all_status/v1",
-  "generated_at": "2026-12-17T14:50:45.646Z",
-  "mode": "full",
-  "fast": false,
+  "generated_at": "2026-12-20T22:50:44.605Z",
+  "mode": "fast",
+  "fast": true,
   "with_cargo": false,
   "strict_docs": false,
   "root": "E:\\新worldbox项目调查\\参考项目",
   "node_version": "v24.11.1",
   "platform": "win32-x64",
-  "duration_ms": 65894,
+  "duration_ms": 22328,
   "totals": {
-    "total": 36,
-    "pass": 29,
+    "total": 37,
+    "pass": 25,
     "fail": 0,
-    "warn": 3,
-    "skip": 4
+    "warn": 2,
+    "skip": 10
   },
   "gate": "PASS",
   "items": [
@@ -23,9 +23,9 @@
       "group": "notes",
       "name": "决策库 .agents/notes — tree 校验",
       "status": "PASS",
-      "count": "23 notes",
-      "duration_ms": 6628,
-      "evidence": "ok: 23 note(s) tree and relative links verified",
+      "count": "27 notes",
+      "duration_ms": 3349,
+      "evidence": "ok: 27 note(s) tree and relative links verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts",
       "exit_code": 0
@@ -35,9 +35,9 @@
       "group": "notes",
       "name": "决策库 .agents/notes — format 校验",
       "status": "PASS",
-      "count": "23 notes",
-      "duration_ms": 3794,
-      "evidence": "ok: 23 note(s) verified",
+      "count": "27 notes",
+      "duration_ms": 2830,
+      "evidence": "ok: 27 note(s) verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts",
       "exit_code": 0
@@ -46,13 +46,13 @@
       "id": "notes.agents.archived",
       "group": "notes",
       "name": "决策库 .agents/notes — archived 校验",
-      "status": "PASS",
-      "count": "0 notes",
-      "duration_ms": 3593,
-      "evidence": "ok: 0 archived note(s) verified, 0 seal(s) in manifest",
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过（archived 校验）；完整模式运行",
       "fix": null,
-      "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts",
-      "exit_code": 0
+      "command": null,
+      "exit_code": null
     },
     {
       "id": "notes.themes.tree",
@@ -60,7 +60,7 @@
       "name": "专题 synthesis/themes/notes — tree 校验",
       "status": "PASS",
       "count": "20 notes",
-      "duration_ms": 2947,
+      "duration_ms": 2955,
       "evidence": "ok: 20 note(s) tree and relative links verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts (AGENT_NOTE_ROOT=synthesis/themes/notes)",
@@ -72,7 +72,7 @@
       "name": "专题 synthesis/themes/notes — format 校验",
       "status": "PASS",
       "count": "20 notes",
-      "duration_ms": 3429,
+      "duration_ms": 3057,
       "evidence": "ok: 20 note(s) verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts (AGENT_NOTE_ROOT=synthesis/themes/notes)",
@@ -82,13 +82,13 @@
       "id": "notes.themes.archived",
       "group": "notes",
       "name": "专题 synthesis/themes/notes — archived 校验",
-      "status": "PASS",
-      "count": "0 notes",
-      "duration_ms": 4770,
-      "evidence": "ok: 0 archived note(s) verified, 0 seal(s) in manifest",
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过（archived 校验）；完整模式运行",
       "fix": null,
-      "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts (AGENT_NOTE_ROOT=synthesis/themes/notes)",
-      "exit_code": 0
+      "command": null,
+      "exit_code": null
     },
     {
       "id": "notes.volumes.tree",
@@ -96,7 +96,7 @@
       "name": "分册 synthesis/volumes/notes — tree 校验",
       "status": "PASS",
       "count": "14 notes",
-      "duration_ms": 14802,
+      "duration_ms": 3169,
       "evidence": "ok: 14 note(s) tree and relative links verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts (AGENT_NOTE_ROOT=synthesis/volumes/notes)",
@@ -108,7 +108,7 @@
       "name": "分册 synthesis/volumes/notes — format 校验",
       "status": "PASS",
       "count": "14 notes",
-      "duration_ms": 6052,
+      "duration_ms": 3301,
       "evidence": "ok: 14 note(s) verified",
       "fix": null,
       "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts (AGENT_NOTE_ROOT=synthesis/volumes/notes)",
@@ -118,13 +118,13 @@
       "id": "notes.volumes.archived",
       "group": "notes",
       "name": "分册 synthesis/volumes/notes — archived 校验",
-      "status": "PASS",
-      "count": "0 notes",
-      "duration_ms": 10171,
-      "evidence": "ok: 0 archived note(s) verified, 0 seal(s) in manifest",
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过（archived 校验）；完整模式运行",
       "fix": null,
-      "command": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts (AGENT_NOTE_ROOT=synthesis/volumes/notes)",
-      "exit_code": 0
+      "command": null,
+      "exit_code": null
     },
     {
       "id": "audit.blueprint",
@@ -132,8 +132,8 @@
       "name": "audit_blueprint.mjs --strict --json（28 章机械审计）",
       "status": "PASS",
       "count": "E0/W255",
-      "duration_ms": 878,
-      "evidence": "exit=0 chapters=28/28 missing=0 words_below_min=0 header_ok=28 sections_ok=28 terms_forbidden=0 anchors_invalid=0/457 links_broken=0 crossrefs_broken=0 cgap=174/174 not_found_as_fact=0 unstamped=7526",
+      "duration_ms": 976,
+      "evidence": "exit=0 chapters=28/28 missing=0 words_below_min=0 header_ok=28 sections_ok=28 terms_forbidden=0 anchors_invalid=0/457 links_broken=0 crossrefs_broken=0 cgap=174/174 not_found_as_fact=0 unstamped=7534",
       "fix": null,
       "command": "node workspace/scripts/audit_blueprint.mjs --strict --json",
       "exit_code": 0
@@ -142,25 +142,25 @@
       "id": "audit.reports",
       "group": "audit",
       "name": "audit_reports.mjs（43 目标 REPORT/SUMMARY 机械审查）",
-      "status": "WARN",
-      "count": "37/43 ok",
-      "duration_ms": 527,
-      "evidence": "total=43 ok=37 warn=6; warn: 20-powder-toy, 23-thrive, w01-gleba-itch, w03-keeperrl-wiki, w04-widelands-site, w05-ss14-docs-site",
-      "fix": "运行 `node workspace/scripts/audit_reports.mjs` 查看逐项；补齐/修订未达标报告（字数下限/必备章节/SUMMARY）",
-      "command": "node workspace/scripts/audit_reports.mjs",
-      "exit_code": 0
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过；完整模式运行",
+      "fix": null,
+      "command": null,
+      "exit_code": null
     },
     {
       "id": "audit.deep",
       "group": "audit",
       "name": "audit_deep.mjs（43 目标深度产物审查）",
-      "status": "WARN",
-      "count": "35/43 ok",
-      "duration_ms": 1333,
-      "evidence": "rows=43 ok=35 warn=8",
-      "fix": "运行 `node workspace/scripts/audit_deep.mjs` 查看逐项（REPORT 字数/READING_LOG/ESSENCE/APPENDIX/notes 深度产物）；网页类目标为统计口径差异时登记豁免",
-      "command": "node workspace/scripts/audit_deep.mjs",
-      "exit_code": 0
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过；完整模式运行",
+      "fix": null,
+      "command": null,
+      "exit_code": null
     },
     {
       "id": "state.json.themes",
@@ -191,9 +191,9 @@
       "group": "state",
       "name": "workspace/state/ideas.json 可解析 + 顶层结构",
       "status": "PASS",
-      "count": "ideas=9",
+      "count": "ideas=13",
       "duration_ms": 1,
-      "evidence": "ideas=9 (I-01,I-02,I-03,I-04,I-05,I-06,I-07,I-08,I-09)",
+      "evidence": "ideas=13 (I-01,I-02,I-03,I-04,I-05,I-06,I-07,I-08,I-09,I-10,I-11,I-12,I-13)",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -204,7 +204,7 @@
       "name": "workspace/state/probes.json 可解析 + 顶层结构",
       "status": "PASS",
       "count": "probes=180",
-      "duration_ms": 1,
+      "duration_ms": 2,
       "evidence": "probes=180 done=155",
       "fix": null,
       "command": null,
@@ -216,7 +216,7 @@
       "name": "workspace/state/blueprint.json 可解析 + 顶层结构",
       "status": "PASS",
       "count": "phases=6",
-      "duration_ms": 5,
+      "duration_ms": 0,
       "evidence": "phases=6 planned_new_chapters=9 draft_dir=从零开始的全新worldbox文档大全（也是最初的草案）",
       "fix": null,
       "command": null,
@@ -240,7 +240,7 @@
       "name": "workspace/state/ext_sources.json 可解析 + 顶层结构",
       "status": "PASS",
       "count": "categories=4",
-      "duration_ms": 6,
+      "duration_ms": 1,
       "evidence": "categories=4 items=1",
       "fix": null,
       "command": null,
@@ -251,9 +251,9 @@
       "group": "state",
       "name": "workspace/state/directives.csv 表头/行数/列数",
       "status": "PASS",
-      "count": "rows=43",
-      "duration_ms": 6,
-      "evidence": "rows=43 header=6 cols ok",
+      "count": "rows=53",
+      "duration_ms": 2,
+      "evidence": "rows=53 header=6 cols ok",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -264,7 +264,7 @@
       "name": "workspace/state/tasks.csv 表头/行数/列数",
       "status": "PASS",
       "count": "rows=47",
-      "duration_ms": 6,
+      "duration_ms": 1,
       "evidence": "rows=47 header=8 cols ok",
       "fix": null,
       "command": null,
@@ -275,9 +275,9 @@
       "group": "state",
       "name": "workspace/state/impl_tasks.csv 表头/行数/列数",
       "status": "PASS",
-      "count": "rows=39",
-      "duration_ms": 7,
-      "evidence": "rows=39 header=9 cols ok",
+      "count": "rows=122",
+      "duration_ms": 3,
+      "evidence": "rows=122 header=9 cols ok",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -288,7 +288,7 @@
       "name": "synthesis/qa 关键报告存在性",
       "status": "PASS",
       "count": "11/11",
-      "duration_ms": 10,
+      "duration_ms": 3,
       "evidence": "全部存在（11 份）",
       "fix": null,
       "command": null,
@@ -300,7 +300,7 @@
       "name": "synthesis/qa R2 交付物（R2_ISSUES_REGISTRY/各组报告/signoff/closure）",
       "status": "PASS",
       "count": "12/12",
-      "duration_ms": 12,
+      "duration_ms": 2,
       "evidence": "全部存在（12 份）",
       "fix": null,
       "command": null,
@@ -311,9 +311,9 @@
       "group": "dir",
       "name": "synthesis/ideas/I-0*/verdict.md 存在性",
       "status": "PASS",
-      "count": "9/9",
-      "duration_ms": 13,
-      "evidence": "I-01, I-02, I-03, I-04, I-05, I-06, I-07, I-08, I-09 均有 verdict.md",
+      "count": "13/13",
+      "duration_ms": 7,
+      "evidence": "I-01, I-02, I-03, I-04, I-05, I-06, I-07, I-08, I-09, I-10, I-11, I-12, I-13 均有 verdict.md",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -324,7 +324,7 @@
       "name": "synthesis/blueprint/CONTRACTS-R0.md 版本头",
       "status": "PASS",
       "count": "v0.3.2",
-      "duration_ms": 7,
+      "duration_ms": 3,
       "evidence": "v0.3.2（2026-12-18）",
       "fix": null,
       "command": null,
@@ -336,7 +336,7 @@
       "name": "prototype/ 原型目录列表",
       "status": "PASS",
       "count": "19 dirs",
-      "duration_ms": 1,
+      "duration_ms": 0,
       "evidence": "ai-bench, artqa-pipeline, content-schema, creature-interaction-lab, economy-bench, ecosystem-bench, lod-catchup-bench, mini-sim-demo, multiscale-pyramid, net-loopback-bench, path-bench, pixelfx-demo, render-demo, save-bench, script-bench, sim-core, time-machine-branch, weather-elem-bench, worldgen-bench",
       "fix": null,
       "command": null,
@@ -346,10 +346,10 @@
       "id": "docs.links_spotcheck",
       "group": "docs",
       "name": "文档链接抽检（草案/blueprint/qa/ideas/themes/volumes 相对 .md 链接）",
-      "status": "PASS",
-      "count": "checked=116 broken=0",
-      "duration_ms": 928,
-      "evidence": "files=429/429 checked=116 broken=0",
+      "status": "SKIP",
+      "count": "—",
+      "duration_ms": 0,
+      "evidence": "fast 模式跳过；完整模式运行（30s 预算）",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -359,21 +359,33 @@
       "group": "arch",
       "name": "check_layering.mjs（game 仓依赖方向/环/unsafe/空壳边/同名类型/度量）",
       "status": "WARN",
-      "count": "P0=0 WARN=65",
-      "duration_ms": 5652,
-      "evidence": "status=WARN P0=0 WARN=65 crates=13 loc=175062 pub=9292 unsafe=0 hollow=14 dupTypes=26 oversized=76 unwrap=2 expect=18 panic=2 todo=72 head=46f4fda84",
+      "count": "P0=0 WARN=67",
+      "duration_ms": 2463,
+      "evidence": "status=WARN P0=0 WARN=67 crates=13 loc=302802 pub=15216 unsafe=0 hollow=3 dupTypes=44 oversized=140 unwrap=0 expect=1 panic=0 todo=87 head=6ce60fb3c",
       "fix": "仅 WARN（空壳边/同名类型/超大文件/panic 面等架构债，非阻断）：运行 `node workspace/scripts/check_layering.mjs` 查看逐项与基线对比，按巡检排期整改",
       "command": "node workspace/scripts/check_layering.mjs --json",
       "exit_code": 0
+    },
+    {
+      "id": "arch.gate_config",
+      "group": "arch",
+      "name": "D44 三套门禁配置一致性（check_deps_gate.sh / check_layering.mjs / verify.config.json）",
+      "status": "PASS",
+      "count": "diffs=0",
+      "duration_ms": 4,
+      "evidence": "三套配置与 D44 一致（wb_app 允许 9 个下层 + mod/net/narrative；wb_headless→wb_app 仍禁止） ｜ sh: wb_app=[wb_core wb_api wb_world wb_sim wb_save wb_data wb_path wb_render wb_headless wb_mod wb_net wb_narrative] ｜ layering: wb_app=[wb_core wb_api wb_sim wb_save wb_render wb_world wb_data wb_path wb_headless wb_mod wb_net wb_narrative] ｜ …",
+      "fix": null,
+      "command": "internal: parse scripts/check_deps_gate.sh + check_layering.mjs + scripts/verify.config.json",
+      "exit_code": null
     },
     {
       "id": "docs.contracts_refs",
       "group": "docs",
       "name": "契约引用存在性（草案/专题/分册 C-0x/FAMILY-NN ∈ CONTRACTS-R0.md）",
       "status": "PASS",
-      "count": "tokens=3094 unresolved=0",
-      "duration_ms": 167,
-      "evidence": "files=92 r0_tokens=267 tokens=3094 unresolved=0",
+      "count": "tokens=3097 unresolved=0",
+      "duration_ms": 131,
+      "evidence": "files=92 r0_tokens=269 tokens=3097 unresolved=0",
       "fix": null,
       "command": null,
       "exit_code": null
@@ -382,11 +394,11 @@
       "id": "state.ideas_sync",
       "group": "state",
       "name": "IDEAS 状态一致（ideas.json ↔ verdict.md ↔ IDEAS_REGISTRY.md）",
-      "status": "PASS",
-      "count": "ideas=9 verdicts=9/9 mismatch=0",
-      "duration_ms": 20,
-      "evidence": "ideas=9 verdicts=9 dirs=9 registry_rows=9 mismatches=0",
-      "fix": null,
+      "status": "WARN",
+      "count": "ideas=13 verdicts=13/13 mismatch=2",
+      "duration_ms": 6,
+      "evidence": "ideas=13 verdicts=13 dirs=13 registry_rows=13 mismatches=2; I-11: status=exploring 但 verdict.md 已存在; I-13: status=exploring 但 verdict.md 已存在",
+      "fix": "同步 ideas.json / verdict.md / IDEAS_REGISTRY.md：有 verdict 则 status 不为 exploring；登记表行数与状态随裁决更新（--strict-docs 可升级为 FAIL）",
       "command": null,
       "exit_code": null
     },
@@ -396,7 +408,7 @@
       "name": "EXTRA_INDEX 声明字数 vs 实测（themes/volumes，±35% 阈值）",
       "status": "PASS",
       "count": "entries=50 mismatches=0",
-      "duration_ms": 82,
+      "duration_ms": 39,
       "evidence": "indexes=2 entries=50 mismatches=0",
       "fix": null,
       "command": null,
@@ -452,53 +464,60 @@
     }
   ],
   "diff_vs_previous": {
-    "previous_generated_at": "2026-12-17T14:24:32.960Z",
+    "previous_generated_at": "2026-12-17T14:50:45.646Z",
     "changes": [
       {
-        "id": "dir.r2_deliverables",
+        "id": "notes.agents.archived",
+        "from": "PASS",
+        "to": "SKIP"
+      },
+      {
+        "id": "notes.themes.archived",
+        "from": "PASS",
+        "to": "SKIP"
+      },
+      {
+        "id": "notes.volumes.archived",
+        "from": "PASS",
+        "to": "SKIP"
+      },
+      {
+        "id": "audit.reports",
         "from": "WARN",
-        "to": "PASS"
+        "to": "SKIP"
+      },
+      {
+        "id": "audit.deep",
+        "from": "WARN",
+        "to": "SKIP"
       },
       {
         "id": "docs.links_spotcheck",
-        "from": "WARN",
-        "to": "PASS"
-      },
-      {
-        "id": "docs.contracts_refs",
-        "from": "WARN",
-        "to": "PASS"
+        "from": "PASS",
+        "to": "SKIP"
       },
       {
         "id": "state.ideas_sync",
-        "from": "WARN",
-        "to": "PASS"
-      },
-      {
-        "id": "docs.extra_index_counts",
-        "from": "WARN",
-        "to": "PASS"
+        "from": "PASS",
+        "to": "WARN"
       }
     ],
-    "added": [],
+    "added": [
+      "arch.gate_config"
+    ],
     "removed": [],
-    "unchanged": 31
+    "unchanged": 29
   },
   "mechanically_fixable": [
-    {
-      "id": "audit.reports",
-      "status": "WARN",
-      "fix": "运行 `node workspace/scripts/audit_reports.mjs` 查看逐项；补齐/修订未达标报告（字数下限/必备章节/SUMMARY）"
-    },
-    {
-      "id": "audit.deep",
-      "status": "WARN",
-      "fix": "运行 `node workspace/scripts/audit_deep.mjs` 查看逐项（REPORT 字数/READING_LOG/ESSENCE/APPENDIX/notes 深度产物）；网页类目标为统计口径差异时登记豁免"
-    },
     {
       "id": "arch.layering",
       "status": "WARN",
       "fix": "仅 WARN（空壳边/同名类型/超大文件/panic 面等架构债，非阻断）：运行 `node workspace/scripts/check_layering.mjs` 查看逐项与基线对比，按巡检排期整改"
+    },
+    {
+      "id": "state.ideas_sync",
+      "status": "WARN",
+      "fix": "同步 ideas.json / verdict.md / IDEAS_REGISTRY.md：有 verdict 则 status 不为 exploring；登记表行数与状态随裁决更新（--strict-docs 可升级为 FAIL）"
     }
   ]
 }

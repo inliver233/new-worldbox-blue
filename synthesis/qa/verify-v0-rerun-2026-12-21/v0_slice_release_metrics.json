@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "scenario": "v0_slice",
+  "git_sha": "0000000000000000000000000000000000000000",
+  "data_hash": "ee7c22339b0d5cd9fef51f574b11d996",
+  "content_hash": "939ac259f848edbe84ac0b7bbb559200f849db4f7004140df0eff7ce51bf217d",
+  "rule_hash": "6baa84c73560130a997bbba41e13111df7a45a14cb804951d6158c76e9c1985f",
+  "seed": 3271,
+  "scenario_salt": 0,
+  "map": "1024:Watershed",
+  "ticks": 240,
+  "mode": "scenario",
+  "content_tier": "C1",
+  "step_ms": {
+    "p50": 0.0621,
+    "p95": 2.3127,
+    "p99": 138.358,
+    "max": 2153.1338,
+    "mean": 12.281736666666665
+  },
+  "ticks_per_sec": 81.41136092149519,
+  "throughput_sps": 81.41136092149519,
+  "speed_requested": 1,
+  "speed_achieved": 8.14113609214952,
+  "peak_mib": 0.0,
+  "save_bytes": 5739189,
+  "host": {
+    "renderer": "headless-none",
+    "gpu": "none",
+    "cpu": "x86_64 windows (20 logical cores)",
+    "ram_gib": 0.0,
+    "os": "windows x86_64",
+    "power_mode": "unknown",
+    "software_renderer": false
+  },
+  "software_renderer": true,
+  "warmup": 0,
+  "batch": 1,
+  "threads": 1,
+  "fixture_path": "crates/wb_headless/scenarios/v0_slice.ron",
+  "fixture_sha256": "9f8cdfa722b207c03a56773513a7ba6b",
+  "test_name": "v0_slice",
+  "process": {
+    "ai_evals_per_tick": 0.0,
+    "rules_evaluated_per_tick": 0.0,
+    "path_requests_issued": 0,
+    "path_requests_completed": 0,
+    "path_requests_unknown": 0,
+    "path_requests_pending": 0,
+    "path_ms_p95": 0.0,
+    "flow_fields_built": 0,
+    "entities_by_tier": {
+      "L0": 0,
+      "L1": 0,
+      "L2": 0,
+      "L3": 0
+    },
+    "active_chunks": 0,
+    "spatial_rebuilds": 0,
+    "deferred_evals": 0,
+    "elem_active_cells": 0,
+    "elem_backlog": 0,
+    "weather_cover_blocked": 0,
+    "hazard_budget_exceeded": 0,
+    "alloc_per_step": {
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "invariants": {
+    "population": true,
+    "custody": true,
+    "species": true,
+    "nutrition": true,
+    "reservation": true,
+    "spatial": true,
+    "identity": true,
+    "details": [
+      "real driver: ledger invariants are placeholders; real checks pending wb_sim"
+    ]
+  },
+  "audit_violations": 0,
+  "hash": "0x7bbc75138b2e4c94",
+  "hash_raw": 8916130089086635156,
+  "status": "pass",
+  "elapsed_ms": 14070.626,
+  "driver": "sim",
+  "metrics": [
+    {
+      "key": "tick",
+      "value": 239
+    },
+    {
+      "key": "next_tick",
+      "value": 240
+    },
+    {
+      "key": "population",
+      "value": 35
+    },
+    {
+      "key": "settlements",
+      "value": 3
+    },
+    {
+      "key": "realms",
+      "value": 0
+    },
+    {
+      "key": "events",
+      "value": 1629
+    },
+    {
+      "key": "commands",
+      "value": 7
+    },
+    {
+      "key": "commands_applied",
+      "value": 7
+    },
+    {
+      "key": "duplicates",
+      "value": 0
+    },
+    {
+      "key": "due_systems",
+      "value": 13733
+    },
+    {
+      "key": "deferred",
+      "value": 0
+    },
+    {
+      "key": "budget_used",
+      "value": 65
+    },
+    {
+      "key": "budget_max",
+      "value": 512
+    },
+    {
+      "key": "world_hash_count",
+      "value": 1
+    },
+    {
+      "key": "steps",
+      "value": 240
+    }
+  ],
+  "assertions": [
+    {
+      "id": "no_error",
+      "kind": "no_error",
+      "status": "pass",
+      "expected": "0 error events",
+      "actual": "0 of 886 events",
+      "detail": "240 tick 全程无 panic、无 CommandRejected/Error/InvariantViolation/AssertionFailed 事件 | no error events in 886 trace events (driver=real)"
+    },
+    {
+      "id": "tick_reached",
+      "kind": "metric_equals",
+      "status": "pass",
+      "expected": "239",
+      "actual": "239",
+      "detail": "推进 240 tick（0..=239）后 tick 指标为 239 | metric `tick`=239, expected 239 (driver=real)"
+    },
+    {
+      "id": "state_hash_changed",
+      "kind": "hash_ne",
+      "status": "pass",
+      "expected": "final != initial state_hash",
+      "actual": "final=0x7bbc75138b2e4c94 initial=0xf935a098f8b6a71f",
+      "detail": "终态 state_hash ≠ 初始 state_hash（世界随时间推进发生变化） | final vs initial state_hash (driver=real)"
+    },
+    {
+      "id": "tick_milestones",
+      "kind": "event_count_eq",
+      "status": "pass",
+      "expected": "== 3",
+      "actual": "3",
+      "detail": "tick 0/100/200 各一条 TickMilestone（240 tick 窗口内共 3 条） | events matching [TickMilestone] = 3 (count; driver=real)"
+    },
+    {
+      "id": "artifacts_metrics",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "metrics.json",
+      "actual": "present",
+      "detail": "V0-P17 产物：metrics.json 落盘 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\metrics.json` (driver=real)"
+    },
+    {
+      "id": "artifacts_trace",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "trace.jsonl",
+      "actual": "present",
+      "detail": "V0-P17 产物：trace.jsonl 落盘 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\trace.jsonl` (driver=real)"
+    },
+    {
+      "id": "artifacts_events",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "events.jsonl",
+      "actual": "present",
+      "detail": "V0-P17 产物：events.jsonl 落盘 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\events.jsonl` (driver=real)"
+    },
+    {
+      "id": "artifacts_asserts",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "asserts.txt",
+      "actual": "present",
+      "detail": "V0-P17 产物：asserts.txt 落盘 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\asserts.txt` (driver=real)"
+    },
+    {
+      "id": "artifacts_manifest",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "manifest.json",
+      "actual": "present",
+      "detail": "V0-P17 产物：manifest.json 落盘（含 build/git_sha/fixture_sha256） | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\manifest.json` (driver=real)"
+    },
+    {
+      "id": "dual_deterministic",
+      "kind": "dual_run_eq",
+      "status": "pass",
+      "expected": "two runs identical",
+      "actual": "identical",
+      "detail": "同 seed + 同命令序列双实例逐 tick 一致（state_hash/指标/事件/检查点）→ V0-P16（干跑驱动为 toy；real 双跑 world_hash 一致待 V0-08 合并 real driver 后复验） | two instances stepped tick-by-tick: state_hash/指标/事件/检查点一致 (driver=real)"
+    },
+    {
+      "id": "bootstrap_population",
+      "kind": "metric_range",
+      "status": "pass",
+      "expected": "[1,100000]",
+      "actual": "35",
+      "detail": "火种开局后人口 ≥ 1（V0-05 / V0-P03） | metric `population`=35 in [1,100000] (driver=real)"
+    },
+    {
+      "id": "births_observed",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 1",
+      "actual": "63",
+      "detail": "240 tick 内至少 1 次出生事件（V0-P06 生物行为可见性） | events matching [Birth|birth] = 63 (min; driver=real)"
+    },
+    {
+      "id": "deaths_observed",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 1",
+      "actual": "14",
+      "detail": "240 tick 内至少 1 次死亡事件（V0-P06；火/闪电/自然死亡任一种） | events matching [Death|death] = 14 (min; driver=real)"
+    },
+    {
+      "id": "powers_used",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 5",
+      "actual": "6",
+      "detail": "≥5 项神力生效（合法施放 6 次：fire/rain/lightning_storm/spawn_person/bless/heal，均为 V0 demo 8 项）→ V0-P08 | events matching [PowerUsed] = 6 (min; driver=real)"
+    },
+    {
+      "id": "powers_refused",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 1",
+      "actual": "2",
+      "detail": "越界落点（5000,5000）被拒并携带 RefuseReason（OutOfBounds）→ V0-P08 非法落点被拒并说明原因 | events matching [PowerRefused] = 2 (min; driver=real)"
+    },
+    {
+      "id": "world_hash_cadence",
+      "kind": "event_count_min",
+      "status": "pass",
+      "expected": ">= 1",
+      "actual": "1",
+      "detail": "全图 world_hash 在 cadence 点（HashCadence：tick 0 / 400 倍数）产出 Keyframe 事件 ≥1（12 章 M-08-2） | events matching [Keyframe] = 1 (min; driver=real)"
+    },
+    {
+      "id": "world_hash_count_metric",
+      "kind": "metric_range",
+      "status": "pass",
+      "expected": "[1,1000]",
+      "actual": "1",
+      "detail": "world_hash_count 指标 ≥1（cadence 点全图 world_hash 计数；240 tick 窗口 tick 0 计 1 次） | metric `world_hash_count`=1 in [1,1000] (driver=real)"
+    },
+    {
+      "id": "save_load_roundtrip",
+      "kind": "save_load_hash_eq",
+      "status": "pass",
+      "expected": "save/load run matches continuous run",
+      "actual": "identical",
+      "detail": "save@120 → load@121 → 续跑到 240 与不中断连续跑 world_hash/state_hash 逐字节一致（DA-06 / V0-P11 / V0-P12） | save@T → load → resume vs uninterrupted run: world_hash/tick equal [save_written=true save_loaded=true save_error=false load_error=false mode=session_driver; save_load final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; continuous final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; equal=true] (driver=real)"
+    },
+    {
+      "id": "save_file_written",
+      "kind": "file_exists",
+      "status": "pass",
+      "expected": "save/v0_slice_120.wbs",
+      "actual": "present",
+      "detail": "Save@120 写出 WBSV 存档文件 → V0-P10 / V0-P11 | checked `E:/新worldbox项目调查/tmp/recovery/verify-rerun-out/headless/run1\\save/v0_slice_120.wbs` (driver=real)"
+    }
+  ],
+  "first_divergence": null,
+  "checkpoints": [
+    {
+      "tick": 0,
+      "hash": "0x64f41d364bfeaf21"
+    },
+    {
+      "tick": 120,
+      "hash": "0x71d12eca90173423"
+    },
+    {
+      "tick": 240,
+      "hash": "0x7bbc75138b2e4c94"
+    }
+  ],
+  "trace_events": 886,
+  "requested_metrics": [
+    "population",
+    "events",
+    "world_hash",
+    "state_hash",
+    "commands_applied",
+    "world_hash_count",
+    "tick"
+  ],
+  "screenshots_planned": 1,
+  "dual_checked": true,
+  "notes": [
+    "driver=sim (wb_headless::RealDriver over Box<dyn GameSession> -> wb_sim::session::SimSession; scenario capability driver label `real`)",
+    "declared capabilities: bootstrap,powers,content,save,entities,life,fauna,hash_cadence; not declared (pending): screenshots",
+    "V0-T7 on main: bootstrap via SessionBuilder + SimSession::from_bootstrapped + FaunaSystem registration (T3 adaptation); powers apply path on main is placeholder moisture write (T6 pending); Birth/Death trace events from FaunaSystem::last_events / LifeState.events (T4 ChronicleBridge pending)",
+    "save/load via WbsvCodec + SessionDriver::restore_session: save_written=true save_loaded=true mode=session_driver save_load_equal=Some(true)",
+    "screenshots planned but PNG capture requires wb_app; recorded as pending (not failed)"
+  ],
+  "assertion_summary": {
+    "passed": 19,
+    "failed": 0,
+    "pending": 0,
+    "total": 19
+  },
+  "timings": {
+    "gen_ms": 1627.8096,
+    "gen_ms_dual": 1576.7575,
+    "gen_ms_reference": 1736.0677,
+    "loop_ms": 2947.9915,
+    "tick_us_p50": 62.1,
+    "tick_us_p95": 2312.7,
+    "total_ms": 14070.626
+  },
+  "save_load": {
+    "equal": true,
+    "detail": "save_written=true save_loaded=true save_error=false load_error=false mode=session_driver; save_load final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; continuous final tick=240 world_hash=ea484112d61e9fd333bb13f5179f554d5c94ea53dae73f4eb8c283d1a93c1508; equal=true",
+    "mode": "session_driver"
+  },
+  "pending_assertions": []
+}
